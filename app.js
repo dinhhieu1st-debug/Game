@@ -1,13 +1,20 @@
 const suits=['♠','♥','♦','♣'];
 const values=['3','4','5','6','7','8','9','10','J','Q','K','A','2'];
 let hand=[];
-const views=['rooms','online','offline','players'];
+const views=['rooms','online','offline','players','lobby'];let currentRoom=null;let roomSocket=null;
 function showView(name){document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.dataset.view===name));views.forEach(v=>document.querySelector('#'+v+'View')?.classList.toggle('hidden',v!==name));document.querySelector('.table').style.display=name==='table'?'block':'none'}
 document.querySelectorAll('.tab').forEach(tab=>tab.onclick=()=>showView(tab.dataset.view));
 document.querySelectorAll('[data-view-target]').forEach(btn=>btn.onclick=()=>showView(btn.dataset.viewTarget));
-document.querySelector('#createRoom').onclick=()=>alert('Tạo phòng online sẽ được kết nối với hệ thống phòng ở bước multiplayer.');
-document.querySelector('#joinRoom').onclick=()=>{const code=prompt('Nhập mã phòng 6 ký tự');if(code)alert('Đã nhận mã phòng '+code.toUpperCase())};
-document.querySelectorAll('.join-btn').forEach(btn=>btn.onclick=()=>alert('Phòng mẫu đã sẵn sàng. Multiplayer đang được kết nối.'));
+async function apiRoom(path,body){const r=await fetch('/api/rooms'+path,{method:body?'POST':'GET',headers:{'content-type':'application/json'},body:body?JSON.stringify(body):undefined});const d=await r.json();if(!r.ok)throw Error(d.error||'Không thể kết nối phòng');return d}
+function me(){return JSON.parse(sessionStorage.getItem('samUser')||'{}')}
+function lobby(room){currentRoom=room;document.querySelector('#lobbyCode').textContent=room.roomId;document.querySelector('#lobbyTitle').textContent=room.name;document.querySelector('#lobbyPlayers').innerHTML=room.players.map(p=>`<div class="room-row"><span class="room-icon">♠</span><div><b>${p.name}</b><small>${p.id===String(me().id)?'Bạn':'Đang chờ'}</small></div></div>`).join('');showView('lobby');if(roomSocket)roomSocket.close();roomSocket=new WebSocket(`wss://${location.host}/api/rooms/${room.roomId}/socket`);roomSocket.onmessage=e=>{const d=JSON.parse(e.data);if(d.room)lobby(d.room)}}
+async function refreshRooms(){const list=document.querySelector('#roomsList');try{const d=await apiRoom('');list.innerHTML=d.rooms.length?d.rooms.map(r=>`<div class="room-row"><span class="room-icon">♠</span><div><b>${r.name}</b><small>${r.players.length} / ${r.maxPlayers} người · ${r.roomId}</small></div><button class="join-btn" data-code="${r.roomId}">Tham gia</button></div>`).join(''):'<p class="muted">Chưa có phòng đang chờ. Tạo phòng mới để bắt đầu.</p>';list.querySelectorAll('[data-code]').forEach(b=>b.onclick=()=>joinRoom(b.dataset.code))}catch(e){list.innerHTML=`<p class="muted">${e.message}</p>`}}
+async function joinRoom(code){try{const d=await apiRoom('/'+encodeURIComponent(code)+'/join',{id:me().id,name:me().username});lobby(d.room)}catch(e){alert(e.message)}}
+document.querySelector('#createRoom').onclick=async()=>{try{const d=await apiRoom('',{name:'Bàn Sâm Bắc',maxPlayers:4});const j=await apiRoom('/'+d.room.roomId+'/join',{id:me().id,name:me().username});lobby(j.room)}catch(e){alert(e.message)}};
+document.querySelector('#joinRoom').onclick=()=>{const code=prompt('Nhập mã phòng');if(code)joinRoom(code.trim().toUpperCase())};
+document.querySelector('#leaveRoom').onclick=()=>{if(roomSocket)roomSocket.close();currentRoom=null;showView('rooms');refreshRooms()};
+document.querySelector('#startRoom').onclick=()=>{if(currentRoom?.players.length<2){alert('Cần ít nhất 2 người trong phòng để bắt đầu.');return}showView('table')};
+setInterval(()=>{if(roomSocket?.readyState===1)roomSocket.send(JSON.stringify({type:'refresh'}));},3000);refreshRooms();
 document.querySelector('#playerSearch').oninput=async e=>{const q=e.target.value.trim();const out=document.querySelector('#searchResults');if(q.length<2){out.innerHTML='<p class="muted">Nhập ít nhất 2 ký tự để tìm.</p>';return}const res=await fetch('/api/users?q='+encodeURIComponent(q));const data=await res.json();out.innerHTML=data.users.length?data.users.map(u=>`<div class="room-row"><span class="room-icon">●</span><div><b>${u.username}</b><small>${u.coins} xu · Đang sẵn sàng</small></div><button class="join-btn">Mời</button></div>`).join(''):'<p class="muted">Không tìm thấy người chơi.</p>'};
 showView('rooms');
 let registerMode=false;const authScreen=document.querySelector('#authScreen');

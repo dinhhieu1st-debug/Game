@@ -11,5 +11,7 @@
     "binding": "DB",
     "database_name": "game-db",
     "database_id": "075e7398-3ec5-4598-8e13-17b01053b05a"
-  }]
+  }],
+  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "GameRoom" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["GameRoom"] }]
 }
