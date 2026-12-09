@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sâm Bắc - Bản thử nghiệm</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="app">
+    <header class="topbar"><div><p class="eyebrow">GAME BÀI ONLINE</p><h1>Sâm Bắc</h1></div><div class="room-pill">Phòng <strong>SAM-2408</strong></div></header>
+    <section class="table">
+      <div class="opponent opponent-a"><span class="avatar">M</span><div><b>Minh</b><small>10 lá</small></div></div>
+      <div class="opponent opponent-b"><span class="avatar">L</span><div><b>Lan</b><small>10 lá</small></div></div>
+      <div class="opponent opponent-c"><span class="avatar">T</span><div><b>Tuấn</b><small>10 lá</small></div></div>
+      <div class="center-play"><div class="turn-note" id="turnNote">Đến lượt của bạn</div><div class="last-play" id="lastPlay">Chưa có quân bài nào được đánh</div></div>
+      <div class="player-zone"><div class="player-info"><span class="avatar avatar-self">B</span><div><b>Bạn</b><small id="playerCount">10 lá</small></div><span class="turn-badge">LƯỢT CỦA BẠN</span></div><div class="hand" id="hand"></div><div class="actions"><button class="secondary" id="sortBtn">Xếp bài</button><button class="primary" id="playBtn">Đánh bài</button></div></div>
+    </section>
+    <section class="bottom-panel"><div><b>Luật ván thử nghiệm</b><p>Đánh lẻ, đôi hoặc sảnh. Đây là bản local để kiểm tra trải nghiệm.</p></div><button class="new-game" id="newGameBtn">Ván mới</button></section>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>
