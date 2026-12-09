@@ -7,8 +7,10 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
+  <section id="authScreen"><h2 id="authTitle">Đăng nhập</h2><p>Tài khoản dùng được trên mọi thiết bị.</p><form id="authForm"><input id="username" placeholder="Tên người chơi" minlength="3" required><input id="password" type="password" placeholder="Mật khẩu" minlength="6" required><button type="submit">Đăng nhập</button></form><button id="toggleAuth">Chưa có tài khoản? Đăng ký</button><p id="authError"></p></section>
   <main class="app">
-    <header class="topbar"><div><p class="eyebrow">GAME BÀI ONLINE</p><h1>Sâm Bắc</h1></div><div class="room-pill">Phòng <strong>SAM-2408</strong></div></header>
+    <header class="topbar"><div><p class="eyebrow">GAME BÀI ONLINE</p><h1>Sâm Bắc</h1></div><div class="room-pill"><span id="profileName">Bạn</span> <button id="logoutBtn">Thoát</button></div></header>
+    <nav><button>Chọn phòng</button><button>Chơi online</button><button>Offline</button><button>Người chơi</button></nav>
     <section class="table">
       <div class="opponent opponent-a"><span class="avatar">M</span><div><b>Minh</b><small>10 lá</small></div></div>
       <div class="opponent opponent-b"><span class="avatar">L</span><div><b>Lan</b><small>10 lá</small></div></div>
