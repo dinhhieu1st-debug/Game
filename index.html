@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="style.css" />
   <link rel="stylesheet" href="theme.css" />
   <link rel="stylesheet" href="auth.css" />
+  <link rel="stylesheet" href="cards.css" />
 </head>
 <body>
   <section id="authScreen" class="auth-screen"><div class="auth-card"><p class="eyebrow">SÂM BẮC · ONLINE</p><h1 id="authTitle">Đăng nhập</h1><p>Tài khoản của bạn, sẵn sàng trên mọi thiết bị.</p><form id="authForm"><label for="username">Tên người chơi</label><input id="username" placeholder="Ví dụ: samthu1988" minlength="3" required><label for="password">Mật khẩu</label><input id="password" type="password" placeholder="Nhập mật khẩu" minlength="6" required><button class="auth-submit" type="submit">Đăng nhập</button></form><button class="link-btn" id="toggleAuth">Chưa có tài khoản? Đăng ký</button><p id="authError"></p><div class="auth-foot">Chơi vui vẻ · Tôn trọng mọi người</div></div><aside class="auth-brand"><span class="brand-mark">♠</span><p>CHIẾN THUẬT · BẢN LĨNH · SÂM BẮC</p><h2>Mỗi ván bài<br>một cuộc vui.</h2><span class="brand-card card-one">A♠</span><span class="brand-card card-two">K♦</span></aside></section>
@@ -18,7 +19,7 @@
     <section class="view-panel hidden" id="onlineView"><p class="section-kicker">ONLINE</p><h2>Trận đấu của bạn</h2><p class="muted">Chọn phòng để bắt đầu chơi cùng mọi người.</p><button class="primary large" data-view-target="rooms">Tìm phòng chơi</button></section>
     <section class="view-panel hidden" id="offlineView"><p class="section-kicker">OFFLINE</p><h2>Chơi luyện tập</h2><p class="muted">Luyện luật và cách đánh với đối thủ máy.</p><button class="primary large" data-view-target="table">Bắt đầu luyện tập</button></section>
     <section class="view-panel hidden" id="playersView"><p class="section-kicker">CỘNG ĐỒNG</p><h2>Tìm người chơi</h2><div class="search-box"><span>⌕</span><input id="playerSearch" placeholder="Tìm theo tên người chơi..." /></div><div id="searchResults" class="room-list"><p class="muted">Nhập ít nhất 2 ký tự để tìm.</p></div></section>
-    <section class="table">
+    <section class="table hidden" id="tableView">
       <div class="opponent opponent-a"><span class="avatar">M</span><div><b>Minh</b><small>10 lá</small></div></div>
       <div class="opponent opponent-b"><span class="avatar">L</span><div><b>Lan</b><small>10 lá</small></div></div>
       <div class="opponent opponent-c"><span class="avatar">T</span><div><b>Tuấn</b><small>10 lá</small></div></div>
