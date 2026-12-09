@@ -5,12 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Sâm Bắc - Bản thử nghiệm</title>
   <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="theme.css" />
 </head>
 <body>
   <section id="authScreen"><h2 id="authTitle">Đăng nhập</h2><p>Tài khoản dùng được trên mọi thiết bị.</p><form id="authForm"><input id="username" placeholder="Tên người chơi" minlength="3" required><input id="password" type="password" placeholder="Mật khẩu" minlength="6" required><button type="submit">Đăng nhập</button></form><button id="toggleAuth">Chưa có tài khoản? Đăng ký</button><p id="authError"></p></section>
   <main class="app">
     <header class="topbar"><div><p class="eyebrow">GAME BÀI ONLINE</p><h1>Sâm Bắc</h1></div><div class="room-pill"><span id="profileName">Bạn</span> <button id="logoutBtn">Thoát</button></div></header>
-    <nav><button>Chọn phòng</button><button>Chơi online</button><button>Offline</button><button>Người chơi</button></nav>
+    <nav class="tabs"><button class="tab active" data-view="rooms">Chọn phòng</button><button class="tab" data-view="online">Chơi online</button><button class="tab" data-view="offline">Offline</button><button class="tab" data-view="players">Người chơi</button></nav>
+    <section class="view-panel" id="roomsView"><div><p class="section-kicker">SẢNH CHỜ</p><h2>Chọn cách chơi</h2><p class="muted">Tạo phòng riêng hoặc tham gia một ván đang mở.</p></div><div class="room-actions"><button class="action-card" id="createRoom"><span>＋</span><b>Tạo phòng mới</b><small>Mời bạn bè vào chơi</small></button><button class="action-card" id="joinRoom"><span>⌕</span><b>Vào bằng mã phòng</b><small>Nhập mã 6 ký tự</small></button></div><div class="room-list"><div class="room-row"><span class="room-icon">♠</span><div><b>Bàn vui vẻ #2408</b><small>2 / 4 người · Không mật khẩu</small></div><button class="join-btn">Tham gia</button></div><div class="room-row"><span class="room-icon">♦</span><div><b>Chiều Sâm Bắc</b><small>3 / 4 người · Đang chờ</small></div><button class="join-btn">Tham gia</button></div></div></section>
+    <section class="view-panel hidden" id="onlineView"><p class="section-kicker">ONLINE</p><h2>Trận đấu của bạn</h2><p class="muted">Chọn phòng để bắt đầu chơi cùng mọi người.</p><button class="primary large" data-view-target="rooms">Tìm phòng chơi</button></section>
+    <section class="view-panel hidden" id="offlineView"><p class="section-kicker">OFFLINE</p><h2>Chơi luyện tập</h2><p class="muted">Luyện luật và cách đánh với đối thủ máy.</p><button class="primary large" data-view-target="table">Bắt đầu luyện tập</button></section>
+    <section class="view-panel hidden" id="playersView"><p class="section-kicker">CỘNG ĐỒNG</p><h2>Tìm người chơi</h2><div class="search-box"><span>⌕</span><input id="playerSearch" placeholder="Tìm theo tên người chơi..." /></div><div id="searchResults" class="room-list"><p class="muted">Nhập ít nhất 2 ký tự để tìm.</p></div></section>
     <section class="table">
       <div class="opponent opponent-a"><span class="avatar">M</span><div><b>Minh</b><small>10 lá</small></div></div>
       <div class="opponent opponent-b"><span class="avatar">L</span><div><b>Lan</b><small>10 lá</small></div></div>
