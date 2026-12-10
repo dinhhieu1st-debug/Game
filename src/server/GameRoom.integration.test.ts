@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkRateLimit, GameRoom, isSameOriginRequest } from '../../worker';
+import worker, { checkRateLimit, GameRoom, isSameOriginRequest } from '../../worker';
 
 class MemoryStorage {
   values = new Map<string, unknown>();
@@ -33,6 +33,20 @@ async function createAndJoin(room: GameRoom, maxPlayers = 4) {
 }
 
 describe('GameRoom lifecycle integration', () => {
+  it('adds a restrictive CSP and baseline security headers to API and static responses', async () => {
+    const api = await worker.fetch(new Request('https://game.test/api/health'), {} as never);
+    expect(api.headers.get('content-security-policy')).toContain("script-src 'self'");
+    expect(api.headers.get('content-security-policy')).toContain("frame-ancestors 'none'");
+    expect(api.headers.get('content-security-policy')).toContain("connect-src 'self' wss://ame.dinhhieu1st.workers.dev");
+    expect(api.headers.get('x-content-type-options')).toBe('nosniff');
+    expect(api.headers.get('x-frame-options')).toBe('DENY');
+    expect(api.headers.get('referrer-policy')).toBe('strict-origin-when-cross-origin');
+    expect(api.headers.get('permissions-policy')).toContain('microphone=()');
+
+    const page = await worker.fetch(new Request('https://game.test/'), { ASSETS: { fetch: async () => new Response('<!doctype html>') } } as never);
+    expect(page.headers.get('content-security-policy')).toBe(api.headers.get('content-security-policy'));
+  });
+
   it('rejects cross-origin mutations while allowing same-origin browser requests', () => {
     expect(isSameOriginRequest(new Request('https://game.example/api/play', { method: 'POST', headers: { origin: 'https://attacker.example' } }))).toBe(false);
     expect(isSameOriginRequest(new Request('https://game.example/api/play', { method: 'POST', headers: { origin: 'https://game.example' } }))).toBe(true);
