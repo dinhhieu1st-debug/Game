@@ -4,7 +4,7 @@ Date: 2026-12-10. Branch: `feature/full-product-completion`.
 
 ## Automated evidence
 
-- Current `npm test`: 94 tests passed in 11 files. Historical P0-phase coverage is retained below; tests added later cover reconnect grace, D1 projection failure/retry, public room action authorization, admin room-close audit outcomes, CSP headers, auth/session and profile routes.
+- Current `npm test`: 95 tests passed in 11 files. Historical P0-phase coverage is retained below; tests added later cover reconnect grace, D1 projection failure/retry, public room action authorization, admin room-close audit outcomes, CSP headers, auth/session and profile routes.
 - `npm run typecheck`: strict TypeScript check passed for game engines, turns, shuffle and room lifecycle helpers.
 - `node --check worker.js` and `node --check app.js`: passed.
 - `git diff --check`: passed.
@@ -17,6 +17,7 @@ Date: 2026-12-10. Branch: `feature/full-product-completion`.
 - HTTP/DO tests cover cross-origin mutation rejection, wrong-turn play, non-owned cards, server turn advancement and concurrent start serialization.
 - Worker auth-route tests cover register validation, password hash storage, login failure/success, case-insensitive account lookup, secure session cookie, session use from another request/device, logout invalidation and cross-origin mutation rejection. D1 is a test fake; Cloudflare `crypto.subtle.timingSafeEqual` is polyfilled in Node tests.
 - Authenticated Worker routing test verifies the internal room creation action returns 404 and does not call the Durable Object through the public `/api/rooms/:code/:action` route.
+- Private room-state boundary tests verify the Worker forwards the authenticated session ID instead of a caller-supplied `x-uid`, while the Durable Object rejects non-members with 403.
 - Admin room-close tests cover required reason validation, intent-before-DO audit, applied/rejected/uncertain outcomes, and DO duplicate-close rejection. Browser interaction and live D1 failures remain untested.
 - Profile route tests cover private profile/history auth, caller-only profile edits, invalid display-name rejection, history owner scoping, public achievements and whitelisted leaderboard sorting. The database is a route fake, not live D1.
 - Logout UI now confirms and completes room leave/forfeit before ending the session; this browser interaction has syntax review but no automated browser acceptance.

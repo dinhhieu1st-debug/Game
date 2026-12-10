@@ -114,4 +114,23 @@ describe('authentication and cross-device session flow', () => {
     expect(response.status).toBe(404);
     expect(durableObjectCalls).toBe(0);
   });
+
+  it('routes private room state with the session identity and ignores caller-supplied identity headers', async () => {
+    const db = new AuthDb();
+    const registered = await worker.fetch(request('/api/register', { method: 'POST', body: { username: 'privacycheck', password: 'correct-horse-42' } }), { DB: db });
+    const cookie = registered.headers.get('set-cookie').split(';')[0];
+    let forwardedUserId;
+    const ROOMS = { idFromName: value => value, get: () => ({ fetch: async roomRequest => {
+      forwardedUserId = roomRequest.headers.get('x-uid');
+      return new Response(JSON.stringify({ error: 'You are not a member of this room.' }), { status: 403, headers: { 'content-type': 'application/json' } });
+    } }) };
+    const req = request('/api/rooms/ROOM01/state', { cookie });
+    req.headers.set('x-uid', '999999');
+
+    const response = await worker.fetch(req, { DB: db, ROOMS });
+
+    expect(response.status).toBe(403);
+    expect(forwardedUserId).toBe('1');
+    expect(await response.json()).toMatchObject({ error: 'You are not a member of this room.' });
+  });
 });
