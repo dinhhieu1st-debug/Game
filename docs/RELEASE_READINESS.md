@@ -4,7 +4,7 @@ Assessment date: 2026-12-10. This is an engineering readiness snapshot, not a ce
 
 | Gate | Status | Evidence / open gap |
 |---|---|---|
-| Account registration/login/logout | PARTIAL | Worker/D1 cookie sessions and Cloudflare rate-limit bindings exist; recovery and live 429/auth integration tests are missing. |
+| Account registration/login/logout | PARTIAL | Local Chromium with separate contexts registers on one, logs into the same account on another, and confirms logging out the first does not revoke the second. Worker/D1 route fakes also cover hash/cookie/session behavior. Physical-device and production D1/rate-limit behavior, account recovery and live 429 remain unverified. |
 | Server-side game validation | PARTIAL | Both game engines validate plays; complete rule conformance and multi-client match tests remain. |
 | Shuffle | PASS (unit scope) | Cryptographic rejection sampling and permutation test. |
 | Turn and pass progression | PASS (unit scope) | Timeout policy and pass cycle tested for 2–5 seats. |
