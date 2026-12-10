@@ -10,6 +10,7 @@ Assessment date: 2026-12-10. This is an engineering readiness snapshot, not a ce
 | Turn and pass progression | PASS (unit scope) | Timeout policy and pass cycle tested for 2–5 seats. |
 | Ready/start gate | PASS (local DO integration scope) | Start rejected until all members are connected and ready; duplicate start is rejected. Local browser E2E also verifies waiting owner leave, former-owner private-state denial, remaining-member room continuity and subsequent start. |
 | Waiting/post-game leave | PASS (local DO integration scope) | Member leave, host transfer, empty room closure, repeat leave and active forfeit with match-seat retention covered. |
+| Lobby discovery/filtering | PARTIAL | Chromium verifies name/code/game filters, explicit refresh and code entry; directory is capped at 30 and refreshes on an 8-second poll, without global push. |
 | Private room state | PASS (local DO integration scope) | Non-member `/state` receives 403. WebSocket adversarial/fuzz coverage remains. |
 | Multiplayer 2–5 clients | PARTIAL | Two independent Chromium contexts completed full local Tiến Lên opening-play flow; four independent contexts completed local Tiến Lên start and synchronized 3♠ opening play; five independent contexts completed local Sâm 5-seat start, mixed Báo Sâm/Không Sâm decisions, private hands and synchronized play. Physical devices, network faults and production-authenticated acceptance remain open. |
 | Active forfeit / reconnect grace | PARTIAL | Final socket loss starts a 60-second server grace; unit/DO tests cover restoration and expiry policy. Two-context Chromium E2E reloads one client while offline, observes grace remotely, reconnects the same session and retains all 13 cards. Physical network outage, grace expiry with active clients and production acceptance remain open. |
@@ -18,7 +19,7 @@ Assessment date: 2026-12-10. This is an engineering readiness snapshot, not a ce
 | Rate limiting / CSRF / CSP | PARTIAL / OPEN | Bindings are configured; same-origin mutation checks are unit-tested. Live 429 behavior and CSP/security headers remain unverified. |
 | Backup / restore | NOT TESTED | Existing guide only; no rehearsal evidence. |
 | Load / cost | NOT TESTED | No p50/p95/p99, concurrency, or usage measurements. |
-| Mobile / accessibility | NOT TESTED | Browser runtime supplied no available browser; no device evidence. |
+| Mobile / accessibility | PARTIAL | Chromium smoke at 375 x 812 verifies the lobby has no horizontal overflow and the join dialog fits/focuses/closes; other views, physical devices, keyboard-wide and screen-reader acceptance remain open. |
 | CI / isolated staging | FAIL | No CI workflow or separate staging bindings found. |
 | Age/legal readiness | NOT TESTED | No independent legal or age-assurance review. |
 

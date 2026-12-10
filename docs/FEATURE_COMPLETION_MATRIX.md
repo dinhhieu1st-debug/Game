@@ -1,22 +1,23 @@
 # Feature completion matrix
 
+Evidence is scoped to the current checkout and local Cloudflare Worker/D1/Durable Object runs. `PARTIAL` means a real path exists but the entire product acceptance requirement is not proved.
+
 | Area | API/backend | Persistent data | UI | Automated test | Acceptance state |
 |---|---|---|---|---|---|
-| Authentication/session | Present | D1 | Present | Worker integration tests with D1 fake: registration, password hashing, login, secure cookie, second request/device, logout invalidation, CSRF | PARTIAL; production D1, rate limits and browser acceptance remain open |
-| Room create/join/list | Present | DO + D1 metadata | Present | No route integration test | PARTIAL |
-| Ready/start gate | Present | DO state | Present in this phase | Pure policy tests | PARTIAL |
-| Owner close / closed-room expiry | Present | D1 + DO expiry | Present in lobby | DO integration | PARTIAL |
-| Manual host transfer / waiting-room kick | Present | DO state + event history | Present in lobby | Policy + DO integration | PARTIAL |
-| Waiting/post-game leave | Present | DO + D1 metadata | Confirmation/error-safe client | Pure policy tests | PARTIAL |
-| Active forfeit / member-match separation | DO membership plus retained player seat/cards | In-memory room and match state + D1 member index | Confirmation, leave action, forfeited-player marker | DO integration + policy tests | PARTIAL; multi-client E2E open |
-| Host transfer on owner leave | Present | DO + D1 metadata | Derived from room owner | Pure policy test | PARTIAL |
-| Member-only private state | Present | DO state | Existing game client | No authorization integration test | PARTIAL |
-| Sâm and Tiến Lên moves | Present | DO state | Present | Rule unit tests | PARTIAL |
-| Realtime and reconnect | Present with heartbeat/backoff | DO sockets/state | Present | No network fault test | PARTIAL |
-| Social, notifications, invitations | Present | D1 | Present | No API suite | PARTIAL |
-| Rewards, inventory, leaderboard, profile | Present | D1 | Present | Reward and profile route-module tests with D1 fakes; completed-round idempotency | PARTIAL; live D1 and authenticated browser acceptance remain open |
-| Admin and moderation | Present for selected actions | D1 | Present | No permission suite | PARTIAL |
-| Chat, account recovery, settings/help | Missing/incomplete | No complete service found | Incomplete | — | NOT IMPLEMENTED |
-| Backup/restore, load, multi-device E2E | Operational evidence absent | D1/DO | — | No harness/evidence | NOT TESTED |
+| Authentication/session | Worker routes | D1 users and sessions | Registration/login/logout | Route tests with D1 fakes; local Chromium separate-context session test | PARTIAL; live rate limits, production database, recovery and device acceptance remain open |
+| Create room, browse room list, join by code | Worker + per-room Durable Object | DO authoritative state, D1 directory projection | Create, code dialog, list, search by name/code, game filter, manual refresh | Local Chromium 2/3/4-player Tiến Lên and 5-player Sâm; filter and lowercase-code join E2E | PARTIAL; current directory is capped at 30 and refreshed on an 8-second poll/manual refresh, not pushed by a global lobby WebSocket |
+| Room details/capacity/status | Worker room listing + DO checks | D1 projection and DO authority | Game type, player count, capacity and room code shown | Local room-list E2E; DO start/full-state tests | PARTIAL; no separate room detail page and full-room browser error path needs acceptance |
+| Ready/unready and start | DO state machine | Durable Object | Member readiness and owner start controls | DO integration: ready gate and duplicate concurrent start; local browser room start | PARTIAL; production and physical device acceptance open |
+| Leave while waiting / owner succession | DO leave transition | DO snapshot and D1 projection | Named confirmation; returns to lobby on success | DO integration and local 3-account Chromium: host leaves, former host gets 403, remaining two start | PARTIAL; simultaneous leave/transfer races and production run remain open |
+| Owner close, manual host transfer, kick | DO member/owner checks | DO events/state + D1 directory | Lobby controls | DO integration tests for denial, transfer, kick, removal event and rejoin denial | PARTIAL; UI race and authenticated production acceptance remain open |
+| Active leave/forfeit and finished-room leave | DO membership separated from match seats | DO match state; D1 metadata | Confirmation and retained seat status | Policy/DO integration tests preserve hand, seat, turn and timeout action | PARTIAL; full multi-client finish, settlement and rematch flows remain open |
+| Room expiry/empty-room cleanup | DO alarm + directory sync | DO snapshot and D1 directory | Expired/closed rooms omitted from public waiting list | DO alarm tests cover abandoned room, grace expiry and retention deletion | PARTIAL; production alarms and long-outage reconciliation remain open |
+| Private room state and server-authoritative moves | Worker identity forwarding + DO validation | Private hands in DO | Table, hand, turn and action controls | DO/Worker authorization and game rule tests; local multi-client synchronized plays | PARTIAL; full regional rules conformance, fuzzing and production auth remain open |
+| Realtime and reconnect | Per-room WebSocket + heartbeat/backoff | DO room state and reconnect deadline | Reconnect notices/countdown | DO close/reconnect/alarm tests; local offline/reload browser acceptance | PARTIAL; physical network loss, production WebSocket and alarm delivery remain open |
+| Friends, player search, invites, notifications | Social Worker routes | D1 social tables | Community screen | Route/Worker tests cover ownership, races and block checks | PARTIAL; authenticated browser flows and private-room invitation policy need acceptance |
+| Profile, history, leaderboard, missions, rewards | Worker modules | D1 profile/reward/history | Profile and product tabs | Route tests, guarded batch/idempotency and retry tests | PARTIAL; live D1 and authenticated browser flows remain open |
+| Admin/moderation | Worker admin routes | D1 roles, reports and audit log | Admin dashboard and close-room dialog | Route/DO tests for authorization, audit outcome and idempotency | PARTIAL; authenticated browser acceptance and operational audit review remain open |
+| Chat, password recovery, help/settings | No complete backend flow found | No complete schema/flow | Missing or incomplete | None | MISSING / UI_ONLY |
+| CI, staging, backups, load, monitoring, accessibility | Operational foundations incomplete | No isolated staging/restore evidence | N/A | No production-grade harness or measured load report | NOT TESTED / OPEN |
 
-No category is marked production-accepted solely because its UI or route exists.
+No item is marked production-accepted solely because an endpoint or control exists. See [test report](TEST_REPORT.md), [release readiness](RELEASE_READINESS.md), and [bug register](BUG_REGISTER.md).
