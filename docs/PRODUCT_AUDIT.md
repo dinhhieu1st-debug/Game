@@ -22,7 +22,7 @@ Critical room findings fixed in this phase:
 4. Any authenticated account possessing a room code could request `/state`; access is now member-checked.
 5. Departed WebSockets could remain attached and receive room events; broadcast now closes sockets whose identity is no longer a member.
 
-Material gaps still open: reconnect grace, room invitation/visibility enforcement, rate-limit live behavior tests, full API integration tests, multi-browser E2E, monitoring dashboards, backup/restore rehearsal, chat, settings/help screens, password reset, achievements, and comprehensive moderation workflows. The production D1 invitation table was missing from migration history; migration `0008_room_invitations.sql` has now been applied and verified. Authenticated invite/accept/reject behavior still needs end-to-end verification.
+Material gaps still open: browser/network-fault acceptance for the implemented 60-second reconnect grace, room invitation/visibility enforcement, rate-limit live behavior tests, full API integration tests, multi-browser E2E, monitoring dashboards, backup/restore rehearsal, chat, settings/help screens, password reset, achievements, and comprehensive moderation workflows. The production D1 invitation table was missing from migration history; migration `0008_room_invitations.sql` has now been applied and verified. Authenticated invite/accept/reject behavior still needs end-to-end verification.
 
 ## Release assessment
 

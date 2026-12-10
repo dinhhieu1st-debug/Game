@@ -2,21 +2,21 @@
 
 ## State
 
-**PARTIAL — not ready for a broad commercial/public release.** This project has an active Cloudflare Worker, D1 and Durable Object backend. The current change improves room lifecycle integrity and has unit plus direct DO handler tests, but multi-device acceptance and operational readiness are not evidenced.
+**PARTIAL — not ready for a broad commercial/public release.** This project has an active Cloudflare Worker, D1 and Durable Object backend. The current change adds a server-enforced 60-second reconnect grace with unit and direct DO handler tests, but multi-device acceptance and operational readiness are not evidenced.
 
 ## Current evidence
 
 - Deployed Worker Version ID: cd422820-09ae-4f53-8d6f-28cace7f4003; confirmed room-aware logout and authentication/profile route coverage are recorded in DEPLOYMENT_VERSION_AUDIT.md.
 - Production `/` and `/api/health` returned HTTP 200 before this phase. Cloudflare did not provide the source Git SHA.
 - The active-forfeit phase required no schema change. A separate audit then found the invitation table missing from migration history; D1 migration `0008_room_invitations.sql` was applied to production on 2026-12-10, and Wrangler now reports no pending migrations. Authenticated invitation API behavior has not yet been exercised end to end.
-- Local checks: 80 automated tests, strict typecheck, Worker/app syntax checks, diff check, Wrangler dry-run.
+- Local checks: 87 automated tests, strict typecheck, Worker/app syntax checks, diff check, Wrangler dry-run.
 - Test scope and unverified flows are recorded in `TEST_REPORT.md` and `ROOM_LIFECYCLE_TEST_REPORT.md`.
 
 ## Open release gates
 
 1. Authenticated 2–5 client browser gameplay, reconnect and multi-tab behavior.
 2. Verify live rate-limit responses, CSP violation behavior across browsers and add negative authorization tests.
-3. Reconnect grace, invitation/private-room authorization and complete room/match/member state machines; active forfeit now has a local handler policy, but browser verification remains open.
+3. Browser/network-fault verification of reconnect grace, invitation/private-room authorization and complete room/match/member state machines. Server grace and active forfeiture have unit/DO policy coverage.
 4. Social, reward, history, admin and moderation API integration/permission tests.
 5. Isolated staging, CI, D1 backup/restore rehearsal, DO recovery and cleanup monitoring.
 6. Responsive/accessibility review, load measurements, privacy and legal review.

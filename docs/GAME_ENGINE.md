@@ -10,7 +10,7 @@
 - There is no rule-set version attached to a round.
 - Offline AI and game transitions remain in `offline.js` and duplicate rules rather than calling the same complete engine.
 - Bot candidate search enumerates subsets and uses a simple sort, with no difficulty levels or strategic evaluation.
-- Timeout, player elimination state and reconnect grace are not complete.
+- Online turn timeout and a 60-second server reconnect grace are implemented; player elimination policy and browser/network-fault acceptance remain incomplete.
 
 ## Randomness
 

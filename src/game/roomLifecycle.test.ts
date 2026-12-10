@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { closeWaitingRoom, kickWaitingMember, leaveRoom, roomCanStart, setRoomMemberReady, transferRoomHost, type RoomLifecycleState } from './roomLifecycle';
+import { closeWaitingRoom, expireDisconnectedMembers, kickWaitingMember, leaveRoom, markRoomMemberDisconnected, restoreRoomMemberConnection, roomCanStart, setRoomMemberReady, transferRoomHost, type RoomLifecycleState } from './roomLifecycle';
 
 const waitingRoom = (): RoomLifecycleState => ({
   status: 'waiting',
@@ -13,6 +13,45 @@ const waitingRoom = (): RoomLifecycleState => ({
 });
 
 describe('room lifecycle policies', () => {
+  it('starts one 60-second disconnect grace and clears it when the same member reconnects', () => {
+    const disconnected = markRoomMemberDisconnected(waitingRoom(), 'a', 1_000);
+    expect(disconnected.ok).toBe(true);
+    if (!disconnected.ok) return;
+    expect(disconnected.state.players[0]).toMatchObject({ connected: false, reconnectUntil: 61_000 });
+    const repeated = markRoomMemberDisconnected(disconnected.state, 'a', 20_000);
+    expect(repeated.ok).toBe(false);
+    const restored = restoreRoomMemberConnection(disconnected.state, 'a');
+    expect(restored.ok).toBe(true);
+    if (!restored.ok) return;
+    expect(restored.state.players[0]).toMatchObject({ connected: true });
+    expect(restored.state.players[0]).not.toHaveProperty('reconnectUntil');
+    expect(restored.state.events.at(-1)).toMatchObject({ type: 'member-reconnected', playerId: 'a' });
+  });
+
+  it('expires a disconnected waiting owner after grace, transfers host, and frees the seat', () => {
+    const disconnected = markRoomMemberDisconnected(waitingRoom(), 'a', 1_000);
+    if (!disconnected.ok) throw new Error('Expected owner disconnect to be recorded.');
+    expect(expireDisconnectedMembers(disconnected.state, 60_999).expiredIds).toEqual([]);
+    const expired = expireDisconnectedMembers(disconnected.state, 61_000);
+    expect(expired.expiredIds).toEqual(['a']);
+    expect(expired.state.owner).toBe('b');
+    expect(expired.state.players.map(player => player.id)).toEqual(['b', 'c']);
+    expect(expired.state.events).toContainEqual(expect.objectContaining({ type: 'disconnect-grace-expired', playerId: 'a' }));
+  });
+
+  it('forfeits an active disconnected member after grace without changing the match roster', () => {
+    const state = { ...waitingRoom(), status: 'playing' as const, turn: 1, hands: { a: ['3'], b: ['4'], c: ['5'] } };
+    const disconnected = markRoomMemberDisconnected(state, 'b', 2_000);
+    if (!disconnected.ok) throw new Error('Expected active player disconnect to be recorded.');
+    const expired = expireDisconnectedMembers(disconnected.state, 62_000);
+    expect(expired.expiredIds).toEqual(['b']);
+    expect(expired.state.players.map(player => player.id)).toEqual(['a', 'b', 'c']);
+    expect(expired.state.players[1]).toMatchObject({ forfeited: true, connected: false });
+    expect(expired.state.members?.map(member => member.id)).toEqual(['a', 'c']);
+    expect(expired.state.turn).toBe(1);
+    expect(expired.state.hands).toEqual(state.hands);
+  });
+
   it('restricts kick to the owner in a waiting room and records removed members', () => {
     const state = waitingRoom();
     expect(kickWaitingMember(state, 'b', 'c').ok).toBe(false);

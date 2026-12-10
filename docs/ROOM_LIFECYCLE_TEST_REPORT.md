@@ -30,8 +30,13 @@ Date: 2026-12-10. Scope: pure room transition policies added to `src/game/roomLi
 | Simultaneous start attempts serialize to one success and one conflict | PASS (DO integration) |
 | Old tab socket closes after replacement socket connects | PASS (DO integration; connected state stays true) |
 | Final socket closes | PASS (DO integration; player and membership become disconnected) |
+| Final socket close starts a single 60-second reconnect grace and schedules its Durable Object alarm | PASS (DO integration) |
+| Reconnect during grace restores member connectivity and clears the deadline | PASS (policy + DO socket route integration) |
+| Grace expiry removes a waiting member and transfers host; late request observes removal | PASS (DO integration) |
+| Grace expiry during a match removes membership and forfeits without changing seat, hand or turn | PASS (DO integration) |
+| Alarm processes an expired disconnected waiting member | PASS (DO integration) |`r`n| Member socket reconnect clears grace and updates its alarm | PASS (DO integration) |
 
-Commands: `npm test` (45 tests passed), `npm run typecheck`, `node --check worker.js`, `node --check app.js`, `git diff --check`, `npx wrangler deploy --dry-run`.
+Commands at initial P0 coverage: `npm test` (45 tests passed), `npm run typecheck`, `node --check worker.js`, `node --check app.js`, `git diff --check`, `npx wrangler deploy --dry-run`. Current suite after reconnect-grace work: 87 tests in 11 files; all listed checks pass.
 
 Additional API-level checks now cover rejected cross-origin mutations, missing origin metadata, wrong-turn play, non-owned cards, legal turn advancement and concurrent start. Not covered: real D1 writes, failed D1 writes, duplicate concurrent HTTP mutations, authenticated multi-device WebSocket, invitation access, browser visuals, or production data. These remain NOT TESTED.
 
@@ -41,3 +46,11 @@ Additional API-level checks now cover rejected cross-origin mutations, missing o
 - WebSocket reconnect no longer stops after eight attempts; it continues at a capped delay and emits a single recovery notice. A failed state sync after socket open invokes room restoration.
 - Added Durable Object callback tests for stale-tab socket close and final-socket close. These verify server connectivity flags stay correct under tab replacement.
 - Automated unit/DO suite at reconnect deployment: 71 tests; current suite is 72 after security-header tests. Syntax/typecheck/diff checks pass. Client retry timing and restore behavior have not been exercised in a real browser, and authenticated multi-device recovery/grace remains NOT TESTED.
+
+## Reconnect grace follow-up — 2026-12-10
+
+- Final socket loss starts a server-side 60-second deadline. A replacement tab/socket suppresses disconnect handling for the old socket; a successful member socket reconnect clears the deadline.
+- Grace expiry removes waiting membership and applies deterministic host transfer, or forfeits active match membership while preserving the match seat/hand/turn. The existing 10-second turn alarm continues independently.
+- Lobby/table UI shows a reconnect countdown and a recoverable connection notice.
+- Added unit and direct Durable Object tests for grace scheduling, restore, waiting expiry/owner transfer, active expiry/seat preservation, and alarm handling. Current test suite: 87 tests (11 files).
+- Independent-browser reconnect, client timing/visual behavior, Cloudflare alarm delivery under network faults and D1 failure reconciliation remain NOT TESTED.

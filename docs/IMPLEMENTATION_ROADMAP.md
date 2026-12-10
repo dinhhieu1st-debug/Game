@@ -13,12 +13,12 @@ The master prompt explicitly asks for staged work. Do not mark later phases comp
 - [x] Separate active room membership from match seats; forfeit removes access, preserves the seat/turn, transfers owner if needed, and uses existing validated timeout actions.
 - [x] Add Cloudflare approximate per-location rate limits for auth IPs, auth IP/name pairs, and room creation; deployment bindings confirmed, but live 429 behavior remains unverified.
 - [x] Add and verify security headers/CSP for Worker responses and static assets; same-origin mutation guard remains in place. Live rate-limit responses, browser CSP review and penetration testing remain open release gates.
-- [ ] Add Durable Object/D1 failure recovery and reconnect grace integration tests. Client transient-error restoration and socket retry are implemented; stale-tab/final-socket callbacks have DO tests, but reconnect grace policy and browser/network-fault integration remain open.
+- [ ] Add Durable Object/D1 failure recovery tests. A 60-second server reconnect grace, alarm expiry, membership/seat policy and UI countdown now have unit/DO tests; D1 failure recovery and real browser/network-fault integration remain open.
 
 ## P1 — multiplayer completion
 
 - [ ] Define versioned RoomState, MatchState and MemberState transitions.
-- [ ] Add disconnect grace, multi-tab behavior, invitation/private-room access and complete owner management. Multi-tab socket close handling has regression coverage; disconnect grace policy and end-to-end validation remain open.
+- [ ] Complete multi-tab, invitation/private-room access and owner management acceptance. Final-socket detection and 60-second reconnect grace have DO regression coverage; authenticated end-to-end validation remains open.
 - [ ] Add API integration tests for create/join/ready/start/play/pass/leave/host transfer/close/reconnect and races.
 - [ ] Run four independent authenticated clients and record evidence.
 

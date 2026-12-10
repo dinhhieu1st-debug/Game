@@ -32,7 +32,7 @@ Work is staged to keep changes reviewable. Do not deploy or push without a separ
 - [ ] Define room/player state machine and room lifecycle metadata.
 - [ ] Add ready state, seat-relative display, room capacity/ownership constraints and expiry policy.
 - [ ] Add action IDs/sequences and state versions; handle duplicate/reordered requests.
-- [ ] Add reconnect grace period and turn timeout through Durable Object alarms.
+- [x] Add 60-second reconnect grace and turn timeout through Durable Object alarms; automated unit/DO coverage passes. Independent-browser network-fault acceptance remains open.
 - [ ] Verify private HTTP and WebSocket views with adversarial tests.
 
 ## Stage 4 — Product/security operations

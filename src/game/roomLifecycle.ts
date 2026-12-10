@@ -5,8 +5,65 @@ export type RoomMember = {
   name?: string;
   connected?: boolean;
   ready?: boolean;
+  reconnectUntil?: number;
   [key: string]: unknown;
 };
+
+export const ROOM_RECONNECT_GRACE_MS = 60_000;
+
+export function markRoomMemberDisconnected<T extends RoomLifecycleState>(state: T, userId: string, now = Date.now()) {
+  const members = state.members ?? state.players;
+  const member = members.find(candidate => candidate.id === userId);
+  if (!member || (member.connected === false && typeof member.reconnectUntil === 'number')) return { ok: false as const, state };
+  const reconnectUntil = now + ROOM_RECONNECT_GRACE_MS;
+  return {
+    ok: true as const,
+    state: {
+      ...state,
+      players: state.players.map(player => player.id === userId ? { ...player, connected: false, reconnectUntil } : player),
+      members: members.map(candidate => candidate.id === userId ? { ...candidate, connected: false, reconnectUntil } : candidate),
+      events: [...state.events, { type: 'member-disconnected', playerId: userId, reconnectUntil }],
+    },
+  };
+}
+
+export function restoreRoomMemberConnection<T extends RoomLifecycleState>(state: T, userId: string) {
+  const members = state.members ?? state.players;
+  if (!members.some(member => member.id === userId)) return { ok: false as const, state };
+  const wasRecovering = members.some(member => member.id === userId && typeof member.reconnectUntil === 'number');
+  const restore = (member: RoomMember) => {
+    if (member.id !== userId) return member;
+    const { reconnectUntil: _reconnectUntil, ...rest } = member;
+    return { ...rest, connected: true };
+  };
+  return {
+    ok: true as const,
+    state: {
+      ...state,
+      players: state.players.map(restore),
+      members: members.map(restore),
+      events: wasRecovering ? [...state.events, { type: 'member-reconnected', playerId: userId }] : state.events,
+    },
+  };
+}
+
+export function expireDisconnectedMembers<T extends RoomLifecycleState>(state: T, now = Date.now()) {
+  if (state.status === 'closed') return { state, expiredIds: [] as string[] };
+  const expiredIds = (state.members ?? state.players)
+    .filter(member => member.connected === false && typeof member.reconnectUntil === 'number' && member.reconnectUntil <= now)
+    .map(member => member.id);
+  let next = state;
+  const removed: string[] = [];
+  for (const userId of expiredIds) {
+    if (!(next.members ?? next.players).some(member => member.id === userId)) continue;
+    const result = leaveRoom(next, userId);
+    if (!result.ok || result.alreadyLeft) continue;
+    next = result.state;
+    next.events = [...next.events, { type: 'disconnect-grace-expired', playerId: userId }];
+    removed.push(userId);
+  }
+  return { state: next, expiredIds: removed };
+}
 
 export type RoomLifecycleState = {
   status: RoomStatus;

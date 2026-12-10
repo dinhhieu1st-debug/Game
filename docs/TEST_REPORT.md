@@ -4,7 +4,7 @@ Date: 2026-12-10. Branch: `feature/full-product-completion`.
 
 ## Automated evidence
 
-- Current `npm test`: 80 tests passed in 11 files. Historical P0-phase coverage is retained below; tests added later cover reconnect socket races, CSP headers, auth/session and profile routes.
+- Current `npm test`: 87 tests passed in 11 files. Historical P0-phase coverage is retained below; tests added later cover reconnect grace/alarm transitions, CSP headers, auth/session and profile routes.
 - `npm run typecheck`: strict TypeScript check passed for game engines, turns, shuffle and room lifecycle helpers.
 - `node --check worker.js` and `node --check app.js`: passed.
 - `git diff --check`: passed.
@@ -21,7 +21,7 @@ Date: 2026-12-10. Branch: `feature/full-product-completion`.
 ## Not tested
 
 - Real D1 writes/failure injection and DO-to-D1 recovery.
-- Authenticated independent browsers, four/five-device WebSocket synchronization, reconnect grace, or races across actual requests.
+- Authenticated independent browsers, four/five-device WebSocket synchronization, real network-fault/reconnect behavior, or races across actual requests. The 60-second server reconnect grace itself has unit and local Durable Object handler coverage.
 - Production account mutations, mobile rendering, visual/keyboard/screen-reader acceptance, 20-game run, security penetration, backup/restore, stress/load/cost.
 
 Browser automation was unavailable in this environment (browser discovery returned an empty list). A `200` HTTP health response is not a substitute for these checks. See `ROOM_LIFECYCLE_TEST_REPORT.md` and `RELEASE_READINESS.md`.

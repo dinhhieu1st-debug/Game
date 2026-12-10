@@ -12,7 +12,7 @@ Assessment date: 2026-12-10. This is an engineering readiness snapshot, not a ce
 | Waiting/post-game leave | PASS (local DO integration scope) | Member leave, host transfer, empty room closure, repeat leave and active forfeit with match-seat retention covered. |
 | Private room state | PASS (local DO integration scope) | Non-member `/state` receives 403. WebSocket adversarial/fuzz coverage remains. |
 | Multiplayer 2–5 clients | NOT TESTED | No authenticated, independent browser sessions in this environment. |
-| Active forfeit / reconnect grace | PARTIAL | Forfeit now retains the match seat and applies existing server timeout actions. Reconnect grace and browser acceptance remain open. |
+| Active forfeit / reconnect grace | PARTIAL | A final socket loss starts a 60-second server grace; reconnect restores the member, while expiry forfeits active membership and retains match seat/turn. Unit and local DO alarm/handler tests pass. Independent-browser/network-fault acceptance remains open. |
 | Social/rewards/admin APIs | PARTIAL | Route tests cover social ownership/races and admin anonymous/non-admin/self-suspend/idempotent status controls. Mission claim/store purchase and completed-round stats use guarded D1 batches with duplicate/retry tests. Authenticated browser flows, inventory/equip authorization, room-close E2E and live D1 failure/concurrency tests remain open. |
 | D1 / Durable Object recovery | PARTIAL | Storage and D1 are separate writes; failure injection and recovery/reconciliation tests missing. |
 | Rate limiting / CSRF / CSP | PARTIAL / OPEN | Bindings are configured; same-origin mutation checks are unit-tested. Live 429 behavior and CSP/security headers remain unverified. |

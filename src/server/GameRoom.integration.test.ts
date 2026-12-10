@@ -4,11 +4,12 @@ import worker, { checkRateLimit, GameRoom, isSameOriginRequest } from '../../wor
 
 class MemoryStorage {
   values = new Map<string, unknown>();
+  alarmAt: number | null = null;
   async get(key: string) { const value = this.values.get(key); return value === undefined ? undefined : structuredClone(value); }
   async put(key: string, value: unknown) { this.values.set(key, structuredClone(value)); }
   async delete(key: string) { return this.values.delete(key); }
-  async setAlarm(_time: number) {}
-  async deleteAlarm() {}
+  async setAlarm(time: number) { this.alarmAt = time; }
+  async deleteAlarm() { this.alarmAt = null; }
 }
 
 function makeRoom() {
@@ -127,6 +128,72 @@ describe('GameRoom lifecycle integration', () => {
     const after = await storage.get('state') as any;
     expect(after.players.find((player: any) => player.id === 'a').connected).toBe(false);
     expect(after.members.find((member: any) => member.id === 'a').connected).toBe(false);
+  });
+
+  it('schedules a 60-second reconnect grace on final socket close', async () => {
+    const { room, storage, sockets } = makeRoom();
+    await createAndJoin(room);
+    const socket = { deserializeAttachment: () => ({ id: 'a' }) };
+    sockets.push(socket);
+
+    await room.webSocketClose(socket as never);
+
+    const state = await storage.get('state') as any;
+    expect(state.players[0].reconnectUntil).toBeGreaterThan(Date.now());
+    expect(state.players[0].reconnectUntil - Date.now()).toBeLessThanOrEqual(60_000);
+    expect(storage.alarmAt).toBe(state.players[0].reconnectUntil);
+  });
+
+  it('expires a waiting owner on a late request and transfers ownership before returning state', async () => {
+    const { room, storage } = makeRoom();
+    await createAndJoin(room);
+    const state = await storage.get('state') as any;
+    state.players[0] = { ...state.players[0], connected: false, reconnectUntil: Date.now() - 1 };
+    state.members[0] = { ...state.members[0], connected: false, reconnectUntil: Date.now() - 1 };
+    state.players[1].connected = true;
+    state.members[1].connected = true;
+    await storage.put('state', state);
+
+    expect((await room.fetch(request('/state', 'a', 'GET'))).status).toBe(403);
+    const after = await storage.get('state') as any;
+    expect(after.owner).toBe('b');
+    expect(after.players.map((player: any) => player.id)).toEqual(['b']);
+    expect(after.events.some((event: any) => event.type === 'disconnect-grace-expired' && event.playerId === 'a')).toBe(true);
+  });
+
+  it('expires an active disconnected member without changing their seat, hand or turn', async () => {
+    const { room, storage } = makeRoom();
+    await createAndJoin(room);
+    const state = await storage.get('state') as any;
+    state.status = 'playing';
+    state.turn = 1;
+    state.turnDeadline = Date.now() + 10_000;
+    state.hands = { a: [{ value: '5', suit: '♠' }], b: [{ value: '4', suit: '♠' }] };
+    state.players[1] = { ...state.players[1], connected: false, reconnectUntil: Date.now() - 1 };
+    state.members[1] = { ...state.members[1], connected: false, reconnectUntil: Date.now() - 1 };
+    await storage.put('state', state);
+
+    expect((await room.fetch(request('/state', 'b', 'GET'))).status).toBe(403);
+    const after = await storage.get('state') as any;
+    expect(after.players.map((player: any) => player.id)).toEqual(['a', 'b']);
+    expect(after.players[1].forfeited).toBe(true);
+    expect(after.hands).toEqual(state.hands);
+    expect(after.turn).toBe(1);
+  });
+
+  it('processes disconnect grace expiry through the Durable Object alarm', async () => {
+    const { room, storage } = makeRoom();
+    await createAndJoin(room);
+    const state = await storage.get('state') as any;
+    state.players[1] = { ...state.players[1], connected: false, reconnectUntil: Date.now() - 1 };
+    state.members[1] = { ...state.members[1], connected: false, reconnectUntil: Date.now() - 1 };
+    await storage.put('state', state);
+
+    await room.alarm();
+
+    const after = await storage.get('state') as any;
+    expect(after.players.map((player: any) => player.id)).toEqual(['a']);
+    expect(after.events.some((event: any) => event.type === 'disconnect-grace-expired' && event.playerId === 'b')).toBe(true);
   });
 
   it('transfers host after a waiting owner leaves and accepts a duplicate leave', async () => {
