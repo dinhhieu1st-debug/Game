@@ -60,3 +60,10 @@ The public site and current source are checked as separate evidence. A successfu
 - No production account or match was mutated for smoke testing. Automated coverage: 45 tests pass, including DO policy, active forfeiture, ownership succession, timeout action, room expiry, and access denial.
 - Cloudflare deployment metadata still reports Source Unknown; association to commits is based on the completed local Wrangler deploy commands.
 - Independent authenticated browser testing across devices remains outstanding.
+
+## D1 invitation schema repair — 2026-12-10
+
+- Audit found the invitation API in Worker code but no invitation-table migration in the production migration history. The base `schema.sql` contained the table, which had hidden the deployment gap for fresh schema installs.
+- Added `migrations/0008_room_invitations.sql`; local D1 accepted all three statements. Applied the migration to production database `game-db` (ID `075e7398-3ec5-4598-8e13-17b01053b05a`). Wrangler reports `0008_room_invitations.sql` successful and no migrations pending.
+- Worker code did not change, so no Worker deployment was needed. Production `/api/health` remained `{"ok":true}`. No invitations or player rows were created or modified for verification.
+- Full automated suite: 45 tests pass; strict typecheck and Wrangler deploy dry-run pass. Authenticated invitation create/accept/decline still needs end-to-end testing.

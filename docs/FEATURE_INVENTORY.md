@@ -16,7 +16,7 @@ Statuses: `IMPLEMENTED_AND_TESTED` means a source-level feature has a relevant a
 | 10-second server turn timer, pass/lead progression | Durable Object alarm + pure turn helper | Countdown/table | IMPLEMENTED_AND_TESTED for timeout policy and 2–5 seat pass cycle |
 | Offline practice and NPC | Browser-local state, no account currency | Practice screen | IMPLEMENTED_NOT_TESTED end-to-end; bot strategy is basic |
 | Player search, friend requests, accept/decline, remove, block | Social module + D1 | Community screen | IMPLEMENTED_NOT_TESTED (button/API suite missing) |
-| Room invitations and invitation response | Worker + D1 notifications/invitations + DO join | Community screen | IMPLEMENTED_NOT_TESTED; private-room authorization needs audit |
+| Room invitations and invitation response | Worker + D1 notifications/invitations + DO join; migration `0008_room_invitations.sql` is applied to production | Community screen | IMPLEMENTED_NOT_TESTED; API flow and private-room authorization still need authenticated integration tests |
 | Profile edit, public profile, history, leaderboard | Profile module + D1 | Profile/ranking views | IMPLEMENTED_NOT_TESTED |
 | Missions, claim, style points, store, inventory/equip | Rewards module + D1 | Missions/collection views | IMPLEMENTED_NOT_TESTED (idempotency/concurrency suite missing) |
 | Admin overview, user suspend, room close, reports/logs | Admin module + D1 roles/logs | Admin screen | IMPLEMENTED_NOT_TESTED (permission-denial tests missing) |
