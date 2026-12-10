@@ -6,10 +6,10 @@
 
 ## Current evidence
 
-- Deployed Worker Version ID: 37f5d06d-d2c2-4279-a34e-c829538cf802; atomic reward/history writes and deployment smoke are recorded in DEPLOYMENT_VERSION_AUDIT.md.
+- Deployed Worker Version ID: 237023d3-38ad-4424-aaec-2f199c5404c9; admin moderation idempotency and deployment smoke are recorded in DEPLOYMENT_VERSION_AUDIT.md.
 - Production `/` and `/api/health` returned HTTP 200 before this phase. Cloudflare did not provide the source Git SHA.
 - The active-forfeit phase required no schema change. A separate audit then found the invitation table missing from migration history; D1 migration `0008_room_invitations.sql` was applied to production on 2026-12-10, and Wrangler now reports no pending migrations. Authenticated invitation API behavior has not yet been exercised end to end.
-- Local checks: 66 automated tests, strict typecheck, Worker/app syntax checks, diff check, Wrangler dry-run.
+- Local checks: 69 automated tests, strict typecheck, Worker/app syntax checks, diff check, Wrangler dry-run.
 - Test scope and unverified flows are recorded in `TEST_REPORT.md` and `ROOM_LIFECYCLE_TEST_REPORT.md`.
 
 ## Open release gates
@@ -22,3 +22,10 @@
 6. Responsive/accessibility review, load measurements, privacy and legal review.
 
 See `RELEASE_READINESS.md` and `IMPLEMENTATION_ROADMAP.md`. Do not characterize the game as commercially complete until these gates have evidence.
+
+## Admin moderation idempotency — 2026-12-10
+
+- Commit `56167ac` makes user suspend/unsuspend and report status changes conditional and batches each state transition with its audit log. Suspending also revokes sessions in that batch; repeated transitions conflict without creating extra log entries.
+- Route tests cover anonymous/non-admin denial, self-suspension, session revocation, duplicate transitions and missing reports. SQLite executed equivalent batch statements and confirmed audit rows are written once.
+- Cloudflare Version ID `237023d3-38ad-4424-aaec-2f199c5404c9` is serving the Worker. Production `/api/health` returned `{"ok":true}`. No production account, report or moderation data was modified.
+- Total Vitest suite: 69 tests pass. Strict typecheck, admin syntax check, diff check and Wrangler dry-run pass. Full authenticated admin UI/D1 acceptance and room-close behavior remain unverified.

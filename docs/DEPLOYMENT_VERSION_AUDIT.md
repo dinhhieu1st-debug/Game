@@ -103,3 +103,9 @@ The public site and current source are checked as separate evidence. A successfu
 - Added reward and completed-round retry tests. Full suite: 66 tests pass. SQLite executed equivalent `changes()`-guarded batch sequences and verified duplicate claims/purchases and idempotent history accounting. Typecheck, syntax, diff and Wrangler dry-run pass.
 - Cloudflare Version ID `37f5d06d-d2c2-4279-a34e-c829538cf802` is serving the Worker. Health returned `{"ok":true}`; unauthenticated `/api/missions` returned 401. No production account/currency/inventory was changed and no schema migration was needed.
 - Authenticated D1 concurrency/failure injection and browser acceptance remain unverified.
+
+## Admin moderation idempotency — 2026-12-10
+
+- Commit `56167ac` applies suspend/unsuspend and report status transitions with conditional updates and matching audit-log writes in the same D1 batch. User suspension also revokes active sessions atomically. Repeated transitions return a conflict and do not duplicate audit records.
+- Added admin route tests for anonymous/non-admin access, self-suspension, session revocation, duplicate suspend/unsuspend and report status transitions. The equivalent D1 batch behavior was exercised with SQLite; total suite: 69 tests pass. Strict typecheck, syntax checks, diff check and Wrangler dry-run pass.
+- Cloudflare Version ID `237023d3-38ad-4424-aaec-2f199c5404c9` is serving the Worker. Production `/api/health` returned `{"ok":true}`. No production account or moderation record was changed. Full authenticated admin UI/D1 acceptance and room-close behavior remain open.
