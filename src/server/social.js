@@ -104,15 +104,15 @@ export async function socialRoutes(req, env, url, getUser) {
     const request = await env.DB.prepare("SELECT id,from_user,to_user,status FROM friend_requests WHERE id=? AND to_user=? AND status='pending'").bind(friendRequest[1],user.id).first();
     if (!request) return reply({ error: 'Lời mời không còn hiệu lực.' }, 404);
     if (friendRequest[2] === 'decline') {
-      await env.DB.prepare("UPDATE friend_requests SET status='declined' WHERE id=? AND to_user=? AND status='pending'").bind(request.id,user.id).run();
-      return reply({ ok: true });
+      const declined = await env.DB.prepare("UPDATE friend_requests SET status='declined' WHERE id=? AND to_user=? AND status='pending'").bind(request.id,user.id).run();
+      return declined.meta?.changes ? reply({ ok: true }) : reply({ error: 'Friend request is no longer pending.' }, 409);
     }
     const blocked = await env.DB.prepare('SELECT 1 AS found FROM blocked_users WHERE (user_id=? AND blocked_user_id=?) OR (user_id=? AND blocked_user_id=?)').bind(user.id,request.from_user,request.from_user,user.id).first();
     if (blocked) return reply({ error: 'Không thể chấp nhận lời mời này.' }, 403);
     const transition = await env.DB.batch([
       env.DB.prepare("UPDATE friend_requests SET status='accepted' WHERE id=? AND to_user=? AND status='pending'").bind(request.id,user.id),
-      env.DB.prepare("INSERT OR IGNORE INTO friends(user_id,friend_id) SELECT ?,? WHERE EXISTS (SELECT 1 FROM friend_requests WHERE id=? AND to_user=? AND status='accepted')").bind(user.id,request.from_user,request.id,user.id),
-      env.DB.prepare("INSERT OR IGNORE INTO friends(user_id,friend_id) SELECT ?,? WHERE EXISTS (SELECT 1 FROM friend_requests WHERE id=? AND to_user=? AND status='accepted')").bind(request.from_user,user.id,request.id,user.id),
+      env.DB.prepare("INSERT OR IGNORE INTO friends(user_id,friend_id) SELECT ?,? WHERE EXISTS (SELECT 1 FROM friend_requests WHERE id=? AND to_user=? AND status='accepted') AND NOT EXISTS (SELECT 1 FROM blocked_users WHERE (user_id=? AND blocked_user_id=?) OR (user_id=? AND blocked_user_id=?))").bind(user.id,request.from_user,request.id,user.id,user.id,request.from_user,request.from_user,user.id),
+      env.DB.prepare("INSERT OR IGNORE INTO friends(user_id,friend_id) SELECT ?,? WHERE EXISTS (SELECT 1 FROM friend_requests WHERE id=? AND to_user=? AND status='accepted') AND NOT EXISTS (SELECT 1 FROM blocked_users WHERE (user_id=? AND blocked_user_id=?) OR (user_id=? AND blocked_user_id=?))").bind(request.from_user,user.id,request.id,user.id,user.id,request.from_user,request.from_user,user.id),
     ]);
     if (!transition[0]?.meta?.changes) return reply({ error: 'Friend request is no longer pending.' }, 409);
     const sender = await env.DB.prepare('SELECT username FROM users WHERE id=?').bind(user.id).first();

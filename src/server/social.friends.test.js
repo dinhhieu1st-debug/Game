@@ -7,6 +7,8 @@ class SocialDb {
   blocked = new Set();
   notifications = [];
   declineBeforeNextBatch = false;
+  acceptBeforeNextDecline = false;
+  blockBeforeFriendInsert = false;
 
   prepare(sql) {
     const statement = { sql, params: [], bind: (...params) => { statement.params = params; return statement; } };
@@ -34,6 +36,20 @@ class SocialDb {
       if (sql.startsWith('INSERT INTO notifications')) {
         this.notifications.push({ id: statement.params[0], user_id: statement.params[1], kind: statement.params[2], payload: JSON.parse(statement.params[3]) });
         return { meta: { changes: 1 } };
+      }
+      if (sql.startsWith("UPDATE friend_requests SET status='declined'") && this.acceptBeforeNextDecline) {
+        const request = this.requests.find(row => row.id === statement.params[0] && row.status === 'pending');
+        if (request) {
+          request.status = 'accepted';
+          this.friends.add(`${request.to_user}:${request.from_user}`);
+          this.friends.add(`${request.from_user}:${request.to_user}`);
+        }
+        this.acceptBeforeNextDecline = false;
+      }
+      if (sql.startsWith("UPDATE friend_requests SET status='declined'")) {
+        const request = this.requests.find(row => row.id === statement.params[0] && row.status === 'pending');
+        if (request) request.status = 'declined';
+        return { meta: { changes: request ? 1 : 0 } };
       }
       return { meta: { changes: 0 } };
     };
@@ -66,8 +82,10 @@ class SocialDb {
         results.push({ meta: { changes: request ? 1 : 0 } });
       } else if (sql.startsWith('INSERT OR IGNORE INTO friends')) {
         const request = this.requests.find(row => row.id === p[2] && row.to_user === p[3] && row.status === 'accepted');
+        if (this.blockBeforeFriendInsert && request) this.blocked.add(`${request.from_user}:${request.to_user}`);
         const relation = `${p[0]}:${p[1]}`;
-        const inserted = !!request && !this.friends.has(relation);
+        const blocked = request && (this.blocked.has(`${request.from_user}:${request.to_user}`) || this.blocked.has(`${request.to_user}:${request.from_user}`));
+        const inserted = !!request && !blocked && !this.friends.has(relation);
         if (inserted) this.friends.add(relation);
         results.push({ meta: { changes: inserted ? 1 : 0 } });
       } else throw new Error(`Unexpected statement: ${sql}`);
@@ -122,5 +140,25 @@ describe('friend request API', () => {
     const response = await makeRoute(db)('/api/friends/request', 'POST', { userId: 2 });
     expect(response.status).toBe(409);
     expect(db.notifications).toHaveLength(0);
+  });
+
+  it('reports a conflict instead of claiming decline succeeded if acceptance wins concurrently', async () => {
+    const db = new SocialDb();
+    db.requests.push({ id: 'req-4', from_user: 1, to_user: 2, status: 'pending' });
+    db.acceptBeforeNextDecline = true;
+    const response = await makeRoute(db, 2)('/api/friends/requests/req-4/decline');
+    expect(response.status).toBe(409);
+    expect(db.requests[0].status).toBe('accepted');
+    expect(db.friends.size).toBe(2);
+  });
+
+  it('never creates a friend link if a block lands between acceptance and friend-row writes', async () => {
+    const db = new SocialDb();
+    db.requests.push({ id: 'req-5', from_user: 1, to_user: 2, status: 'pending' });
+    db.blockBeforeFriendInsert = true;
+    const response = await makeRoute(db, 2)('/api/friends/requests/req-5/accept');
+    expect(response.status).toBe(200);
+    expect(db.requests[0].status).toBe('accepted');
+    expect(db.friends.size).toBe(0);
   });
 });
