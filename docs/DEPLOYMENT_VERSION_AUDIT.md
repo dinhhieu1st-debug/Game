@@ -43,3 +43,10 @@ The public site and current source are checked as separate evidence. A successfu
 - Production `/api/health` returned `{"ok":true}`. Cache-busted HTML and JS include owner-only close controls, closed-room client handling and the close API call.
 - No production room was created, closed or otherwise mutated for this smoke check.
 - Local suite: 39 tests pass, including owner authorization, join denial after close and Durable Object retention expiry.
+
+## Owner controls deployment — 2026-12-10
+
+- Commit `736f648` deployed as Cloudflare Worker Version ID `88af6c60-5adb-44c0-a045-ee38f6ec8a3f`.
+- Production health returned `{"ok":true}`. Cache-busted HTML and app JS contain the owner close, transfer, kick and removal-notification controls.
+- Local tests: 42 pass, including role enforcement, kicked-member rejoin denial and WebSocket removal notification/close behavior.
+- No production account or room was mutated for this check. Browser multi-device acceptance remains outstanding.
