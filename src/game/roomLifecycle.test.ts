@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { closeWaitingRoom, leaveRoom, roomCanStart, setRoomMemberReady, type RoomLifecycleState } from './roomLifecycle';
+import { closeWaitingRoom, kickWaitingMember, leaveRoom, roomCanStart, setRoomMemberReady, transferRoomHost, type RoomLifecycleState } from './roomLifecycle';
 
 const waitingRoom = (): RoomLifecycleState => ({
   status: 'waiting',
@@ -13,6 +13,24 @@ const waitingRoom = (): RoomLifecycleState => ({
 });
 
 describe('room lifecycle policies', () => {
+  it('restricts kick to the owner in a waiting room and records removed members', () => {
+    const state = waitingRoom();
+    expect(kickWaitingMember(state, 'b', 'c').ok).toBe(false);
+    const result = kickWaitingMember(state, 'a', 'b');
+    expect(result.ok && result.state.players.map(player => player.id)).toEqual(['a', 'c']);
+    expect(result.ok && result.state.kickedIds).toContain('b');
+    expect(kickWaitingMember({ ...state, status: 'playing' }, 'a', 'b').ok).toBe(false);
+  });
+
+  it('transfers host only to another connected member without changing match seats', () => {
+    const state = waitingRoom();
+    const result = transferRoomHost(state, 'a', 'b');
+    expect(result.ok && result.state.owner).toBe('b');
+    expect(result.ok && result.state.players.map(player => player.id)).toEqual(state.players.map(player => player.id));
+    expect(transferRoomHost(state, 'a', 'c').ok).toBe(false);
+    expect(transferRoomHost(state, 'b', 'a').ok).toBe(false);
+  });
+
   it('lets only the owner close a waiting room and rejects closing an active match', () => {
     const state = { status: 'waiting' as const, owner: 'a', players: [{ id: 'a' }, { id: 'b' }], events: [] };
     expect(closeWaitingRoom(state, 'b').ok).toBe(false);

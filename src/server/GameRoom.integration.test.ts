@@ -12,8 +12,9 @@ class MemoryStorage {
 
 function makeRoom() {
   const storage = new MemoryStorage();
-  const ctx = { storage, getWebSockets: () => [], acceptWebSocket: () => undefined };
-  return { room: new GameRoom(ctx as never, {}), storage };
+  const sockets: any[] = [];
+  const ctx = { storage, getWebSockets: () => sockets, acceptWebSocket: () => undefined };
+  return { room: new GameRoom(ctx as never, {}), storage, sockets };
 }
 
 function request(path: string, userId: string, method = 'POST', body?: unknown) {
@@ -91,6 +92,28 @@ describe('GameRoom lifecycle integration', () => {
     expect(closed.body).toMatchObject({ ok: true, status: 'closed' });
     expect((await storage.get('state') as any).players).toHaveLength(2);
     expect((await room.fetch(request('/join', 'c', 'POST', {}))).status).toBe(409);
+    expect((await room.fetch(request('/socket', 'a', 'GET'))).status).toBe(410);
+  });
+
+  it('transfers host, removes a waiting member and prevents that member rejoining', async () => {
+    const { room, storage, sockets } = makeRoom();
+    await createAndJoin(room);
+    const state = await storage.get('state') as any;
+    state.players.find((player: any) => player.id === 'b').connected = true;
+    await storage.put('state', state);
+    const messages: string[] = [];
+    let closeCode = 0;
+    sockets.push({ deserializeAttachment: () => ({ id: 'a' }), send: (message: string) => messages.push(message), close: (code: number) => { closeCode = code; } });
+
+    const transferred = await read(await room.fetch(request('/transfer-host', 'a', 'POST', { playerId: 'b' })));
+    expect(transferred.body.room.owner).toBe('b');
+    expect(transferred.body.room.players.map((player: any) => player.id)).toEqual(['a', 'b']);
+
+    const kicked = await read(await room.fetch(request('/kick', 'b', 'POST', { playerId: 'a' })));
+    expect(kicked.body.room.players.map((player: any) => player.id)).toEqual(['b']);
+    expect(JSON.parse(messages.at(-1)!)).toMatchObject({ type: 'room-removed', reason: 'kicked' });
+    expect(closeCode).toBe(4003);
+    expect((await room.fetch(request('/join', 'a', 'POST', {}))).status).toBe(403);
   });
 
   it('expires closed-room state after the retention window', async () => {

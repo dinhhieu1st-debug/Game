@@ -141,3 +141,5 @@ button:disabled { cursor: not-allowed !important; opacity: .48; transform: none 
 .leave-dialog h2 { margin:8px 0; }
 .leave-dialog .dialog-actions { display:flex; justify-content:flex-end; gap:10px; margin-top:24px; }
 .leave-dialog button { min-height:44px; padding:0 18px; }
+.room-row .room-row-actions { display:flex; flex:initial; align-items:center; gap:6px; margin-left:auto; }
+.room-row-actions .join-btn { padding:7px 9px; font-size:12px; white-space:nowrap; }
