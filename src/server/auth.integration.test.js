@@ -65,6 +65,37 @@ describe('authentication and cross-device session flow', () => {
     expect(response.status).toBe(401);
   });
 
+  it('applies both authentication limits before registration or password verification', async () => {
+    const db = new AuthDb();
+    const keys = [];
+    const allow = { limit: async ({ key }) => { keys.push(key); return { success: true }; } };
+    const denyName = { limit: async ({ key }) => { keys.push(key); return { success: false }; } };
+    const registration = await worker.fetch(request('/api/register', { method: 'POST', body: { username: 'LimitedUser', password: 'correct-horse-42' } }), { DB: db, AUTH_IP_LIMITER: allow, AUTH_NAME_LIMITER: denyName });
+    expect(registration.status).toBe(429);
+    expect(db.users.size).toBe(0);
+    expect(keys).toEqual(['ip:unknown', 'ip-name:unknown:limiteduser']);
+    keys.length = 0;
+    const denyIp = { limit: async ({ key }) => { keys.push(key); return { success: false }; } };
+    const ipLimited = await worker.fetch(request('/api/register', { method: 'POST', body: { username: 'AnotherUser', password: 'correct-horse-42' } }), { DB: db, AUTH_IP_LIMITER: denyIp, AUTH_NAME_LIMITER: allow });
+    expect(ipLimited.status).toBe(429);
+    expect(db.users.size).toBe(0);
+    expect(keys).toEqual(['ip:unknown', 'ip-name:unknown:anotheruser']);
+
+    await worker.fetch(request('/api/register', { method: 'POST', body: { username: 'LimitedUser', password: 'correct-horse-42' } }), { DB: db });
+    keys.length = 0;
+    const login = await worker.fetch(request('/api/login', { method: 'POST', body: { username: 'LIMITEDUSER', password: 'wrong-password' } }), { DB: db, AUTH_IP_LIMITER: allow, AUTH_NAME_LIMITER: denyName });
+    expect(login.status).toBe(429);
+    expect(keys).toEqual(['ip:unknown', 'ip-name:unknown:limiteduser']);
+  });
+
+  it('fails closed with 503 when an authentication limiter is unavailable', async () => {
+    const db = new AuthDb();
+    const unavailable = { limit: async () => { throw new Error('rate limiter unavailable'); } };
+    const response = await worker.fetch(request('/api/login', { method: 'POST', body: { username: 'nobody', password: 'wrong-password' } }), { DB: db, AUTH_IP_LIMITER: unavailable, AUTH_NAME_LIMITER: { limit: async () => ({ success: true }) } });
+    expect(response.status).toBe(503);
+    expect(db.users.size).toBe(0);
+  });
+
   it('validates registration and stores only a salted password hash', async () => {
     const db = new AuthDb();
     expect((await worker.fetch(request('/api/register', { method: 'POST', body: { username: 'ab', password: 'short' } }), { DB: db } )).status).toBe(400);

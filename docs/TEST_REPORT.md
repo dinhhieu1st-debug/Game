@@ -76,3 +76,10 @@ Chromium Playwright was available through the local Python environment and used 
 - In isolated local D1/DO with two authenticated accounts, the room owner opened a second tab in the same Edge browser context. The second tab restored the waiting room and opened its own room WebSocket. Closing the first tab left the owner connected with no reconnect deadline. Closing the final tab marked the owner disconnected and exposed the 60-second reconnect deadline to the other player. Opening a new tab before expiry restored the owner as connected and cleared the reconnect deadline.
 - The attempt to simulate a physical network drop using DevTools network emulation did not close Chromium's already-open WebSocket; this is not accepted as evidence of network-fault recovery. Existing unit/DO tests cover replacement sockets, final-socket grace and reconnection policy, but real network faults and production reconnect remain open.
 - Temporary local accounts, Durable Object state, Edge profile and D1 persistence directory were removed after the run. Production data was untouched.
+
+
+## Authentication rate-limit acceptance ? 2026-12-10
+
+- Expanded route tests to verify both IP and IP/username denials return 429 before account insertion/password lookup, normalized username keys, and limiter service errors return 503.
+- Local Wrangler with isolated D1 and configured bindings: one registration plus seven wrong-password logins for the same username returned 401; the next attempt and a subsequent correct-password login returned 429. With a separate controlled client IP and distinct unknown usernames, requests 1?30 returned 401 and request 31 returned 429. This confirms the configured local binding thresholds and the same-origin mutation guard.
+- The local test account and D1 persistence were removed. No production login attempts or account data were used. Production per-location distribution, real edge traffic and false-positive behavior remain unverified.
