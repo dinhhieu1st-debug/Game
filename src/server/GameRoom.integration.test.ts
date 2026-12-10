@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
 import worker, { checkRateLimit, GameRoom, isSameOriginRequest } from '../../worker';
 
 class MemoryStorage {
@@ -45,6 +46,10 @@ describe('GameRoom lifecycle integration', () => {
 
     const page = await worker.fetch(new Request('https://game.test/'), { ASSETS: { fetch: async () => new Response('<!doctype html>') } } as never);
     expect(page.headers.get('content-security-policy')).toBe(api.headers.get('content-security-policy'));
+    const assetHeaders = readFileSync(new URL('../../_headers', import.meta.url), 'utf8');
+    expect(assetHeaders).toContain('/*');
+    expect(assetHeaders).toContain("Content-Security-Policy: default-src 'self'");
+    expect(assetHeaders).toContain('X-Content-Type-Options: nosniff');
   });
 
   it('rejects cross-origin mutations while allowing same-origin browser requests', () => {
