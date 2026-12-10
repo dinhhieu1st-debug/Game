@@ -36,8 +36,14 @@ export async function adminRoutes(req,env,url,getUser){
   }
   const close=url.pathname.match(/^\/api\/admin\/rooms\/([A-Z0-9]{6,12})\/close$/);
   if(close&&req.method==='POST'){
-    const id=env.ROOMS.idFromName(close[1]);const result=await env.ROOMS.get(id).fetch(new Request('https://room/admin-close',{method:'POST',headers:{'x-admin':'true','x-uid':String(user.id)}}));if(!result.ok)return result;
-    await env.DB.prepare('INSERT INTO admin_logs(admin_id,action,target_type,target_id,details) VALUES(?,?,?,?,?)').bind(user.id,'close-room','room',close[1],'{}').run();return reply({ok:true});
+    let data;try{data=await req.json()}catch{return reply({error:'A reason is required to close a room.'},400)}
+    const reason=String(data?.reason||'').trim();if(reason.length<10||reason.length>500)return reply({error:'The reason must be between 10 and 500 characters.'},400);
+    const operationId=crypto.randomUUID(),requestedDetails=JSON.stringify({operationId,reason,outcome:'requested'});
+    await env.DB.prepare('INSERT INTO admin_logs(admin_id,action,target_type,target_id,details) VALUES(?,?,?,?,?)').bind(user.id,'close-room-requested','room',close[1],requestedDetails).run();
+    const recordOutcome=async(outcome,action)=>{const details=JSON.stringify({operationId,reason,outcome});try{await env.DB.prepare('UPDATE admin_logs SET action=?,details=? WHERE admin_id=? AND target_type=? AND target_id=? AND details=?').bind(action,details,user.id,'room',close[1],requestedDetails).run()}catch{}};
+    let result;try{const id=env.ROOMS.idFromName(close[1]);result=await env.ROOMS.get(id).fetch(new Request('https://room/admin-close',{method:'POST',headers:{'x-admin':'true','x-uid':String(user.id)}}))}catch{await recordOutcome('uncertain','close-room-uncertain');return reply({error:'Room close outcome is uncertain. Refresh the room list before retrying.'},503)}
+    if(!result.ok){await recordOutcome('rejected','close-room-rejected');return result}
+    await recordOutcome('applied','close-room');return reply({ok:true});
   }
   if(url.pathname==='/api/admin/reports'&&req.method==='GET'){
     const reports=(await env.DB.prepare('SELECT r.id,r.reason,r.details,r.status,r.created_at AS createdAt,a.username AS reporter,b.username AS reported FROM player_reports r JOIN users a ON a.id=r.reporter_id JOIN users b ON b.id=r.reported_user_id ORDER BY CASE r.status WHEN \'pending\' THEN 0 ELSE 1 END,r.created_at DESC LIMIT 100').all()).results;

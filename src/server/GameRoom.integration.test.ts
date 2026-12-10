@@ -106,6 +106,20 @@ describe('GameRoom lifecycle integration', () => {
     expect(await storage.get('state')).toBeUndefined();
   });
 
+  it('restricts administrative room closure and makes repeated close requests idempotent', async () => {
+    const { room, storage } = makeRoom();
+    await room.fetch(request('/r-create', 'a', 'POST', { roomId: 'ROOM01', name: 'Test room', gameType: 'sam', maxPlayers: 5 }));
+    const denied = await room.fetch(new Request('https://room/admin-close', { method: 'POST', headers: { 'x-uid': 'admin', 'x-admin': 'false' } }));
+    expect(denied.status).toBe(403);
+
+    const authorized = () => room.fetch(new Request('https://room/admin-close', { method: 'POST', headers: { 'x-uid': 'admin', 'x-admin': 'true' } }));
+    expect((await authorized()).status).toBe(200);
+    expect((await authorized()).status).toBe(409);
+    const state = await storage.get('state') as any;
+    expect(state.status).toBe('closed');
+    expect(state.events.filter((event: any) => event.type === 'admin-closed')).toHaveLength(1);
+  });
+
   it('rejects cross-origin mutations while allowing same-origin browser requests', () => {
     expect(isSameOriginRequest(new Request('https://game.example/api/play', { method: 'POST', headers: { origin: 'https://attacker.example' } }))).toBe(false);
     expect(isSameOriginRequest(new Request('https://game.example/api/play', { method: 'POST', headers: { origin: 'https://game.example' } }))).toBe(true);

@@ -141,5 +141,8 @@ button:disabled { cursor: not-allowed !important; opacity: .48; transform: none 
 .leave-dialog h2 { margin:8px 0; }
 .leave-dialog .dialog-actions { display:flex; justify-content:flex-end; gap:10px; margin-top:24px; }
 .leave-dialog button { min-height:44px; padding:0 18px; }
+.admin-close-label { display:block; margin:18px 0 8px; color:var(--hq-muted); font-size:13px; }
+#adminCloseReason { display:block; width:100%; min-height:116px; padding:12px 14px; border:1px solid var(--hq-line); border-radius:12px; color:var(--hq-text); background:var(--hq-surface); resize:vertical; }
+textarea:focus-visible { outline:2px solid var(--hq-gold); outline-offset:3px; box-shadow:var(--hq-shadow-focus); }
 .room-row .room-row-actions { display:flex; flex:initial; align-items:center; gap:6px; margin-left:auto; }
 .room-row-actions .join-btn { padding:7px 9px; font-size:12px; white-space:nowrap; }
