@@ -189,3 +189,13 @@ The public site and current source are checked as separate evidence. A successfu
 - Local Chromium E2E with two independent contexts created/joined the exact Sâm room, readied and started, selected Báo Sâm / Không Sâm, and verified the window closed on both clients with ten cards retained, identical caller status and no page errors (choice flow under one second).
 - Local verification: 97 tests in 11 files, strict typecheck, app/round syntax checks, diff check and Wrangler deploy dry-run passed.
 - Cloudflare Version ID `6a912fe4-3c71-40bf-9a3e-a0b655e66d37` serves production. `/`, cache-busted `/app.js`, and `/api/health` returned 200; CSP is present. Authenticated Sâm play on production and three-to-five-client acceptance remain open.
+
+
+## Room lobby discovery deployment ? 2026-12-10
+
+- Git commit deployed: `9de38ac` (`Add searchable room lobby and join dialog`).
+- Cloudflare Worker Version ID: `1d912e56-c302-4b70-8718-4d770bf27d19`; Wrangler reported successful asset upload and 100% deployment.
+- Production `/`, `/api/health`, cache-busted `/app.js?v=room-lobby-filters-20261210`, and `/premium.css?v=room-lobby-filters-20261210` returned HTTP 200.
+- Production HTML contains room search/filter, explicit refresh and the room-code dialog. The served JS contains accent normalization and no native `prompt()` call. CSP is present.
+- No production account or room was mutated. Local Chromium verified room game filters, accent-insensitive name/code search, lowercase join-code entry, keyboard focus/Escape and 375px layout.
+- Wrangler reports source as Unknown; version-to-commit attribution is based on the immediately preceding deploy command. No production-authenticated gameplay was exercised.
