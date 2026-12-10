@@ -96,3 +96,10 @@ The public site and current source are checked as separate evidence. A successfu
 - Total suite: 61 tests pass. D1 local schema executed successfully; direct SQLite checks verified parameterized block/remove and notification owner predicates. Strict typecheck, syntax checks, diff check and deploy dry-run pass.
 - Cloudflare Version ID `f5ab965b-a380-4793-b102-e5401d90b672` is serving the Worker. Production health returned `{"ok":true}`; unauthenticated `/api/notifications` returned 401; no D1 migration is pending. No production account or social data was modified.
 - These tests use route/module fakes and local SQL semantics, not authenticated two-browser acceptance. Profile, rewards, admin, auth lifecycle, and multiplayer E2E remain open.
+
+## Atomic rewards and round accounting — 2026-12-10
+
+- Commit `c8404b8` makes mission claim + XP/style points/notification one D1 batch, and store inventory insertion + point debit one guarded D1 batch. Completed-round history insertion + per-player stat update is atomic and duplicate-safe; partial multi-player retries do not double-credit earlier seats.
+- Added reward and completed-round retry tests. Full suite: 66 tests pass. SQLite executed equivalent `changes()`-guarded batch sequences and verified duplicate claims/purchases and idempotent history accounting. Typecheck, syntax, diff and Wrangler dry-run pass.
+- Cloudflare Version ID `37f5d06d-d2c2-4279-a34e-c829538cf802` is serving the Worker. Health returned `{"ok":true}`; unauthenticated `/api/missions` returned 401. No production account/currency/inventory was changed and no schema migration was needed.
+- Authenticated D1 concurrency/failure injection and browser acceptance remain unverified.
