@@ -12,7 +12,7 @@ Statuses: `IMPLEMENTED_AND_TESTED` means a source-level feature has a relevant a
 | Leave while waiting/finished, owner transfer, host controls, room expiry | GameRoom state + D1 metadata | Confirmed leave action | IMPLEMENTED_AND_TESTED (policy unit tests; API race/E2E open) |
 | Leave/forfeit during active match | DO membership + retained match seat; timeout actions use normal game validation | Active forfeit confirmation and table control | IMPLEMENTED_AND_TESTED in handler tests; independent-browser acceptance remains open |
 | Read private hand and room state | Member-checked Durable Object route | Game table | IMPLEMENTED_AND_TESTED at DO handler scope (outsider receives 403); authenticated multi-device acceptance remains open |
-| Sâm rules, shuffle, score helpers | TypeScript game modules / Worker | Game table | IMPLEMENTED_AND_TESTED for covered rule cases; full rules conformance open |
+| Sâm rules, shuffle, score helpers, report/pass decision | TypeScript game modules / Worker + per-session samDecision | Game table with Báo Sâm / Không Sâm controls | IMPLEMENTED_AND_TESTED for covered rule cases and two-client local browser decision flow; full regional rules conformance and production acceptance remain open |
 | Tiến Lên rules and score helpers | TypeScript engine / Worker | Game table | IMPLEMENTED_AND_TESTED for covered cases; full rules conformance open |
 | 10-second server turn timer, pass/lead progression | Durable Object alarm + pure turn helper | Countdown/table | IMPLEMENTED_AND_TESTED for timeout policy and 2–5 seat pass cycle |
 | Offline practice and NPC | Browser-local state, no account currency | Practice screen | IMPLEMENTED_NOT_TESTED end-to-end; bot strategy is basic |

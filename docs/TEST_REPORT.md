@@ -4,7 +4,7 @@ Date: 2026-12-10. Branch: `feature/full-product-completion`.
 
 ## Automated evidence
 
-- Current `npm test`: 97 tests passed in 11 files. Historical P0-phase coverage is retained below; tests added later cover reconnect grace, D1 projection failure/retry, public room action authorization, admin room-close audit outcomes, room invitation block enforcement and its claim race, CSP headers, auth/session and profile routes.
+- Current `npm test`: 97 tests passed in 11 files. Historical P0-phase coverage is retained below; tests added later cover reconnect grace, D1 projection failure/retry, public room action authorization, admin room-close audit outcomes, room invitation block enforcement and its claim race, CSP headers, auth/session and profile routes. Browser E2E evidence is documented separately below and is not included in this Vitest count.
 - `npm run typecheck`: strict TypeScript check passed for game engines, turns, shuffle and room lifecycle helpers.
 - `node --check worker.js` and `node --check app.js`: passed.
 - `git diff --check`: passed.
@@ -19,6 +19,7 @@ Date: 2026-12-10. Branch: `feature/full-product-completion`.
 - Authenticated Worker routing test verifies the internal room creation action returns 404 and does not call the Durable Object through the public `/api/rooms/:code/:action` route.
 - Private room-state boundary tests verify the Worker forwards the authenticated session ID instead of a caller-supplied `x-uid`, while the Durable Object rejects non-members with 403.
 - Local Chromium E2E with two independent browser contexts: register two accounts, create/join a Tiến Lên room, ready both players, start, verify each private hand has 13 cards, play the opening 3♠, verify both clients render the same table play and only the actor hand drops to 12. No `pageerror` events after the profile refresh recursion fix. This is a local Worker/D1/DO run, not production multi-device acceptance.
+- Local Chromium E2E with two independent browser contexts: create/join a Sâm room by exact code, ready/start, enable and submit Báo Sâm on one client and Không Sâm on the other, verify both controls close, both 10-card hands remain, both clients show the selected Sâm caller and no `pageerror` occurs. The choice window resolved in under one second after the controls appeared. This is local runtime evidence, not production acceptance.
 - Admin room-close tests cover required reason validation, intent-before-DO audit, applied/rejected/uncertain outcomes, and DO duplicate-close rejection. Browser interaction and live D1 failures remain untested.
 - Profile route tests cover private profile/history auth, caller-only profile edits, invalid display-name rejection, history owner scoping, public achievements and whitelisted leaderboard sorting. The database is a route fake, not live D1.
 - Logout UI now confirms and completes room leave/forfeit before ending the session; this browser interaction has syntax review but no automated browser acceptance.
