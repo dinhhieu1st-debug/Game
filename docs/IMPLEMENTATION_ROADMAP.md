@@ -8,9 +8,9 @@ The master prompt explicitly asks for staged work. Do not mark later phases comp
 - [x] Enforce room-member access to private room state.
 - [x] Add room READY/NOT_READY, broadcast it, and gate start on connected, ready members.
 - [x] Make waiting/finished leave idempotent; transfer host deterministically; close empty rooms.
-- [x] Add owner-only waiting-room close, notify connected members, and expire closed-room state after 24 hours.
+- [x] Add owner-only waiting-room close, notify connected members, expire abandoned waiting rooms, and clean closed/finished state after retention.
 - [x] Add owner-only manual host transfer and waiting-room kick with rejoin denial and socket removal.
-- [x] Reject active-match leave until a rules-based forfeit policy is selected.
+- [x] Separate active room membership from match seats; forfeit removes access, preserves the seat/turn, transfers owner if needed, and uses existing validated timeout actions.
 - [x] Add Cloudflare approximate per-location rate limits for auth IPs, auth IP/name pairs, and room creation; deployment bindings confirmed, but live 429 behavior remains unverified.
 - [ ] Complete security header/CSP review; same-origin mutation guard added, but CSP remains open.
 - [ ] Add Durable Object/D1 failure recovery and reconnect grace integration tests.
@@ -18,7 +18,7 @@ The master prompt explicitly asks for staged work. Do not mark later phases comp
 ## P1 — multiplayer completion
 
 - [ ] Define versioned RoomState, MatchState and MemberState transitions.
-- [ ] Implement configured forfeit, disconnect grace, multi-tab, invitation/private-room access and owner management.
+- [ ] Add disconnect grace, multi-tab behavior, invitation/private-room access and complete owner management.
 - [ ] Add API integration tests for create/join/ready/start/play/pass/leave/host transfer/close/reconnect and races.
 - [ ] Run four independent authenticated clients and record evidence.
 

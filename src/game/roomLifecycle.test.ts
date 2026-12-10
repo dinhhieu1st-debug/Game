@@ -76,11 +76,20 @@ describe('room lifecycle policies', () => {
     expect(leaveRoom(left.state, 'a')).toMatchObject({ ok: true, alreadyLeft: true });
   });
 
-  it('does not remove a participant from an active match', () => {
+  it('forfeits an active participant without changing match seats and transfers an exiting owner', () => {
     const active = { ...waitingRoom(), status: 'playing' as const };
     const result = leaveRoom(active, 'a');
-    expect(result).toMatchObject({ ok: false });
-    expect(active.players).toHaveLength(3);
+    expect(result.ok).toBe(true);
+    if (!result.ok || result.alreadyLeft) return;
+    expect(result.state.status).toBe('playing');
+    expect(result.state.players.map(player => player.id)).toEqual(['a', 'b', 'c']);
+    expect(result.state.players[0]).toMatchObject({ forfeited: true, connected: false });
+    expect(result.state.members?.map(member => member.id)).toEqual(['b', 'c']);
+    expect(result.state.owner).toBe('b');
+    expect(result.state.events).toEqual([
+      { type: 'forfeit', playerId: 'a', name: 'Owner', policy: 'game-timeout-actions' },
+      { type: 'host-transfer', from: 'a', to: 'b', name: 'Player B' },
+    ]);
   });
 
   it('starts only when every distinct player is connected and ready', () => {
@@ -89,5 +98,6 @@ describe('room lifecycle policies', () => {
     const ready = { ...state, players: state.players.slice(0, 2).map(player => ({ ...player, ready: true })) };
     expect(roomCanStart(ready, 4)).toBe(true);
     expect(roomCanStart({ ...ready, status: 'playing' }, 4)).toBe(false);
+    expect(roomCanStart({ ...ready, members: [{ id: 'a', connected: true, ready: true }, { id: 'b', connected: false, ready: true }] }, 4)).toBe(false);
   });
 });

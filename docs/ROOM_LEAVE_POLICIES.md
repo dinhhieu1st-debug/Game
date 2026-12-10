@@ -1,17 +1,20 @@
-# Room leave policies
+# Room leave and forfeiture policies
 
-Policy version: 1 (waiting and post-game behavior).
+Policy version: 2. Active forfeiture preserves the match participant and seat while ending room membership.
 
 | Room/match state | Request | Policy |
 |---|---|---|
-| WAITING, non-owner | Leave | Remove only that room membership; preserve account/history; broadcast the updated room. |
-| WAITING, owner with members remaining | Leave | Transfer host to the earliest connected remaining member, otherwise earliest remaining member; record `host-transfer`; preserve member order. |
-| WAITING, last member | Leave | Mark room closed, clear owner, cancel DO alarm, update D1 room metadata and close sockets not attached to members. |
-| FINISHED | Leave | Remove room membership; preserve completed round history; transfer host using the same deterministic policy. |
-| PLAYING / SAM_CHECK / STARTING | Leave | Reject with 409. Do not splice a live participant or mutate turn/hand state. A separate, game-specific forfeit policy is required before this can change. |
-| Any state, caller already left | Repeat leave | Return `{ok:true, alreadyLeft:true}` without another state transition. |
-| Non-member reads `/state` | Read room/private state | Reject with 403. |
+| WAITING, non-owner | Leave | Remove the room membership and waiting seat; preserve account and prior history; broadcast the new roster. |
+| WAITING, owner with members remaining | Leave | Transfer host to the earliest connected member, otherwise the earliest remaining member; record an audit event. |
+| WAITING, last member | Leave | Close the room, clear owner, retain a cleanup alarm and update the D1 room row. |
+| WAITING, inactive for 24 hours | Expiry alarm or late request | Close the room, notify current sockets, reject new joins, then remove DO snapshot and expire D1 metadata after a further 24 hours. |
+| PLAYING / SAM_CHECK | Leave / forfeit | Remove the account from room membership, mark its match participant FORFEITED, and retain player order, hand, seat and turn index. If the owner leaves, transfer room ownership to a connected remaining member where possible. The departed participant cannot read state or issue actions. |
+| Forfeited participant's turn | Server timeout | Use existing game-specific timeout behavior through normal server validation: make the legal opening/lowest single when leading, or pass when responding; preserve Sam's forced-high-single and Tien Len opening-card rules. The server never removes a seat or adds an invented forfeiture penalty. |
+| FINISHED | Leave | Remove room membership but retain match participants, results and history. Transfer host to a remaining member. When no members remain, schedule state cleanup after 24 hours. |
+| CLOSED | Leave/reconnect | Closed rooms reject joins and new sockets; the close notification returns current clients to the lobby. Durable state expires after 24 hours. |
+| Any state, caller already left | Repeat leave | Return {ok:true, alreadyLeft:true} with no second transition. |
+| Non-member reads state or opens a socket | Read/connect | Reject with 403/410. A removed socket receives a room-removed event and is closed. |
 
-Client behavior: request confirmation, show loading/disable while sending, retain room context on API error, and close the local socket/return to lobby only after server success.
+The confirmation shown before active forfeiture explains that the seat and cards remain and that the server will process future turns. The UI only clears local room state after a successful leave response/event. On API failure it preserves room context and permits retry.
 
-Known limitation: explicit forfeit, owner kick/close/transfer controls, reconnect grace, two requests racing with other mutations, and end-to-end delivery were not implemented or verified in this phase. Do not infer a scoring penalty for forfeiture.
+Automated coverage verifies seat/turn preservation, membership removal, owner transfer, access denial and a legal server-only timeout play. Real-time testing from separate authenticated browsers is still outstanding. No penalty beyond the game's existing final settlement is added.

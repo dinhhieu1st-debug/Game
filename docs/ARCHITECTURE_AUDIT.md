@@ -27,7 +27,7 @@ The Worker serves static assets and authenticates room actions from the HTTP-onl
 
 - Room and match lifecycle still share a `status` field; explicit room/match/member state machines are not complete.
 - DO state and D1 room metadata are written sequentially, not transactionally across services. A D1 failure can leave a state write partially applied; fault-injection recovery is untested.
-- Room players are removed from the active player array on leave; this is safe only while waiting/after finish. Active leave is now rejected until a game-specific policy is implemented.
+- Room membership and match participants are now separate state in each room: active leave removes membership and marks forfeiture without splicing match seats. Timeout actions continue through the normal game validators; real-client acceptance remains open.
 - WebSocket reconnect grace, action idempotency keys, and multi-tab connection policy are incomplete.
 - Account login has no verified rate-limit policy. Response security headers/CSP and CSRF posture need a dedicated security pass.
 - Room directory queries D1 while room membership/status can change in a Durable Object; expiry and stale index reconciliation need integration tests.

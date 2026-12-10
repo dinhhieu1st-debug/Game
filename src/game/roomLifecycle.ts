@@ -12,52 +12,58 @@ export type RoomLifecycleState = {
   status: RoomStatus;
   owner: string | null;
   players: RoomMember[];
+  members?: RoomMember[];
   events: unknown[];
   [key: string]: unknown;
 };
 
 export function setRoomMemberReady<T extends RoomLifecycleState>(state: T, userId: string, ready: boolean) {
-  if (state.status !== 'waiting') return { ok: false as const, error: 'Phòng không còn ở trạng thái chờ.' };
-  if (!state.players.some(player => player.id === userId)) return { ok: false as const, error: 'Bạn không thuộc phòng này.' };
-  return {
-    ok: true as const,
-    state: { ...state, players: state.players.map(player => player.id === userId ? { ...player, ready } : player) },
-  };
+  if (state.status !== 'waiting') return { ok: false as const, error: 'Room is not waiting.' };
+  const members = state.members ?? state.players;
+  if (!members.some(member => member.id === userId)) return { ok: false as const, error: 'You are not a room member.' };
+  return { ok: true as const, state: { ...state, players: state.players.map(player => player.id === userId ? { ...player, ready } : player), members: members.map(member => member.id === userId ? { ...member, ready } : member) } };
 }
 
 export function leaveRoom<T extends RoomLifecycleState>(state: T, userId: string) {
-  const memberIndex = state.players.findIndex(player => player.id === userId);
+  const members = state.members ?? state.players;
+  const memberIndex = members.findIndex(member => member.id === userId);
   if (memberIndex < 0) return { ok: true as const, alreadyLeft: true as const, state };
-  if (['playing', 'sam-check', 'starting'].includes(state.status)) {
-    return { ok: false as const, error: 'Không thể rời khi ván đang diễn ra; chính sách bỏ cuộc chưa được cấu hình.' };
-  }
-
-  const players = state.players.filter((_, index) => index !== memberIndex);
+  const remainingMembers = members.filter((_, index) => index !== memberIndex);
   const wasOwner = state.owner === userId;
-  const successor = wasOwner ? players.find(player => player.connected) ?? players[0] : undefined;
-  const events = wasOwner && successor
-    ? [...state.events, { type: 'host-transfer', from: userId, to: successor.id, name: successor.name }]
-    : [...state.events];
-
+  const successor = wasOwner ? remainingMembers.find(member => member.connected) ?? remainingMembers[0] : undefined;
+  const active = ['playing', 'sam-check', 'starting'].includes(state.status);
+  const players = active || state.status !== 'waiting'
+    ? state.players.map(player => player.id === userId && active ? { ...player, forfeited: true, connected: false, ready: false } : player)
+    : state.players.filter(player => player.id !== userId);
+  const events = [...state.events];
+  if (active) events.push({ type: 'forfeit', playerId: userId, name: state.players.find(player => player.id === userId)?.name, policy: 'game-timeout-actions' });
+  if (wasOwner && successor) events.push({ type: 'host-transfer', from: userId, to: successor.id, name: successor.name });
+  if (!active && state.status === 'waiting' && remainingMembers.length === 0) events.push({ type: 'room-closed', by: userId, reason: 'empty' });
   return {
     ok: true as const,
     alreadyLeft: false as const,
     state: {
       ...state,
       players,
+      members: remainingMembers,
       owner: wasOwner ? successor?.id ?? null : state.owner,
-      status: players.length === 0 ? 'closed' as const : state.status,
+      status: !active && state.status === 'waiting' && remainingMembers.length === 0 ? 'closed' as const : state.status,
       events,
     },
   };
 }
 
 export function roomCanStart(state: RoomLifecycleState, maxPlayers: number) {
+  const members = state.members ?? state.players;
   return state.status === 'waiting'
     && state.players.length >= 2
     && state.players.length <= maxPlayers
     && new Set(state.players.map(player => player.id)).size === state.players.length
-    && state.players.every(player => player.connected === true && player.ready === true);
+    && members.length === state.players.length
+    && state.players.every(player => {
+      const member = members.find(candidate => candidate.id === player.id);
+      return player.connected === true && player.ready === true && member?.connected === true && member.ready === true;
+    });
 }
 
 export function closeWaitingRoom<T extends RoomLifecycleState>(state: T, userId: string) {
@@ -77,7 +83,7 @@ export function closeWaitingRoom<T extends RoomLifecycleState>(state: T, userId:
 export function transferRoomHost<T extends RoomLifecycleState>(state: T, ownerId: string, targetId: string) {
   if (state.owner !== ownerId) return { ok: false as const, error: 'Chỉ chủ phòng mới có thể chuyển quyền.' };
   if (state.status === 'closed' || state.status === 'finished') return { ok: false as const, error: 'Phòng không còn hoạt động.' };
-  const target = state.players.find(player => player.id === targetId);
+  const target = (state.members ?? state.players).find(player => player.id === targetId);
   if (!target || targetId === ownerId) return { ok: false as const, error: 'Người nhận không hợp lệ.' };
   if (!target.connected) return { ok: false as const, error: 'Người nhận phải đang kết nối.' };
   return {
@@ -95,6 +101,7 @@ export function kickWaitingMember<T extends RoomLifecycleState>(state: T, ownerI
     state: {
       ...state,
       players: state.players.filter(player => player.id !== targetId),
+      members: (state.members ?? state.players).filter(member => member.id !== targetId),
       kickedIds: [...new Set([...(state.kickedIds as string[] || []), targetId])],
       events: [...state.events, { type: 'member-kicked', by: ownerId, playerId: targetId }],
     },

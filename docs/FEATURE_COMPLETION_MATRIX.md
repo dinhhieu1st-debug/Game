@@ -8,7 +8,7 @@
 | Owner close / closed-room expiry | Present | D1 + DO expiry | Present in lobby | DO integration | PARTIAL |
 | Manual host transfer / waiting-room kick | Present | DO state + event history | Present in lobby | Policy + DO integration | PARTIAL |
 | Waiting/post-game leave | Present | DO + D1 metadata | Confirmation/error-safe client | Pure policy tests | PARTIAL |
-| Active forfeit | Missing by policy | — | Not offered | — | FAIL / NOT IMPLEMENTED |
+| Active forfeit / member-match separation | DO membership plus retained player seat/cards | In-memory room and match state + D1 member index | Confirmation, leave action, forfeited-player marker | DO integration + policy tests | PARTIAL; multi-client E2E open |
 | Host transfer on owner leave | Present | DO + D1 metadata | Derived from room owner | Pure policy test | PARTIAL |
 | Member-only private state | Present | DO state | Existing game client | No authorization integration test | PARTIAL |
 | Sâm and Tiến Lên moves | Present | DO state | Present | Rule unit tests | PARTIAL |

@@ -4,13 +4,13 @@ Date: 2026-12-10. Branch: `feature/full-product-completion`.
 
 ## Automated evidence
 
-- `npm test`: 42 tests passed in four files.
+- `npm test`: 45 tests passed in four files.
 - `npm run typecheck`: strict TypeScript check passed for game engines, turns, shuffle and room lifecycle helpers.
 - `node --check worker.js` and `node --check app.js`: passed.
 - `git diff --check`: passed.
 - `npx wrangler deploy --dry-run`: assets, Worker bundle, D1 and Durable Object bindings validated; this command does not deploy.
 - Wrangler dry-run confirms the three Cloudflare Rate Limiting bindings and their configured thresholds; actual 429 responses are not simulated by this local unit suite.
-- New direct `GameRoom` integration tests exercise member-only state reads, duplicate join, readiness-gated start, duplicate start rejection, owner transfer/idempotent leave, and active-match leave rejection. Tests use in-memory Durable Object storage and no D1.
+- New direct `GameRoom` integration tests exercise member-only state reads, duplicate join, readiness-gated start, duplicate start rejection, owner transfer/idempotent leave, and active-match forfeiture with seat/turn retention, member access removal, legal server timeout actions, owner succession and abandoned-room expiry. Tests use in-memory Durable Object storage and no D1.
 - Pure room policy tests cover readiness, waiting/finished leave, owner succession, empty-room closure, active-match protection, and start conditions.
 - Pure pass-transition tests cover 2–5 seats.
 - HTTP/DO tests cover cross-origin mutation rejection, wrong-turn play, non-owned cards, server turn advancement and concurrent start serialization.

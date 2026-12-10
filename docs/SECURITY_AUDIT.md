@@ -16,7 +16,7 @@ This review is static plus local Durable Object integration tests, not a penetra
 - User-controlled room/player names in the primary lobby/table rendering now use `textContent`; community templates HTML-escape their dynamic values.
 - Shuffle uses cryptographic randomness with rejection sampling.
 - Room `/state` now requires membership; room policy tests prove outsider requests return 403.
-- Waiting/post-game leave is idempotent; active match leave is rejected rather than mutating the live turn order.
+- Waiting/post-game leave is idempotent. Active forfeit removes room membership while preserving match seats/turns; forfeited players cannot read room state or issue actions, and remaining turns use existing game timeout validation.
 - Removed members' WebSocket connections are closed when the room broadcasts state.
 - Ready transitions require membership and a waiting room; start requires every seat to be connected and ready.
 - Cloudflare Rate Limiting bindings now throttle authentication by source IP and IP/name pair, and room creation by account. These limits are approximate per Cloudflare location; they are abuse-friction controls, not a strict global quota.

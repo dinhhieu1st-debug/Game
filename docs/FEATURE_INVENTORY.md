@@ -8,8 +8,8 @@ Statuses: `IMPLEMENTED_AND_TESTED` means a source-level feature has a relevant a
 | Create room, public room list, join by code, reconnect to room | Worker + GameRoom + D1 room index | Lobby / waiting room | IMPLEMENTED_NOT_TESTED (production two-client flow unavailable) |
 | Room creation abuse throttle | Cloudflare Rate Limiting binding, 5/account/min | No new UI | IMPLEMENTED_NOT_TESTED (actual limit response not simulated locally) |
 | Ready/unready, ready-gated start | GameRoom state + WebSocket | Added in this phase | IMPLEMENTED_AND_TESTED (policy unit tests; E2E still open) |
-| Leave while waiting/finished, owner transfer, close empty room | GameRoom state + D1 metadata | Confirmed leave action | IMPLEMENTED_AND_TESTED (policy unit tests; API race/E2E open) |
-| Leave/forfeit during active match | No configured policy | No dedicated forfeit flow | MISSING; normal leave is rejected to preserve match state |
+| Leave while waiting/finished, owner transfer, host controls, room expiry | GameRoom state + D1 metadata | Confirmed leave action | IMPLEMENTED_AND_TESTED (policy unit tests; API race/E2E open) |
+| Leave/forfeit during active match | DO membership + retained match seat; timeout actions use normal game validation | Active forfeit confirmation and table control | IMPLEMENTED_AND_TESTED in handler tests; independent-browser acceptance remains open |
 | Read private hand and room state | Member-checked Durable Object route | Game table | IMPLEMENTED_NOT_TESTED (authorization unit/integration test missing) |
 | Sâm rules, shuffle, score helpers | TypeScript game modules / Worker | Game table | IMPLEMENTED_AND_TESTED for covered rule cases; full rules conformance open |
 | Tiến Lên rules and score helpers | TypeScript engine / Worker | Game table | IMPLEMENTED_AND_TESTED for covered cases; full rules conformance open |

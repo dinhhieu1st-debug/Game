@@ -9,10 +9,10 @@ Assessment date: 2026-12-10. This is an engineering readiness snapshot, not a ce
 | Shuffle | PASS (unit scope) | Cryptographic rejection sampling and permutation test. |
 | Turn and pass progression | PASS (unit scope) | Timeout policy and pass cycle tested for 2–5 seats. |
 | Ready/start gate | PASS (local DO integration scope) | Start rejected until all members are connected and ready; duplicate start is rejected. |
-| Waiting/post-game leave | PASS (local DO integration scope) | Member leave, host transfer, empty room closure, repeat leave, active leave rejection covered. |
+| Waiting/post-game leave | PASS (local DO integration scope) | Member leave, host transfer, empty room closure, repeat leave and active forfeit with match-seat retention covered. |
 | Private room state | PASS (local DO integration scope) | Non-member `/state` receives 403. WebSocket adversarial/fuzz coverage remains. |
 | Multiplayer 2–5 clients | NOT TESTED | No authenticated, independent browser sessions in this environment. |
-| Active forfeit / reconnect grace | FAIL / NOT IMPLEMENTED | Safely rejects active leave; game-specific forfeit and disconnect grace are not configured. |
+| Active forfeit / reconnect grace | PARTIAL | Forfeit now retains the match seat and applies existing server timeout actions. Reconnect grace and browser acceptance remain open. |
 | Social/rewards/admin APIs | PARTIAL | Source routes and UI exist; endpoint, permissions, duplicate claims, and two-account tests missing. |
 | D1 / Durable Object recovery | PARTIAL | Storage and D1 are separate writes; failure injection and recovery/reconciliation tests missing. |
 | Rate limiting / CSRF / CSP | PARTIAL / OPEN | Bindings are configured; same-origin mutation checks are unit-tested. Live 429 behavior and CSP/security headers remain unverified. |

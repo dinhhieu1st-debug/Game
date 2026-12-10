@@ -61,6 +61,7 @@ describe('GameRoom lifecycle integration', () => {
     expect(before.players.map((player: any) => player.id)).toEqual(['a', 'b']);
 
     for (const player of before.players) player.connected = true;
+    for (const member of before.members) member.connected = true;
     await storage.put('state', before);
     const denied = await read(await room.fetch(request('/start', 'a', 'POST', {})));
     expect(denied.status).toBe(409);
@@ -100,6 +101,7 @@ describe('GameRoom lifecycle integration', () => {
     await createAndJoin(room);
     const state = await storage.get('state') as any;
     state.players.find((player: any) => player.id === 'b').connected = true;
+    state.members.find((member: any) => member.id === 'b').connected = true;
     await storage.put('state', state);
     const messages: string[] = [];
     let closeCode = 0;
@@ -129,17 +131,76 @@ describe('GameRoom lifecycle integration', () => {
     expect(await storage.get('r:ROOM01')).toBeUndefined();
   });
 
-  it('rejects active-match leave without changing seats or current turn', async () => {
+  it('expires an abandoned waiting room, broadcasts closure, then deletes its retained snapshot', async () => {
+    const { room, storage } = makeRoom();
+    await room.fetch(request('/r-create', 'a', 'POST', { roomId: 'ROOM01', name: 'Test room', gameType: 'sam', maxPlayers: 4 }));
+    const state = await storage.get('state') as any;
+    state.roomExpiresAt = Date.now() - 1;
+    await storage.put('state', state);
+    await room.alarm();
+    const closed = await storage.get('state') as any;
+    expect(closed.status).toBe('closed');
+    expect(closed.events.at(-1).type).toBe('room-expired');
+    closed.closedAt = Date.now() - 86_400_001;
+    await storage.put('state', closed);
+    await room.alarm();
+    expect(await storage.get('state')).toBeUndefined();
+  });
+
+  it('closes an expired waiting room before a late join can mutate it', async () => {
+    const { room, storage } = makeRoom();
+    await room.fetch(request('/r-create', 'a', 'POST', { roomId: 'ROOM01', name: 'Test room', gameType: 'sam', maxPlayers: 4 }));
+    const state = await storage.get('state') as any;
+    state.roomExpiresAt = Date.now() - 1;
+    await storage.put('state', state);
+    expect((await room.fetch(request('/join', 'b', 'POST', {}))).status).toBe(410);
+    expect((await storage.get('state') as any).status).toBe('closed');
+  });
+
+  it('forfeits an active participant but preserves the match roster and turn', async () => {
     const { room, storage } = makeRoom();
     await createAndJoin(room);
     const state = await storage.get('state') as any;
     state.status = 'playing';
     state.turn = 1;
+    state.turnDeadline = Date.now() + 10_000;
+    state.table = null;
+    state.hands = {
+      a: [{ value: '5', suit: '♠' }, { value: '6', suit: '♠' }],
+      b: [{ value: '3', suit: '♠' }, { value: '4', suit: '♠' }],
+    };
     await storage.put('state', state);
     const result = await read(await room.fetch(request('/leave', 'b', 'POST', {})));
     const after = await storage.get('state') as any;
-    expect(result.status).toBe(409);
+    expect(result.status).toBe(200);
     expect(after.players.map((player: any) => player.id)).toEqual(['a', 'b']);
+    expect(after.players[1]).toMatchObject({ forfeited: true, connected: false });
+    expect(after.members.map((member: any) => member.id)).toEqual(['a']);
+    expect(after.turn).toBe(1);
+    expect((await room.fetch(request('/state', 'b', 'GET'))).status).toBe(403);
+    expect((await room.fetch(request('/play', 'b', 'POST', { cards: [{ value: '3', suit: '♠' }] }))).status).toBe(403);
+    const timeoutPlay = await room.fetch(new Request('https://room/play', { method: 'POST', headers: { 'x-uid': 'b', 'x-timeout-auto': '1', 'content-type': 'application/json' }, body: JSON.stringify({ cards: [{ value: '3', suit: '♠' }] }) }));
+    expect(timeoutPlay.status).toBe(200);
+    expect((await storage.get('state') as any).turn).toBe(0);
+    expect((await storage.get('state') as any).events.some((event: any) => event.type === 'turn-timeout')).toBe(true);
+  });
+
+  it('transfers room ownership when the owner forfeits without changing match turn order', async () => {
+    const { room, storage } = makeRoom();
+    await createAndJoin(room);
+    const state = await storage.get('state') as any;
+    state.status = 'playing';
+    state.turn = 1;
+    state.players[1].connected = true;
+    state.members[1].connected = true;
+    await storage.put('state', state);
+
+    const response = await read(await room.fetch(request('/leave', 'a', 'POST', {})));
+    const after = await storage.get('state') as any;
+    expect(response.body.owner).toBe('b');
+    expect(after.players.map((player: any) => player.id)).toEqual(['a', 'b']);
+    expect(after.players[0].forfeited).toBe(true);
+    expect(after.members.map((member: any) => member.id)).toEqual(['b']);
     expect(after.turn).toBe(1);
   });
 
