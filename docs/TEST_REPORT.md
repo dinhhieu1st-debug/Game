@@ -46,4 +46,11 @@ Chromium Playwright was available through the local Python environment and used 
 - Private room visibility is now selected at creation, persisted in the Durable Object and D1 directory, and excluded from the public waiting-room listing. Invitations may be sent only by the room owner. Accepting an invitation forwards its identity to the room, which verifies the accepted invitation belongs to that user and room before allowing a private join.
 - Added DO integration coverage for private-room persistence, direct-join denial, and accepted-invitation admission; invitation route coverage rejects non-owner sends and verifies invite identity forwarding. Full suite: 99 tests in 11 files; typecheck and Worker/client syntax checks pass.
 - Wrangler local D1 migrations cannot bootstrap against the existing local state: migration `0002_tienlen_game_type.sql` stops with `duplicate column name: game_type`. A full browser E2E against a clean local DB was therefore not run. Production database was not touched by this failure.
-- Status: locally unit/integration verified; browser multi-account and production private-room acceptance remain open.
+- Status at the time of this entry: locally unit/integration verified; browser multi-account acceptance was still open. Superseded by the clean-database browser acceptance immediately below.
+
+
+### Follow-up: clean-database browser acceptance (2026-12-10)
+
+- The earlier local browser-test blocker was resolved without changing the existing Wrangler state: bootstrapped a separate ignored persistence directory from `schema.sql`, ran local Worker on port 8788, and used three isolated headless Edge browser contexts.
+- Verified: (1) a third account entering a private room by shared code remains in the lobby and sees `This room requires an accepted invitation.`; (2) owner searches for the guest and sends an invitation, the guest accepts, and both land in the same private lobby with two members; (3) a separate viewer's public lobby contains a public room and excludes the private room code. All three account registrations and room operations used local isolated D1/DO only.
+- Edge profile and isolated local persistence were stopped and deleted after the run. No production users or rooms were created. This closes the local browser acceptance gap for private-room visibility and invitation admission; production multi-account acceptance remains open.

@@ -208,3 +208,8 @@ The public site and current source are checked as separate evidence. A successfu
 - Production `/` (after edge asset refresh), `/api/health`, cache-busted `/app.js?v=private-room-invites-20261210`, and `/premium.css?v=private-room-invites-20261210` returned HTTP 200. HTML includes `roomVisibility`; JS includes the new visibility display and payload. CSP/security headers are present.
 - The first immediate root request returned the preceding HTML from edge cache; a cache-busted request and subsequent root revalidation showed the new HTML, after which root returned `roomVisibility`. No production account, room or D1 data was mutated.
 - Local automated suite: 99/99 tests in 11 files; typecheck, syntax, diff check and Wrangler dry-run pass. Local browser E2E was blocked because the existing Wrangler D1 state fails bootstrap at migration 0002 (`duplicate column name: game_type`); clean-database three-account browser acceptance remains open.
+
+
+### Follow-up local acceptance evidence
+
+- The isolated clean-database Chromium/Edge E2E described in `TEST_REPORT.md` subsequently passed using an independent persistence directory initialized from `schema.sql`; it did not touch the stale `.wrangler/state` database or production. The temporary profile and isolated persistence were removed after test cleanup.
