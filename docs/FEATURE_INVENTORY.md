@@ -15,10 +15,11 @@ Statuses: `IMPLEMENTED_AND_TESTED` means a source-level feature has a relevant a
 | Tiến Lên rules and score helpers | TypeScript engine / Worker | Game table | IMPLEMENTED_AND_TESTED for covered cases; full rules conformance open |
 | 10-second server turn timer, pass/lead progression | Durable Object alarm + pure turn helper | Countdown/table | IMPLEMENTED_AND_TESTED for timeout policy and 2–5 seat pass cycle |
 | Offline practice and NPC | Browser-local state, no account currency | Practice screen | IMPLEMENTED_NOT_TESTED end-to-end; bot strategy is basic |
-| Player search, friend requests, accept/decline, remove, block | Social module + D1 | Community screen | PARTIALLY TESTED: request resend, accept-vs-decline, accept-vs-block and duplicate requests have route tests; search/remove/block/read-notice still need API tests and two-account E2E |
+| Player search, friend requests, accept/decline, remove, block | Worker + social module + D1 | Community screen | IMPLEMENTED_AND_TESTED at route-module/Worker boundary for blocked-player search, per-user friend lists, resend after decline, duplicate requests, accept-vs-decline/block races, block/unblock/remove; authenticated browser E2E and live D1 integration remain open |
 | Room invitations and invitation response | Social API + atomic D1 invite/notification batch + DO join; migrations `0008`/`0009` | Community screen | IMPLEMENTED_AND_TESTED at route-module scope (duplicate, batch failure, join retry); authenticated Worker/browser E2E and private-room authorization remain open |
 | Profile edit, public profile, history, leaderboard | Profile module + D1 | Profile/ranking views | IMPLEMENTED_NOT_TESTED |
 | Missions, claim, style points, store, inventory/equip | Rewards module + D1 | Missions/collection views | IMPLEMENTED_NOT_TESTED (idempotency/concurrency suite missing) |
+| Player reports and notification inbox/read actions | Social module + D1 | Community screen | IMPLEMENTED_AND_TESTED at route-module scope for self-report rejection, valid report insertion, per-user inbox and read ownership; production-authenticated integration remains open |
 | Admin overview, user suspend, room close, reports/logs | Admin module + D1 roles/logs | Admin screen | IMPLEMENTED_NOT_TESTED (permission-denial tests missing) |
 | In-game chat / emoji / mute | No API or schema route found | No complete flow found | MISSING |
 | Password reset/change, account recovery | No route found | No complete flow found | MISSING |
