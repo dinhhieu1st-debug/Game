@@ -64,6 +64,10 @@ button:disabled { cursor: not-allowed !important; opacity: .48; transform: none 
 .auth-submit { min-height: 48px; }
 .table { isolation: isolate; min-height: clamp(560px,72vh,740px); }
 .opponent-d { display: none; }
+.opponent.is-active-turn { border-color: var(--hq-gold); background: linear-gradient(135deg,#254438,#102a23); box-shadow: 0 0 0 2px #dfc27d35, 0 10px 28px #0005; }
+.opponent.is-active-turn::after { content: 'ĐANG ĐÁNH'; position: absolute; top: calc(100% + 5px); left: 50%; transform: translateX(-50%); padding: 3px 7px; border-radius: 99px; background: var(--hq-gold); color: #18271f; font-size: 8px; font-weight: 850; letter-spacing: .08em; white-space: nowrap; }
+.player-zone.is-active-turn .player-info { filter: drop-shadow(0 0 12px #b8e2c877); }
+.player-zone.is-active-turn .turn-badge { background: var(--hq-gold); color: #18271f; }
 .table[data-player-count="5"] .opponent-a { left: 3%; top: 27%; }
 .table[data-player-count="5"] .opponent-b { right: 3%; left: auto; top: 27%; }
 .table[data-player-count="5"] .opponent-c { left: 50%; top: 18px; transform: translateX(-50%); }
