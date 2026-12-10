@@ -42,3 +42,10 @@ This file records the pre-deploy evidence and intended diff. Append the actual C
 
 - Commit `736f648`; Cloudflare Version ID `88af6c60-5adb-44c0-a045-ee38f6ec8a3f`.
 - Health and cache-busted owner-control UI/JS verified. No production room data was mutated.
+
+## Active forfeiture deployment — 2026-12-10
+
+- Source commit `654d3a8`; cache refresh commit `e3ae0eb`.
+- Cloudflare Version ID `2c4de69a-1730-4442-93b7-dd1ef482c6ea` is the current 100% deployment.
+- Health and cache-busted UI/app assets verified. No production account or match data was changed.
+- Browser-based multi-client gameplay remains unverified.

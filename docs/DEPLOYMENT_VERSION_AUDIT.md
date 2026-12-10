@@ -50,3 +50,13 @@ The public site and current source are checked as separate evidence. A successfu
 - Production health returned `{"ok":true}`. Cache-busted HTML and app JS contain the owner close, transfer, kick and removal-notification controls.
 - Local tests: 42 pass, including role enforcement, kicked-member rejoin denial and WebSocket removal notification/close behavior.
 - No production account or room was mutated for this check. Browser multi-device acceptance remains outstanding.
+
+## Active forfeiture / membership deployment — 2026-12-10
+
+- Backend and room lifecycle commit: `654d3a8` (`Separate room membership from forfeited match seats`).
+- Browser cache refresh commit: `e3ae0eb` (`Refresh browser cache for forfeit controls`).
+- Cloudflare Version ID currently serving 100% traffic: `2c4de69a-1730-4442-93b7-dd1ef482c6ea`.
+- Production `/api/health` returned `{"ok":true}`; cache-busted HTML contains the leave control/dialog and references `app.js?v=room-forfeit-20261210`; that JS was fetched and contains the active-leave handler.
+- No production account or match was mutated for smoke testing. Automated coverage: 45 tests pass, including DO policy, active forfeiture, ownership succession, timeout action, room expiry, and access denial.
+- Cloudflare deployment metadata still reports Source Unknown; association to commits is based on the completed local Wrangler deploy commands.
+- Independent authenticated browser testing across devices remains outstanding.
