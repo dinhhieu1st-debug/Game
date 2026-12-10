@@ -69,3 +69,10 @@ Chromium Playwright was available through the local Python environment and used 
 - Three isolated authenticated Edge contexts created a waiting room and joined the same code. The owner removed the third player using the confirmation dialog; that account returned to the lobby while the two remaining members stayed in the room.
 - The owner transferred ownership to the remaining guest. The former owner lost the close control and the new owner gained it. The new owner closed the room; both connected clients were returned to the room list by the server event.
 - All actions used a separate local D1/DO persistence directory. The account/room data, Edge profile and local persistence were removed after the run. Automated route/DO tests remain the evidence for direct non-owner authorization and repeat/race handling.
+
+
+### Same-account multi-tab reconnect acceptance (2026-12-10)
+
+- In isolated local D1/DO with two authenticated accounts, the room owner opened a second tab in the same Edge browser context. The second tab restored the waiting room and opened its own room WebSocket. Closing the first tab left the owner connected with no reconnect deadline. Closing the final tab marked the owner disconnected and exposed the 60-second reconnect deadline to the other player. Opening a new tab before expiry restored the owner as connected and cleared the reconnect deadline.
+- The attempt to simulate a physical network drop using DevTools network emulation did not close Chromium's already-open WebSocket; this is not accepted as evidence of network-fault recovery. Existing unit/DO tests cover replacement sockets, final-socket grace and reconnection policy, but real network faults and production reconnect remain open.
+- Temporary local accounts, Durable Object state, Edge profile and D1 persistence directory were removed after the run. Production data was untouched.

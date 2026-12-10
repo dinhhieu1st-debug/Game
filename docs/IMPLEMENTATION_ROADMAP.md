@@ -20,7 +20,7 @@ The master prompt explicitly asks for staged work. Do not mark later phases comp
 ## P1 — multiplayer completion
 
 - [ ] Define versioned RoomState, MatchState and MemberState transitions.
-- [ ] Invitation/private-room authorization and waiting-room kick, host transfer and close have local multi-account browser acceptance. Multi-tab reconnect, active-match owner management and production acceptance remain open. Final-socket detection and 60-second reconnect grace have DO regression coverage.
+- [ ] Invitation/private-room authorization, waiting-room owner controls, and same-account multi-tab reconnect have local multi-account browser acceptance. Real network-fault recovery, active-match owner management and production acceptance remain open. Final-socket detection and 60-second reconnect grace have DO regression coverage.
 - [ ] Add API integration tests for create/join/ready/start/play/pass/leave/host transfer/close/reconnect and races.
 - [x] Push room-directory changes to connected lobby clients through an authenticated global Durable Object WebSocket; retain capped polling fallback and retry failed directory notifications. Local two-client browser acceptance passed.
 - [x] Run four independent authenticated clients and record local Chromium evidence for Tiến Lên room start, private hands, seat visibility and synchronized opening play. Physical-device and production acceptance remain open.
