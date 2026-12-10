@@ -7,8 +7,63 @@ export async function addNotification(env, userId, kind, payload) {
 export async function socialRoutes(req, env, url, getUser) {
   const user = await getUser();
   const path = url.pathname;
-  if (!path.startsWith('/api/friends') && !path.startsWith('/api/blocks') && !path.startsWith('/api/reports') && !path.startsWith('/api/notifications')) return null;
+  if (!path.startsWith('/api/friends') && !path.startsWith('/api/blocks') && !path.startsWith('/api/reports') && !path.startsWith('/api/notifications') && path !== '/api/invitations' && !path.startsWith('/api/invitations/')) return null;
   if (!user) return reply({ error: 'Chưa đăng nhập.' }, 401);
+
+  if (path === '/api/invitations' && req.method === 'GET') {
+    const invitations = (await env.DB.prepare("SELECT i.id,i.room_id AS roomId,i.created_at AS createdAt,COALESCE(NULLIF(p.display_name,''),u.username) AS fromName FROM invitations i JOIN users u ON u.id=i.from_user LEFT JOIN player_profiles p ON p.user_id=u.id WHERE i.to_user=? AND i.status='pending' ORDER BY i.created_at DESC LIMIT 20").bind(user.id).all()).results;
+    return reply({ invitations });
+  }
+
+  if (path === '/api/invitations' && req.method === 'POST') {
+    const data = await req.json(), targetId = Number(data.targetUserId), roomId = String(data.roomId || '').toUpperCase();
+    if (!Number.isInteger(targetId) || targetId === user.id || !/^[A-Z0-9]{6,12}$/.test(roomId)) return reply({ error: 'Choose a player and a valid room.' }, 400);
+    if (!(await env.DB.prepare('SELECT id FROM users WHERE id=?').bind(targetId).first())) return reply({ error: 'Player not found.' }, 404);
+    const blocked = await env.DB.prepare('SELECT 1 AS found FROM blocked_users WHERE (user_id=? AND blocked_user_id=?) OR (user_id=? AND blocked_user_id=?)').bind(user.id,targetId,targetId,user.id).first();
+    if (blocked) return reply({ error: 'Cannot invite this player.' }, 403);
+    const headers = new Headers({ 'x-uid': String(user.id), 'x-name': user.display_name || user.username });
+    const roomResponse = await env.ROOMS.get(env.ROOMS.idFromName(roomId)).fetch(new Request('https://room/state', { headers }));
+    if (!roomResponse.ok) return reply({ error: 'Room not found.' }, 404);
+    const room = (await roomResponse.json()).room;
+    if (room?.status !== 'waiting' || !room.players.some(player => String(player.id) === String(user.id))) return reply({ error: 'Join a waiting room before inviting players.' }, 409);
+    const findPending = () => env.DB.prepare("SELECT id FROM invitations WHERE from_user=? AND to_user=? AND room_id=? AND status='pending'").bind(user.id,targetId,roomId).first();
+    if (await findPending()) return reply({ error: 'An invitation is already pending for this player and room.' }, 409);
+    const id = crypto.randomUUID(), notificationId = crypto.randomUUID();
+    try {
+      await env.DB.batch([
+        env.DB.prepare("INSERT INTO invitations(id,from_user,to_user,room_id,status) VALUES(?,?,?,?,'pending')").bind(id,user.id,targetId,roomId),
+        env.DB.prepare('INSERT INTO notifications(id,user_id,kind,payload) VALUES(?,?,?,?)').bind(notificationId,targetId,'room-invitation',JSON.stringify({roomId,fromName:user.username})),
+      ]);
+    } catch {
+      if (await findPending()) return reply({ error: 'An invitation is already pending for this player and room.' }, 409);
+      throw new Error('Could not save room invitation.');
+    }
+    return reply({ ok: true, id, roomId }, 201);
+  }
+
+  const roomInvitation = path.match(/^\/api\/invitations\/([\w-]+)\/(accept|decline)$/);
+  if (roomInvitation && req.method === 'POST') {
+    const invite = await env.DB.prepare('SELECT id,from_user,to_user,room_id,status FROM invitations WHERE id=? AND to_user=?').bind(roomInvitation[1],user.id).first();
+    if (!invite) return reply({ error: 'Invitation not found.' }, 404);
+    if (roomInvitation[2] === 'decline') {
+      if (invite.status !== 'pending') return reply({ error: 'Invitation is no longer pending.' }, 409);
+      const changed = await env.DB.prepare("UPDATE invitations SET status='declined' WHERE id=? AND to_user=? AND status='pending'").bind(invite.id,user.id).run();
+      return changed.meta?.changes ? reply({ ok: true }) : reply({ error: 'Invitation is no longer pending.' }, 409);
+    }
+    if (!['pending','accepted'].includes(invite.status)) return reply({ error: 'Invitation is no longer available.' }, 409);
+    if (invite.status === 'pending') {
+      const claimed = await env.DB.prepare("UPDATE invitations SET status='accepted' WHERE id=? AND to_user=? AND status='pending'").bind(invite.id,user.id).run();
+      if (!claimed.meta?.changes) {
+        const latest = await env.DB.prepare('SELECT status FROM invitations WHERE id=? AND to_user=?').bind(invite.id,user.id).first();
+        if (latest?.status !== 'accepted') return reply({ error: 'Invitation is no longer pending.' }, 409);
+      }
+    }
+    const headers = new Headers({ 'x-uid': String(user.id), 'x-name': user.display_name || user.username });
+    const joined = await env.ROOMS.get(env.ROOMS.idFromName(invite.room_id)).fetch(new Request('https://room/join', { method: 'POST', headers }));
+    if (!joined.ok && invite.status === 'pending') await env.DB.prepare("UPDATE invitations SET status='pending' WHERE id=? AND to_user=? AND status='accepted'").bind(invite.id,user.id).run();
+    return joined;
+  }
+  if (path.startsWith('/api/invitations/')) return reply({ error: 'Unknown invitation action.' }, 404);
 
   if (path === '/api/friends' && req.method === 'GET') {
     const friends = (await env.DB.prepare('SELECT u.id,u.username,p.display_name AS displayName,p.xp FROM friends f JOIN users u ON u.id=f.friend_id LEFT JOIN player_profiles p ON p.user_id=u.id WHERE f.user_id=? ORDER BY u.username').bind(user.id).all()).results;

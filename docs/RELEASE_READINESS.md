@@ -13,7 +13,7 @@ Assessment date: 2026-12-10. This is an engineering readiness snapshot, not a ce
 | Private room state | PASS (local DO integration scope) | Non-member `/state` receives 403. WebSocket adversarial/fuzz coverage remains. |
 | Multiplayer 2–5 clients | NOT TESTED | No authenticated, independent browser sessions in this environment. |
 | Active forfeit / reconnect grace | PARTIAL | Forfeit now retains the match seat and applies existing server timeout actions. Reconnect grace and browser acceptance remain open. |
-| Social/rewards/admin APIs | PARTIAL | Source routes and UI exist; endpoint, permissions, duplicate claims, and two-account tests missing. |
+| Social/rewards/admin APIs | PARTIAL | Invitation route tests now cover duplicate sends, atomic notification writes and retry after room-admission failure. Authenticated Worker/two-account tests, and broader friend/reward/admin permission and duplicate-claim tests remain missing. |
 | D1 / Durable Object recovery | PARTIAL | Storage and D1 are separate writes; failure injection and recovery/reconciliation tests missing. |
 | Rate limiting / CSRF / CSP | PARTIAL / OPEN | Bindings are configured; same-origin mutation checks are unit-tested. Live 429 behavior and CSP/security headers remain unverified. |
 | Backup / restore | NOT TESTED | Existing guide only; no rehearsal evidence. |

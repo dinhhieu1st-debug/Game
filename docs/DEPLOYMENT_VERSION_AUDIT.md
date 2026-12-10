@@ -68,3 +68,9 @@ The public site and current source are checked as separate evidence. A successfu
 - Worker code did not change, so no Worker deployment was needed. Production `/api/health` remained `{"ok":true}`. No invitations or player rows were created or modified for verification.
 - A read-only query of production `sqlite_master` confirmed the application tables declared by `schema.sql` are present, including `invitations`, `friends`, `friend_requests`, `blocked_users`, `notifications`, `mission_claims`, `player_profiles`, `game_history`, `admin_roles`, and `admin_logs`. This checks table presence only, not every column or endpoint behavior.
 - Full automated suite: 45 tests pass; strict typecheck and Wrangler deploy dry-run pass. Authenticated invitation create/accept/decline still needs end-to-end testing.
+
+## Invitation consistency repair — 2026-12-10
+
+- Added a partial unique index for pending invitations per sender, recipient and room. A read-only preflight found zero duplicate pending groups; migration `0009_unique_pending_room_invites.sql` applied successfully to production D1.
+- Invitation and notification rows are now written in one D1 batch. Duplicate submissions return 409, and an invitation can be retried after room admission fails. Route-module tests cover duplicate submission, batch failure and retry behavior.
+- Worker source changes are committed separately from the database migration record; deployment version will be appended after Worker rollout and smoke verification.
