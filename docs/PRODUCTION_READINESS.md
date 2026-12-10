@@ -11,6 +11,7 @@
 - Unit/type/build checks for this change are pending final run.
 - Browser screenshot review, mobile device test, four-client game acceptance, production encoding repair, staging separation, backup/restore rehearsal, security review and deployment provenance are open.
 - Worker version `83de78cc-3880-4d95-8bd0-8dc6aee0f011` serves the UI foundation.
+- Worker version `89b9a045-7852-4097-892c-81bb2ce43b7e` includes the Vietnamese typography/source-string correction; served assets were read back and verified.
 - Before the follow-up fix, D1 `rooms` lacked the four fields required by the deployed room-list query. `migrations/0007_room_lifecycle.sql` was applied after exporting a pre-migration SQL backup to the machine's Temp directory. The migration added `visibility`, `started_at`, `finished_at`, `expires_at`, backfilled lifecycle timestamps, and created the expiry index; it did not delete account or game-history rows.
 - Verified that effects from migrations `0002` through `0006` were already present in production, then recorded `0002`–`0007` in D1's `d1_migrations` table. `wrangler d1 migrations list --remote` now reports no pending migrations.
 - D1 schema is repaired, but the authenticated room-list flow still needs confirmation in the user's logged-in browser. The unauthenticated API correctly returns 401 and cannot validate room discovery.

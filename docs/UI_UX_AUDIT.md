@@ -27,6 +27,8 @@ Audit source: HEAD `240c47d` trên `feature/commercial-readiness`, 10/12/2026. P
 
 Đã bổ sung design token/shell CSS, mobile bottom navigation cho các view chính đang tồn tại, hash routing cho các tab, trạng thái focus và giảm motion. Route admin vẫn gọi server authorization trước khi nạp dữ liệu; client check chỉ là điều hướng. Chưa tái thiết kế đầy đủ từng trang, chưa thêm modal, chưa tạo trang landing hay các module chưa có backend.
 
+Rà soát typography phát hiện `cards.css` tải DM Sans/Playfair Display từ Google nhưng các heading hồ sơ dùng Georgia; đồng thời empty-state sảnh và một lỗi API chứa dấu `?` thay cho ký tự tiếng Việt. Đã bỏ font mạng khỏi UI, thống nhất system-ui/Segoe UI có glyph tiếng Việt và sửa các chuỗi này.
+
 ## Rủi ro còn lại
 
 Không có Playwright/browser session được dùng trong milestone này để chụp ảnh hoặc kiểm chứng viewport thực. Không tuyên bố WCAG 2.2 AA, Core Web Vitals hay commercial-ready. Cần visual QA và tương tác nhiều client ở staging.

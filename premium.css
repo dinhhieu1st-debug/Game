@@ -29,15 +29,16 @@
 }
 
 html { min-width: 320px; background: var(--hq-bg); scroll-behavior: smooth; }
-body { color: var(--hq-text); font-family: Inter, "Be Vietnam Pro", "Segoe UI", system-ui, sans-serif; padding: clamp(14px, 3vw, 36px) clamp(12px, 4vw, 48px) 84px; }
-button, input, select { font: inherit; }
+body { color: var(--hq-text); font-family: system-ui, -apple-system, "Segoe UI", Arial, sans-serif; font-synthesis: none; padding: clamp(14px, 3vw, 36px) clamp(12px, 4vw, 48px) 84px; }
+button, input, select, textarea { font: inherit; }
+.app :is(h1,h2,h3,h4,h5,h6), .auth-brand h2, .auth-card h1 { font-family: inherit; font-synthesis: none; letter-spacing: normal; }
 button { -webkit-tap-highlight-color: transparent; }
 button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--hq-gold); outline-offset: 3px; box-shadow: var(--hq-shadow-focus); }
 .app { width: min(100%, 1320px); }
 .topbar { align-items: center; gap: var(--hq-space-4); margin-bottom: 24px; }
 .brand-home { display: inline-flex; align-items: center; gap: 14px; color: inherit; text-decoration: none; }
 .brand-home-mark { width: 46px; height: 46px; display: grid; place-items: center; border: 1px solid #dfc27d80; border-radius: 15px; background: linear-gradient(145deg,#203b30,#12241f); color: var(--hq-gold); font-size: 23px; box-shadow: inset 0 1px #ffffff12, 0 8px 22px #0003; }
-.topbar h1 { font-family: Georgia, "Times New Roman", serif; font-size: clamp(25px, 3vw, 34px); letter-spacing: -.4px; }
+.topbar h1 { font-family: inherit; font-weight: 750; font-size: clamp(25px, 3vw, 34px); letter-spacing: -.025em; }
 .topbar .eyebrow { font-size: 10px; letter-spacing: 2.4px; }
 .room-pill { display: inline-flex; align-items: center; gap: 9px; padding: 8px 10px 8px 13px; background: #10211dc9; }
 .room-pill button { padding: 7px 11px; border: 1px solid var(--hq-line); border-radius: 9px; background: #19362d; color: var(--hq-text); cursor: pointer; }

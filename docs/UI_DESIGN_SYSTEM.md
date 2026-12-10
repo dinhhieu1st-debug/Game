@@ -23,7 +23,7 @@ Spacing follows 4px increments (`--hq-space-1` through `--hq-space-8`). Radius t
 
 ## Typography
 
-System stack: Inter, Be Vietnam Pro, Segoe UI, system UI. No external font download has been added; fallback avoids a remote font dependency. Georgia is retained only for the existing serif brand heading. Production response currently demonstrates mojibake; fix and verify deployment encoding before release.
+System stack: system-ui, Segoe UI, Arial. No external font download is used, so Vietnamese glyphs come from the platform's native Unicode font and do not depend on a delayed third-party font. Display headings now use the same Vietnamese-capable sans stack; card pips may retain a serif face. Text source strings are UTF-8 and known question-mark substitutions in room UI/API messages are corrected.
 
 ## Component behavior
 
