@@ -6,11 +6,18 @@
 
 ## Current evidence
 
-- Deployed Worker Version ID: `46543695-a3b8-4109-9ca2-ffe9a7706a5c`; reconnect grace production smoke is recorded below and in DEPLOYMENT_VERSION_AUDIT.md. Cloudflare did not provide the source Git SHA.
-- Production `/` and cache-busted `/app.js` returned HTTP 200; CSP is present on page, asset and API responses; `/api/health` returned `{"ok":true}` and unauthenticated `/api/me` returned 401.
+- Deployed Worker Version ID: `20df98b3-a30b-4858-9107-760e8eaf6d1e`; D1 projection recovery production smoke is recorded below and in DEPLOYMENT_VERSION_AUDIT.md. Cloudflare did not provide the source Git SHA.
+- Production `/` and cache-busted `/app.js` returned HTTP 200; CSP is present on page, asset and API responses; `/api/health` returned `{"ok":true}` and unauthenticated `/api/rooms` returned 401.
 - The active-forfeit phase required no schema change. A separate audit then found the invitation table missing from migration history; D1 migration `0008_room_invitations.sql` was applied to production on 2026-12-10, and Wrangler now reports no pending migrations. Authenticated invitation API behavior has not yet been exercised end to end.
 - Local checks: 89 automated tests, strict typecheck, Worker/app syntax checks, diff check, Wrangler dry-run.
 - Test scope and unverified flows are recorded in `TEST_REPORT.md` and `ROOM_LIFECYCLE_TEST_REPORT.md`.
+
+## Durable Object / D1 projection retry — 2026-12-10
+
+- Commit `c8a4c63` stores the authoritative room snapshot and pending directory-projection marker in DO storage before attempting the D1 projection. D1 failure is retried on the next room request and through the Durable Object alarm; a failed authoritative storage write does not write the D1 projection.
+- Local suite: 89 tests in 11 files. Fault-injection tests pass; strict typecheck, Worker/app syntax, diff check and Wrangler dry-run pass.
+- Cloudflare version `20df98b3-a30b-4858-9107-760e8eaf6d1e` serves production. `/`, versioned app bundle and `/api/health` returned 200; health body is `{"ok":true}`; `/api/rooms` without a session returned 401; CSP remains present.
+- No production outage was induced. Live D1 failure, alarm-delivery and eventual directory reconciliation remain unverified.
 
 ## Open release gates
 

@@ -137,3 +137,10 @@ The public site and current source are checked as separate evidence. A successfu
 - Added lifecycle policy and direct GameRoom tests for deadline scheduling, waiting expiry/late-request enforcement, active expiry/seat preservation and alarm handling; UI renders reconnect countdowns. Local suite: 87 tests in 11 files; typecheck, syntax, diff check and Wrangler deploy dry-run pass.
 - Cloudflare Version ID `46543695-a3b8-4109-9ca2-ffe9a7706a5c` is serving production. `/` and `/app.js?v=reconnect-grace-20261210` returned 200; page, asset and health API include CSP. `/api/health` returned `{"ok":true}` and unauthenticated `/api/me` returned 401.
 - Independent authenticated browser/network-fault testing and D1 failure/reconciliation remain unverified.
+
+## Durable Object / D1 projection recovery — 2026-12-10
+
+- Commit `c8a4c63` persists the authoritative room snapshot with a pending D1 projection marker, retries directory updates from the alarm and on subsequent room requests, and keeps the D1 projection behind an authoritative DO storage write.
+- Failure-injection tests cover D1 failure followed by successful alarm retry and DO storage failure before the D1 write. Local suite: 89 tests; typecheck, syntax, diff check and Wrangler dry-run pass.
+- Cloudflare Version ID `20df98b3-a30b-4858-9107-760e8eaf6d1e` is serving production. `/` and cache-busted `/app.js` returned 200; `/api/health` returned `{"ok":true}`; unauthenticated `/api/rooms` returned 401; CSP remained present on page, asset and API responses.
+- No live D1 outage was induced. Real Cloudflare alarm retries, prolonged outage reconciliation and cross-browser gameplay remain unverified.

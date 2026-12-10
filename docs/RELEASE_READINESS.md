@@ -14,7 +14,7 @@ Assessment date: 2026-12-10. This is an engineering readiness snapshot, not a ce
 | Multiplayer 2–5 clients | NOT TESTED | No authenticated, independent browser sessions in this environment. |
 | Active forfeit / reconnect grace | PARTIAL | A final socket loss starts a 60-second server grace; reconnect restores the member, while expiry forfeits active membership and retains match seat/turn. Unit and local DO alarm/handler tests pass. Independent-browser/network-fault acceptance remains open. |
 | Social/rewards/admin APIs | PARTIAL | Route tests cover social ownership/races and admin anonymous/non-admin/self-suspend/idempotent status controls. Mission claim/store purchase and completed-round stats use guarded D1 batches with duplicate/retry tests. Authenticated browser flows, inventory/equip authorization, room-close E2E and live D1 failure/concurrency tests remain open. |
-| D1 / Durable Object recovery | PARTIAL | Storage and D1 are separate writes; failure injection and recovery/reconciliation tests missing. |
+| D1 / Durable Object recovery | PARTIAL | DO authoritative state now carries a retryable D1 projection marker; local D1/DO failure-injection tests pass. Live Cloudflare alarm delivery, prolonged-outage reconciliation and backup/restore are not verified. |
 | Rate limiting / CSRF / CSP | PARTIAL / OPEN | Bindings are configured; same-origin mutation checks are unit-tested. Live 429 behavior and CSP/security headers remain unverified. |
 | Backup / restore | NOT TESTED | Existing guide only; no rehearsal evidence. |
 | Load / cost | NOT TESTED | No p50/p95/p99, concurrency, or usage measurements. |
