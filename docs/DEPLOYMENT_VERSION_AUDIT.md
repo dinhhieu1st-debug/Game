@@ -27,3 +27,12 @@ The public site and current source are checked as separate evidence. A successfu
 - `/` initially returned an older cached HTML response. A cache-busting `/index.html` request returned the deployed version. Use a hard refresh or open `/index.html` if a browser continues serving the old shell.
 - Deployment listing reports Source Unknown, so version-to-Git provenance is based on the immediately preceding local deploy command, not Cloudflare metadata.
 - No authenticated two-device browser E2E was possible in this environment; see the lifecycle test report.
+
+## Security/gameplay follow-up deployment — 2026-12-10
+
+- Commit: `9f22ce1` on `feature/full-product-completion`.
+- Cloudflare Worker Version ID: `261d3d60-d356-4827-a409-640b8783994d`.
+- Added same-origin checks for API mutations, legal/wrong-turn/non-owned-card play integration tests, and serialized concurrent start coverage; 36 automated tests pass.
+- Production `/api/health` returned `{"ok":true}`. A POST to `/api/logout` with `Origin: https://attacker.example` returned 403; the same request from the production origin returned 200. No authenticated account or game data was changed by this smoke check.
+- Cache-busting `/index.html` contains readiness and leave-dialog markup; cache-busted `app.js` contains the updated room interaction.
+- Cloudflare still reports deployment source as Unknown. This version-to-commit association is based on the successful immediately preceding Wrangler deploy command.

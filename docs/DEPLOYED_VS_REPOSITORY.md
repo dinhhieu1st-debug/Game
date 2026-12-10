@@ -27,3 +27,8 @@ This file records the pre-deploy evidence and intended diff. Append the actual C
 - Health endpoint returned HTTP 200. A cache-busting request to `/index.html?verify=2` returned the updated lifecycle UI and cache-busted assets.
 - The root `/` briefly returned older cached HTML; use hard refresh or `/index.html` if that persists.
 - This smoke test does not substitute for authenticated multi-device room testing.
+
+## Follow-up deploy — 2026-12-10
+
+- Commit `9f22ce1` deployed as Cloudflare Version ID `261d3d60-d356-4827-a409-640b8783994d`.
+- Production origin smoke: malicious Origin mutation returned 403; matching production Origin returned 200. Health and cache-busted lifecycle assets returned successfully.
