@@ -140,6 +140,29 @@ describe('GameRoom lifecycle integration', () => {
     expect(result.status).toBe(403);
   });
 
+  it('requires an accepted room invitation before joining a private room and persists its visibility', async () => {
+    let invitationAccepted = false;
+    const directory = fakeDirectoryDb();
+    const originalPrepare = directory.prepare.bind(directory);
+    const DB = { ...directory, prepare(sql: string) {
+      if (sql.startsWith('SELECT id FROM invitations')) return { bind: (...params: unknown[]) => ({ first: async () => invitationAccepted && params[0] === 'invite-1' && params[1] === 'b' && params[2] === 'ROOM01' ? { id: 'invite-1' } : null }) };
+      return originalPrepare(sql);
+    } };
+    const { room, storage } = makeRoom({ DB });
+    await room.fetch(request('/r-create', 'a', 'POST', { roomId: 'ROOM01', name: 'Private room', gameType: 'sam', maxPlayers: 4, visibility: 'private' }));
+    expect((await storage.get('state') as any).visibility).toBe('private');
+    expect(directory.lastBindings[8]).toBe('private');
+
+    const directJoin = await read(await room.fetch(request('/join', 'b', 'POST', {})));
+    expect(directJoin.status).toBe(403);
+    expect((await storage.get('state') as any).players).toHaveLength(1);
+
+    invitationAccepted = true;
+    const invitationJoin = await room.fetch(new Request('https://room/join', { method: 'POST', headers: { 'x-uid': 'b', 'x-name': 'Player b', 'x-invitation-id': 'invite-1' } }));
+    expect(invitationJoin.status).toBe(200);
+    expect((await invitationJoin.json() as any).room.players).toHaveLength(2);
+  });
+
   it('keeps join idempotent and enforces ready before start', async () => {
     const { room, storage } = makeRoom();
     await createAndJoin(room);

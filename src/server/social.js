@@ -26,6 +26,7 @@ export async function socialRoutes(req, env, url, getUser) {
     if (!roomResponse.ok) return reply({ error: 'Room not found.' }, 404);
     const room = (await roomResponse.json()).room;
     if (room?.status !== 'waiting' || !room.players.some(player => String(player.id) === String(user.id))) return reply({ error: 'Join a waiting room before inviting players.' }, 409);
+    if (String(room.owner) !== String(user.id)) return reply({ error: 'Only the room host can invite players.' }, 403);
     const findPending = () => env.DB.prepare("SELECT id FROM invitations WHERE from_user=? AND to_user=? AND room_id=? AND status='pending'").bind(user.id,targetId,roomId).first();
     if (await findPending()) return reply({ error: 'An invitation is already pending for this player and room.' }, 409);
     const id = crypto.randomUUID(), notificationId = crypto.randomUUID();
@@ -65,7 +66,7 @@ export async function socialRoutes(req, env, url, getUser) {
         }
       }
     }
-    const headers = new Headers({ 'x-uid': String(user.id), 'x-name': user.display_name || user.username });
+    const headers = new Headers({ 'x-uid': String(user.id), 'x-name': user.display_name || user.username, 'x-invitation-id': invite.id });
     const joined = await env.ROOMS.get(env.ROOMS.idFromName(invite.room_id)).fetch(new Request('https://room/join', { method: 'POST', headers }));
     if (!joined.ok && invite.status === 'pending') await env.DB.prepare("UPDATE invitations SET status='pending' WHERE id=? AND to_user=? AND status='accepted'").bind(invite.id,user.id).run();
     return joined;

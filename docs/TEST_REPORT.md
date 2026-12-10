@@ -4,7 +4,7 @@ Date: 2026-12-10. Branch: `feature/full-product-completion`.
 
 ## Automated evidence
 
-- Current `npm test`: 97 tests passed in 11 files. Historical P0-phase coverage is retained below; tests added later cover reconnect grace, D1 projection failure/retry, public room action authorization, admin room-close audit outcomes, room invitation block enforcement and its claim race, CSP headers, auth/session and profile routes. Browser E2E evidence is documented separately below and is not included in this Vitest count.
+- Current `npm test`: 99 tests passed in 11 files. Historical P0-phase coverage is retained below; tests added later cover reconnect grace, D1 projection failure/retry, public room action authorization, admin room-close audit outcomes, room invitation block enforcement and its claim race, CSP headers, auth/session and profile routes. Browser E2E evidence is documented separately below and is not included in this Vitest count.
 - `npm run typecheck`: strict TypeScript check passed for game engines, turns, shuffle and room lifecycle helpers.
 - `node --check worker.js` and `node --check app.js`: passed.
 - `git diff --check`: passed.
@@ -39,3 +39,11 @@ Date: 2026-12-10. Branch: `feature/full-product-completion`.
 - Production account mutations, mobile rendering, visual/keyboard/screen-reader acceptance, 20-game run, security penetration, backup/restore, stress/load/cost.
 
 Chromium Playwright was available through the local Python environment and used for the local multi-context scenarios above. No physical-device, production-authenticated browser, or accessibility lab was available. A `200` HTTP health response is not a substitute for those checks. See `ROOM_LIFECYCLE_TEST_REPORT.md` and `RELEASE_READINESS.md`.
+
+
+## Private-room access and invitation gating ? 2026-12-10
+
+- Private room visibility is now selected at creation, persisted in the Durable Object and D1 directory, and excluded from the public waiting-room listing. Invitations may be sent only by the room owner. Accepting an invitation forwards its identity to the room, which verifies the accepted invitation belongs to that user and room before allowing a private join.
+- Added DO integration coverage for private-room persistence, direct-join denial, and accepted-invitation admission; invitation route coverage rejects non-owner sends and verifies invite identity forwarding. Full suite: 99 tests in 11 files; typecheck and Worker/client syntax checks pass.
+- Wrangler local D1 migrations cannot bootstrap against the existing local state: migration `0002_tienlen_game_type.sql` stops with `duplicate column name: game_type`. A full browser E2E against a clean local DB was therefore not run. Production database was not touched by this failure.
+- Status: locally unit/integration verified; browser multi-account and production private-room acceptance remain open.
