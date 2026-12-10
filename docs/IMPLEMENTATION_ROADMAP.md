@@ -20,7 +20,7 @@ The master prompt explicitly asks for staged work. Do not mark later phases comp
 ## P1 — multiplayer completion
 
 - [ ] Define versioned RoomState, MatchState and MemberState transitions.
-- [x] Share S?m/Ti?n L?n classification, beating and settlement rules across server and browser; use shared engines for online client move affordances and offline practice. Unit/facade checks pass; interactive browser UI acceptance is still open.
+- [x] Share Sam Bac/Tien Len classification, beating and settlement rules across server and browser; use shared engines for online client move affordances and offline practice. Unit/facade checks pass; interactive browser UI acceptance is still open.
 - [ ] Invitation/private-room authorization, waiting-room owner controls, and same-account multi-tab reconnect have local multi-account browser acceptance. Real network-fault recovery, active-match owner management and production acceptance remain open. Final-socket detection and 60-second reconnect grace have DO regression coverage.
 - [ ] Add API integration tests for create/join/ready/start/play/pass/leave/host transfer/close/reconnect and races.
 - [x] Push room-directory changes to connected lobby clients through an authenticated global Durable Object WebSocket; retain capped polling fallback and retry failed directory notifications. Local two-client browser acceptance passed.
