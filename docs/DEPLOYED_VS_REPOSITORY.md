@@ -32,3 +32,8 @@ This file records the pre-deploy evidence and intended diff. Append the actual C
 
 - Commit `9f22ce1` deployed as Cloudflare Version ID `261d3d60-d356-4827-a409-640b8783994d`.
 - Production origin smoke: malicious Origin mutation returned 403; matching production Origin returned 200. Health and cache-busted lifecycle assets returned successfully.
+
+## Room owner/expiry release — 2026-12-10
+
+- Commit `fac5156`; Cloudflare Version ID `c47cea66-b495-4f79-a2ea-92a4635c195c`.
+- Production health and cache-busted lobby/app assets verified. Live room data was not mutated.

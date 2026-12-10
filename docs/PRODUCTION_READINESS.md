@@ -6,7 +6,7 @@
 
 ## Current evidence
 
-- Deployed Worker Version ID: 261d3d60-d356-4827-a409-640b8783994d; deployment smoke and cache caveat are recorded in DEPLOYMENT_VERSION_AUDIT.md.
+- Deployed Worker Version ID: c47cea66-b495-4f79-a2ea-92a4635c195c; deployment smoke and cache caveat are recorded in DEPLOYMENT_VERSION_AUDIT.md.
 - Production `/` and `/api/health` returned HTTP 200 before this phase. Cloudflare did not provide the source Git SHA.
 - No database migration is required by this phase.
 - Local checks: 39 automated tests, strict typecheck, Worker/app syntax checks, diff check, Wrangler dry-run.

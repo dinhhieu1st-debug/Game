@@ -36,3 +36,10 @@ The public site and current source are checked as separate evidence. A successfu
 - Production `/api/health` returned `{"ok":true}`. A POST to `/api/logout` with `Origin: https://attacker.example` returned 403; the same request from the production origin returned 200. No authenticated account or game data was changed by this smoke check.
 - Cache-busting `/index.html` contains readiness and leave-dialog markup; cache-busted `app.js` contains the updated room interaction.
 - Cloudflare still reports deployment source as Unknown. This version-to-commit association is based on the successful immediately preceding Wrangler deploy command.
+
+## Room owner/expiry deployment — 2026-12-10
+
+- Commit `fac5156` deployed as Cloudflare Worker Version ID `c47cea66-b495-4f79-a2ea-92a4635c195c`.
+- Production `/api/health` returned `{"ok":true}`. Cache-busted HTML and JS include owner-only close controls, closed-room client handling and the close API call.
+- No production room was created, closed or otherwise mutated for this smoke check.
+- Local suite: 39 tests pass, including owner authorization, join denial after close and Durable Object retention expiry.
