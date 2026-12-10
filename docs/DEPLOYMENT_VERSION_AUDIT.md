@@ -149,3 +149,8 @@ The public site and current source are checked as separate evidence. A successfu
 
 - Commit `aedf9fc` blocks caller-selected internal DO actions from `/api/rooms/:code/:action`; authenticated regression coverage proves `r-create` is denied before any Durable Object call.
 - Cloudflare Version ID `1b881df7-fd21-45ae-b4b0-d3e44309c109` is serving production. Health and page returned 200 with CSP; the unauthenticated internal route returned 401. No authenticated destructive request was sent to production.
+
+## Bounded D1 projection retry — 2026-12-10
+
+- Commit `9198f76` adds a durable capped exponential retry schedule (5 seconds to 5 minutes) for transient room-directory D1 failures. Fault-injection coverage verifies the delay increases after repeated failure and that the eventual upsert clears its pending retry state.
+- Cloudflare Version ID `11ca1615-ff65-4b05-9869-976b93da1756` is serving production. Page and `/api/health` returned 200 with CSP; unauthenticated room API returned 401. No live D1 outage was induced.

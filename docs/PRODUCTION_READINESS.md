@@ -6,7 +6,7 @@
 
 ## Current evidence
 
-- Deployed Worker Version ID: `1b881df7-fd21-45ae-b4b0-d3e44309c109`; public room action allowlist production smoke is recorded below and in DEPLOYMENT_VERSION_AUDIT.md. Cloudflare did not provide the source Git SHA.
+- Deployed Worker Version ID: `11ca1615-ff65-4b05-9869-976b93da1756`; bounded projection retry and room-action authorization production smoke are recorded below and in DEPLOYMENT_VERSION_AUDIT.md. Cloudflare did not provide the source Git SHA.
 - Production `/` and cache-busted `/app.js` returned HTTP 200; CSP is present on page, asset and API responses; `/api/health` returned `{"ok":true}` and unauthenticated room routes returned 401.
 - The active-forfeit phase required no schema change. A separate audit then found the invitation table missing from migration history; D1 migration `0008_room_invitations.sql` was applied to production on 2026-12-10, and Wrangler now reports no pending migrations. Authenticated invitation API behavior has not yet been exercised end to end.
 - Local checks: 90 automated tests, strict typecheck, Worker/app syntax checks, diff check, Wrangler dry-run.
@@ -23,6 +23,11 @@
 
 - Commit `aedf9fc` restricts the authenticated room API to explicit player actions; internal DO endpoints such as `r-create` can no longer be invoked using a caller-selected room code. The authenticated route regression test confirms rejection happens before the DO binding is called.
 - Cloudflare version `1b881df7-fd21-45ae-b4b0-d3e44309c109` serves production. `/` and `/api/health` returned 200 with CSP; unauthenticated `/api/rooms/ROOM01/r-create` returned 401. An authenticated destructive attempt was not made in production.
+
+## Bounded D1 projection retry — 2026-12-10
+
+- Commit `9198f76` adds persistent capped exponential retry backoff from 5 seconds to 5 minutes for repeated room-directory D1 failures. Local fault-injection verifies two failures, increasing retry delay and eventual projection success.
+- Cloudflare version `11ca1615-ff65-4b05-9869-976b93da1756` serves production. Page and health endpoint returned 200 with CSP; unauthenticated room API returned 401. No production outage was induced.
 
 ## Open release gates
 
