@@ -1,4 +1,29 @@
 const baseRenderServerTable = renderServerTable;
+let lastAnimatedPlayKey = null;
+
+function animateLatestPlay(room) {
+  const event = room?.events?.at(-1);
+  if (event?.type !== 'play') return;
+  const key = `${room.roomId}:${room.stateVersion || 0}:${event.playerId || event.name}:${event.count}`;
+  if (key === lastAnimatedPlayKey) return;
+  lastAnimatedPlayKey = key;
+  const players = room.players || [];
+  const selfIndex = players.findIndex(player => String(player.id) === String(me().id));
+  const actorIndex = players.findIndex(player => event.playerId != null ? String(player.id) === String(event.playerId) : player.name === event.name);
+  if (selfIndex < 0 || actorIndex < 0) return;
+  const offset = (actorIndex - selfIndex + players.length) % players.length;
+  const seatOrder = players.length === 2 ? [2] : players.length === 3 ? [0, 1] : players.length === 4 ? [0, 2, 1] : [0, 2, 1, 3];
+  const seat = offset === 0 ? -1 : seatOrder[offset - 1];
+  const origins = [{ x: -145, y: -35, r: -8 }, { x: 145, y: -35, r: 8 }, { x: 0, y: -135, r: 0 }, { x: 150, y: 30, r: 8 }];
+  const origin = seat < 0 ? { x: 0, y: 145, r: 0 } : origins[seat];
+  document.querySelectorAll('#playedCards .real-card').forEach((card, index) => {
+    card.style.setProperty('--drop-x', `${origin.x}px`);
+    card.style.setProperty('--drop-y', `${origin.y}px`);
+    card.style.setProperty('--drop-rotate', `${origin.r}deg`);
+    card.style.setProperty('--card-index', index);
+    card.classList.add('card-drop-in');
+  });
+}
 
 function renderRoundSummary(room) {
   const panel = document.querySelector('#roundSummary');
@@ -88,6 +113,7 @@ function updateSamClock(deadline) {
 
 renderServerTable = function (room) {
   baseRenderServerTable(room);
+  animateLatestPlay(room);
   renderRoundSummary(room);
   updateTurnClock(room?.turnDeadline, room?.status === 'playing', room?.serverNow);
   const open = room?.status === 'sam-check';

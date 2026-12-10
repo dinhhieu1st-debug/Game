@@ -63,6 +63,11 @@ button:disabled { cursor: not-allowed !important; opacity: .48; transform: none 
 .auth-card input { min-height: 48px; }
 .auth-submit { min-height: 48px; }
 .table { isolation: isolate; min-height: clamp(560px,72vh,740px); }
+.opponent-d { display: none; }
+.table[data-player-count="5"] .opponent-a { left: 3%; top: 27%; }
+.table[data-player-count="5"] .opponent-b { right: 3%; left: auto; top: 27%; }
+.table[data-player-count="5"] .opponent-c { left: 50%; top: 18px; transform: translateX(-50%); }
+.table[data-player-count="5"] .opponent-d { display: flex; right: 3%; top: 57%; }
 .center-play { width: min(76%,560px); }
 .turn-clock { display: inline-flex; align-items: baseline; gap: 7px; margin-top: 13px; padding: 8px 13px; border: 1px solid #88cba566; border-radius: 14px; background: #071b17a8; color: var(--hq-jade); font-variant-numeric: tabular-nums; box-shadow: 0 7px 22px #00110f55; }
 .turn-clock span { min-width: 1.2em; font-size: 24px; font-weight: 800; line-height: 1; }
@@ -72,6 +77,8 @@ button:disabled { cursor: not-allowed !important; opacity: .48; transform: none 
 @keyframes turn-pulse { to { box-shadow: 0 0 0 4px #e8867927, 0 7px 22px #00110f55; } }
 .played-cards { display: flex; justify-content: center; gap: 4px; }
 .played-cards .real-card { border-radius: 9px !important; box-shadow: 0 10px 24px #001b17a6, 0 2px 3px #fff8; }
+.played-cards .real-card.card-drop-in { animation: card-flight-to-table 520ms cubic-bezier(.18,.78,.2,1) both; animation-delay: calc(var(--card-index,0) * 48ms); will-change: transform, opacity; }
+@keyframes card-flight-to-table { 0% { opacity: 0; transform: translate(var(--drop-x,0),var(--drop-y,100px)) rotate(var(--drop-rotate,0deg)) scale(.82); } 68% { opacity: 1; transform: translate(0,-7px) rotate(0) scale(1.035); } 100% { opacity: 1; transform: translate(0,0) rotate(0) scale(1); } }
 .hand { scrollbar-width: thin; scrollbar-color: #8fbca066 transparent; }
 .hand .real-card { box-shadow: 0 9px 18px #00110f88, inset 0 0 0 1px #20312a1a; }
 .hand .real-card.selected { outline: 2px solid var(--hq-gold); outline-offset: 1px; }
@@ -97,6 +104,10 @@ button:disabled { cursor: not-allowed !important; opacity: .48; transform: none 
   .mobile-nav button.active { background: #b8e2c81a; color: var(--hq-jade); }
   .age-note { right: 10px; bottom: calc(76px + env(safe-area-inset-bottom)); font-size: 10px; }
   .table { min-height: min(690px,calc(100dvh - 160px)); border-radius: 21px; padding: 12px; }
+  .table[data-player-count="5"] .opponent-a { left: 1%; top: 22%; }
+  .table[data-player-count="5"] .opponent-b { right: 1%; top: 22%; }
+  .table[data-player-count="5"] .opponent-c { top: 72px; }
+  .table[data-player-count="5"] .opponent-d { right: 1%; top: 47%; }
   .center-play { top: 41%; width: 82%; }
   .played-cards .real-card { width: clamp(42px,11vw,60px); height: clamp(63px,16vw,90px); min-width: 38px; }
   .player-zone { left: 10px; right: 10px; bottom: 12px; }

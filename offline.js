@@ -16,6 +16,7 @@ function offlineRoomView() {
     name: 'Luyện tập với máy',
     gameType: localPractice.gameType,
     status: localPractice.status,
+    stateVersion: localPractice.stateVersion,
     turnDeadline: localPractice.status === 'playing' ? localPractice.turnDeadline : null,
     serverNow: Date.now(),
     openingCard: localPractice.mustOpen && localPractice.turn === 0 ? localPractice.openingCard : null,
@@ -89,6 +90,19 @@ function findOpeningSeat(players) {
   return opener?.index ?? 0;
 }
 
+const practiceGameSelect = document.querySelector('#offlineGameSelect');
+const practicePlayerCount = document.querySelector('#practicePlayerCount');
+function syncPracticeOptions() {
+  const fivePlayers = practicePlayerCount?.querySelector('option[value="5"]');
+  if (!fivePlayers) return;
+  const sam = practiceGameSelect.value === 'sam';
+  fivePlayers.disabled = !sam;
+  fivePlayers.hidden = !sam;
+  if (!sam && practicePlayerCount.value === '5') practicePlayerCount.value = '4';
+}
+practiceGameSelect?.addEventListener('change', syncPracticeOptions);
+syncPracticeOptions();
+
 function startPractice() {
   const deck = values.flatMap(value => suits.map(suit => ({ value, suit })));
   const range = 0x1_0000_0000;
@@ -100,10 +114,15 @@ function startPractice() {
     const j = sample[0] % bound;
     [deck[i], deck[j]] = [deck[j], deck[i]];
   }
-  const gameType = document.querySelector('#gameSelect')?.value || 'sam';
+  const gameType = practiceGameSelect?.value || 'sam';
+  const playerCount = Number(practicePlayerCount?.value || 4);
   const cardsPerPlayer = gameType === 'tienlen' ? 13 : 10;
+  const playerLimit = gameType === 'sam' ? 5 : 4;
+  if (![2, 3, 4, 5].includes(playerCount) || playerCount > playerLimit) {
+    return notify(gameType === 'sam' ? 'Chá»n tá»« 2 Ä‘áº¿n 5 ngÆ°á»i cho SÃ¢m.' : 'Tiáº¿n LÃªn chá»‰ há»— trá»£ tá»« 2 Ä‘áº¿n 4 ngÆ°á»i.');
+  }
   const players = [{ id: String(me().id), name: me().username || 'Bạn', hand: deck.splice(0, cardsPerPlayer) }];
-  for (let i = 1; i <= 3; i++) players.push({ id: 'practice-bot-' + i, name: 'Máy ' + i, hand: deck.splice(0, cardsPerPlayer) });
+  for (let i = 1; i < playerCount; i++) players.push({ id: 'practice-bot-' + i, name: 'Máy ' + i, hand: deck.splice(0, cardsPerPlayer) });
   const openingIndex = findOpeningSeat(players);
   const openingCard = [...players[openingIndex].hand].sort((a, b) => values.indexOf(a.value) - values.indexOf(b.value) || ({'♠':0,'♣':1,'♦':2,'♥':3}[a.suit] - {'♠':0,'♣':1,'♦':2,'♥':3}[b.suit]))[0];
   localPractice = {
@@ -115,6 +134,7 @@ function startPractice() {
     table: null,
     passes: 0,
     status: 'playing',
+    stateVersion: 0,
     turnDeadline: Date.now() + 10_000,
     events: []
   };
@@ -157,6 +177,7 @@ function advancePracticePass(playerIndex) {
   } else {
     localPractice.turn = (playerIndex + 1) % localPractice.players.length;
   }
+  localPractice.stateVersion++;
   localPractice.turnDeadline = Date.now() + 10_000;
   renderPractice();
   runPracticeBot();
@@ -178,6 +199,7 @@ function playPractice(playerIndex, selected) {
   localPractice.passes = 0;
   localPractice.mustOpen = false;
   localPractice.events.push({ type: 'play', name: player.name, count: player.hand.length });
+  localPractice.stateVersion++;
   if (player.hand.length === 1) localPractice.events.push({ type: 'one', name: player.name });
   if (player.hand.length === 0) {
     localPractice.status = 'finished';
@@ -210,13 +232,14 @@ function choosePracticeBotPlay(player) {
 
 function runPracticeBot() {
   if (!localPractice || localPractice.status !== 'playing' || localPractice.turn === 0) return;
+  document.querySelector('#turnNote').textContent = `${localPractice.players[localPractice.turn].name} đang suy nghĩ…`;
   window.setTimeout(() => {
     if (!localPractice || localPractice.status !== 'playing' || localPractice.turn === 0) return;
     const playerIndex = localPractice.turn;
     const selected = choosePracticeBotPlay(localPractice.players[playerIndex]);
     if (selected) playPractice(playerIndex, selected);
     else advancePracticePass(playerIndex);
-  }, 550);
+  }, 1400 + Math.floor(Math.random() * 1100));
 }
 
 const offlineStartButton = document.querySelector('#offlineStart');
