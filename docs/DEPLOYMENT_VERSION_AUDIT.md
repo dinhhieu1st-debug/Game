@@ -168,3 +168,10 @@ The public site and current source are checked as separate evidence. A successfu
 - Local verification: 96 tests in 11 files, strict typecheck, relevant syntax checks, `git diff --check`, and Wrangler deploy dry-run passed.
 - Cloudflare Version ID `bb733009-aceb-44ef-ae6d-e1e6ff2bd409` serves production. `/` and `/api/health` returned 200 with CSP; unauthenticated `/api/invitations` returned 401. No production account or invitation was mutated.
 - Authenticated multi-account browser flow and cross-service block/accept races remain unverified.
+
+## Atomic room invitation block check — 2026-12-10
+
+- Commit `b230758` makes the pending-to-accepted D1 update conditional on no mutual block existing at claim time, closing the race between the initial policy check and invitation claim. A failure rechecks block state and does not call the room DO.
+- Local verification: 97 tests in 11 files, strict typecheck, syntax checks, `git diff --check`, and Wrangler deploy dry-run passed.
+- Cloudflare Version ID `8c67b526-8e18-43da-94d9-fc9cb5f3defc` serves production. `/` and `/api/health` returned 200 with CSP; unauthenticated `/api/invitations` returned 401. No production invitation was mutated.
+- A block written after the acceptance claim is ordered after that claim; authenticated browser and live D1 concurrency acceptance remain outstanding.
