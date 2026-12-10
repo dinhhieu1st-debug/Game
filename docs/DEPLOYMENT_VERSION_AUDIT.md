@@ -161,3 +161,10 @@ The public site and current source are checked as separate evidence. A successfu
 - Local verification: 94 tests in 11 files, strict typecheck, Worker/app/admin UI syntax checks, `git diff --check`, and Wrangler deploy dry-run all pass.
 - Cloudflare Version ID `b7e69c70-bf1d-4eb9-89d3-61375cf02f8a` is serving production. `/` and `/api/health` returned 200; page and API responses include CSP; unauthenticated room state returned 401. No authenticated admin request or production room mutation was performed.
 - Browser interaction and live D1 audit failure behavior remain unverified because no integrated browser session was available; intent rows remain if outcome recording fails.
+
+## Room invitation block enforcement — 2026-12-10
+
+- Commit `b5da862` rechecks mutual block state when an invite is accepted, before changing invitation status or calling the room Durable Object. Regression coverage verifies a blocked invitation stays pending and no room join occurs.
+- Local verification: 96 tests in 11 files, strict typecheck, relevant syntax checks, `git diff --check`, and Wrangler deploy dry-run passed.
+- Cloudflare Version ID `bb733009-aceb-44ef-ae6d-e1e6ff2bd409` serves production. `/` and `/api/health` returned 200 with CSP; unauthenticated `/api/invitations` returned 401. No production account or invitation was mutated.
+- Authenticated multi-account browser flow and cross-service block/accept races remain unverified.
