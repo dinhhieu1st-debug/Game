@@ -28,7 +28,16 @@ Date: 2026-12-10. Scope: pure room transition policies added to `src/game/roomLi
 | Wrong-turn and non-owned-card plays do not mutate state | PASS (DO integration) |
 | Legal play updates shared turn/table state | PASS (DO integration) |
 | Simultaneous start attempts serialize to one success and one conflict | PASS (DO integration) |
+| Old tab socket closes after replacement socket connects | PASS (DO integration; connected state stays true) |
+| Final socket closes | PASS (DO integration; player and membership become disconnected) |
 
 Commands: `npm test` (45 tests passed), `npm run typecheck`, `node --check worker.js`, `node --check app.js`, `git diff --check`, `npx wrangler deploy --dry-run`.
 
 Additional API-level checks now cover rejected cross-origin mutations, missing origin metadata, wrong-turn play, non-owned cards, legal turn advancement and concurrent start. Not covered: real D1 writes, failed D1 writes, duplicate concurrent HTTP mutations, authenticated multi-device WebSocket, invitation access, browser visuals, or production data. These remain NOT TESTED.
+
+## Reconnect repair follow-up — 2026-12-10
+
+- Fixed the client recovery path so transient fetch/network/5xx failures no longer erase the saved room code. Recovery retries with capped exponential backoff; only server responses confirming lost membership or a closed/missing room (403/404/410) discard the saved room reference. An expired session keeps the reference for after re-authentication.
+- WebSocket reconnect no longer stops after eight attempts; it continues at a capped delay and emits a single recovery notice. A failed state sync after socket open invokes room restoration.
+- Added Durable Object callback tests for stale-tab socket close and final-socket close. These verify server connectivity flags stay correct under tab replacement.
+- Automated unit/DO suite: 71 tests; syntax/typecheck/diff checks pass. Client retry timing and restore behavior have not been exercised in a real browser, and authenticated multi-device recovery/grace remains NOT TESTED.

@@ -5,7 +5,7 @@ Statuses: `IMPLEMENTED_AND_TESTED` means a source-level feature has a relevant a
 | Area / user action | API or storage | UI | Test status |
 |---|---|---|---|
 | Register, login, logout, session lookup | Worker + D1 users/sessions + Cloudflare rate limits (30/IP/min, 8 per IP/name pair/min) | Auth screen | IMPLEMENTED_NOT_TESTED (no auth/rate-limit integration suite) |
-| Create room, public room list, join by code, reconnect to room | Worker + GameRoom + D1 room index | Lobby / waiting room | IMPLEMENTED_NOT_TESTED (production two-client flow unavailable) |
+| Create room, public room list, join by code, reconnect to room | Worker + GameRoom + D1 room index | Lobby / waiting room | PARTIALLY TESTED: transient restore errors preserve the room code and retry; socket reconnect retries with capped backoff; stale-tab close and final-socket disconnect have DO tests; authenticated multi-device/browser recovery remains NOT TESTED |
 | Room creation abuse throttle | Cloudflare Rate Limiting binding, 5/account/min | No new UI | IMPLEMENTED_NOT_TESTED (actual limit response not simulated locally) |
 | Ready/unready, ready-gated start | GameRoom state + WebSocket | Added in this phase | IMPLEMENTED_AND_TESTED (policy unit tests; E2E still open) |
 | Leave while waiting/finished, owner transfer, host controls, room expiry | GameRoom state + D1 metadata | Confirmed leave action | IMPLEMENTED_AND_TESTED (policy unit tests; API race/E2E open) |

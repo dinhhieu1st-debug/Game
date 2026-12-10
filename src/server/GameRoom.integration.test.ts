@@ -75,6 +75,41 @@ describe('GameRoom lifecycle integration', () => {
     expect(started.body.room.status).toBe('playing');
   });
 
+  it('does not mark a player disconnected when an older tab closes after a replacement socket is live', async () => {
+    const { room, storage, sockets } = makeRoom();
+    await createAndJoin(room);
+    const state = await storage.get('state') as any;
+    state.players.find((player: any) => player.id === 'a').connected = true;
+    state.members.find((member: any) => member.id === 'a').connected = true;
+    await storage.put('state', state);
+    const oldSocket = { deserializeAttachment: () => ({ id: 'a' }) };
+    const replacementSocket = { deserializeAttachment: () => ({ id: 'a' }) };
+    sockets.push(oldSocket, replacementSocket);
+
+    await room.webSocketClose(oldSocket as never);
+
+    const after = await storage.get('state') as any;
+    expect(after.players.find((player: any) => player.id === 'a').connected).toBe(true);
+    expect(after.members.find((member: any) => member.id === 'a').connected).toBe(true);
+  });
+
+  it('marks a player disconnected after their final room socket closes', async () => {
+    const { room, storage, sockets } = makeRoom();
+    await createAndJoin(room);
+    const state = await storage.get('state') as any;
+    state.players.find((player: any) => player.id === 'a').connected = true;
+    state.members.find((member: any) => member.id === 'a').connected = true;
+    await storage.put('state', state);
+    const lastSocket = { deserializeAttachment: () => ({ id: 'a' }) };
+    sockets.push(lastSocket);
+
+    await room.webSocketClose(lastSocket as never);
+
+    const after = await storage.get('state') as any;
+    expect(after.players.find((player: any) => player.id === 'a').connected).toBe(false);
+    expect(after.members.find((member: any) => member.id === 'a').connected).toBe(false);
+  });
+
   it('transfers host after a waiting owner leaves and accepts a duplicate leave', async () => {
     const { room } = makeRoom();
     await createAndJoin(room);
