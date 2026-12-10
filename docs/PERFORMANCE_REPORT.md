@@ -1,5 +1,9 @@
 ﻿# Performance report
 
+## Premium UI milestone (2026-12-10)
+
+No Lighthouse, Web Vitals field data, mobile device profile, or screenshot trace was collected. This is a small CSS-only foundation without a new JS framework or runtime dependency. The global font stack avoids adding a remotely fetched font, although existing `cards.css` still imports a Google font and must be evaluated before a production performance claim. LCP/INP/CLS targets are not measured and remain open.
+
 No concurrent-user/load benchmark has been run. There are no measured p50/p95/p99 latency, WebSocket capacity, request-error, D1-query, room-count, CPU or cost figures in this repository.
 
 Current structural observations:

@@ -2,6 +2,10 @@
 
 This is a static source review, not a penetration test.
 
+## UI milestone note
+
+No production mutations were performed. The UI hash router accepts only a fixed allowlist of existing view names; it does not put private room IDs in the URL. Dynamic room content continues to be rendered with text nodes in the lobby renderer. This is not a penetration test or complete XSS/security review. Production and repository assets differ; reconcile the live source before deployment.
+
 ## Controls observed
 
 - Passwords use salted PBKDF2-SHA-256 with 100,000 iterations. Session secrets are random, only SHA-256 token hashes are stored; cookie is `HttpOnly; Secure; SameSite=Lax`.

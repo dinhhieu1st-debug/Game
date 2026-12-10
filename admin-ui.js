@@ -18,8 +18,9 @@ async function loadAdminReports(){const response=await fetch('/api/admin/reports
 
 async function loadAdminLogs(){const response=await fetch('/api/admin/logs',{credentials:'same-origin'});const data=await response.json();if(!response.ok)throw new Error(data.error||'Không tải được nhật ký.');const list=document.querySelector('#adminLogs');list.replaceChildren();if(!data.logs.length)list.innerHTML='<p class="muted">Chưa có thao tác quản trị.</p>';for(const log of data.logs.slice(0,20)){const row=adminNode('div',undefined,'room-row'),title=adminNode('b',`${log.admin} · ${log.action}`),sub=adminNode('small',`${log.targetType} ${log.targetId} · ${new Date(log.createdAt+'Z').toLocaleString('vi-VN')}`);row.append(title,sub);list.append(row)}}
 
-async function refreshAdmin(){try{if(!await loadAdminOverview())return;await Promise.all([loadAdminUsers(),loadAdminRooms(),loadAdminReports(),loadAdminLogs()])}catch(error){notify(error.message)}}
+async function refreshAdmin(){try{if(!await loadAdminOverview()){adminTab.classList.add('hidden');history.replaceState(null,'',location.pathname+location.search+'#/rooms');showView('rooms',{updateUrl:false});notify('Bạn không có quyền truy cập khu vực quản trị.');return false}await Promise.all([loadAdminUsers(),loadAdminRooms(),loadAdminReports(),loadAdminLogs()]);return true}catch(error){notify(error.message);return false}}
 window.checkAdmin=()=>loadAdminOverview().catch(()=>{});
+window.refreshAdmin=refreshAdmin;
 document.querySelector('[data-view="admin"]')?.addEventListener('click',refreshAdmin);
 document.querySelector('#adminUserSearch')?.addEventListener('input',()=>{clearTimeout(window.adminSearchTimer);window.adminSearchTimer=setTimeout(()=>loadAdminUsers().catch(error=>notify(error.message)),250)});
 window.checkAdmin();
