@@ -4,13 +4,14 @@ Date: 2026-12-10. Branch: `feature/full-product-completion`.
 
 ## Automated evidence
 
-- Current `npm test`: 87 tests passed in 11 files. Historical P0-phase coverage is retained below; tests added later cover reconnect grace/alarm transitions, CSP headers, auth/session and profile routes.
+- Current `npm test`: 89 tests passed in 11 files. Historical P0-phase coverage is retained below; tests added later cover reconnect grace, D1 projection failure/retry, CSP headers, auth/session and profile routes.
 - `npm run typecheck`: strict TypeScript check passed for game engines, turns, shuffle and room lifecycle helpers.
 - `node --check worker.js` and `node --check app.js`: passed.
 - `git diff --check`: passed.
 - `npx wrangler deploy --dry-run`: assets, Worker bundle, D1 and Durable Object bindings validated; this command does not deploy.
 - Wrangler dry-run confirms the three Cloudflare Rate Limiting bindings and their configured thresholds; actual 429 responses are not simulated by this local unit suite.
 - New direct `GameRoom` integration tests exercise member-only state reads, duplicate join, readiness-gated start, duplicate start rejection, owner transfer/idempotent leave, and active-match forfeiture with seat/turn retention, member access removal, legal server timeout actions, owner succession and abandoned-room expiry. Tests use in-memory Durable Object storage and no D1.
+- Room projection fault-injection tests use a fake D1 and Durable Object storage: D1 outage preserves committed authoritative room state and schedules/retries an idempotent projection from the alarm; a DO snapshot failure prevents a D1 projection write. These tests do not reproduce Cloudflare's live alarm delivery or cross-service outages.
 - Pure room policy tests cover readiness, waiting/finished leave, owner succession, empty-room closure, active-match protection, and start conditions.
 - Pure pass-transition tests cover 2–5 seats.
 - HTTP/DO tests cover cross-origin mutation rejection, wrong-turn play, non-owned cards, server turn advancement and concurrent start serialization.
@@ -20,7 +21,7 @@ Date: 2026-12-10. Branch: `feature/full-product-completion`.
 
 ## Not tested
 
-- Real D1 writes/failure injection and DO-to-D1 recovery.
+- Live D1 writes and Cloudflare alarm delivery/reconciliation during real D1/DO outages. Local injected D1/DO projection failures are covered above.
 - Authenticated independent browsers, four/five-device WebSocket synchronization, real network-fault/reconnect behavior, or races across actual requests. The 60-second server reconnect grace itself has unit and local Durable Object handler coverage.
 - Production account mutations, mobile rendering, visual/keyboard/screen-reader acceptance, 20-game run, security penetration, backup/restore, stress/load/cost.
 

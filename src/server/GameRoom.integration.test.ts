@@ -5,18 +5,27 @@ import worker, { checkRateLimit, GameRoom, isSameOriginRequest } from '../../wor
 class MemoryStorage {
   values = new Map<string, unknown>();
   alarmAt: number | null = null;
+  failPut = false;
   async get(key: string) { const value = this.values.get(key); return value === undefined ? undefined : structuredClone(value); }
-  async put(key: string, value: unknown) { this.values.set(key, structuredClone(value)); }
-  async delete(key: string) { return this.values.delete(key); }
+  async put(key: string | Record<string, unknown>, value?: unknown) {
+    if (this.failPut) throw new Error('simulated DO storage failure');
+    for (const [entryKey, entryValue] of typeof key === 'string' ? [[key, value] as [string, unknown]] : Object.entries(key)) this.values.set(entryKey, structuredClone(entryValue));
+  }
+  async delete(key: string | string[]) { return Array.isArray(key) ? key.reduce((count, item) => count + Number(this.values.delete(item)), 0) : this.values.delete(key); }
   async setAlarm(time: number) { this.alarmAt = time; }
   async deleteAlarm() { this.alarmAt = null; }
 }
 
-function makeRoom() {
+function makeRoom(env: Record<string, unknown> = {}) {
   const storage = new MemoryStorage();
   const sockets: any[] = [];
   const ctx = { storage, getWebSockets: () => sockets, acceptWebSocket: () => undefined };
-  return { room: new GameRoom(ctx as never, {}), storage, sockets };
+  return { room: new GameRoom(ctx as never, env), storage, sockets };
+}
+
+function fakeDirectoryDb(failures = 0) {
+  const db = { runs: 0, failures, lastSql: '', lastBindings: [] as unknown[], prepare(sql: string) { db.lastSql = sql; return { bind(...bindings: unknown[]) { db.lastBindings = bindings; return { run: async () => { db.runs++; if (db.failures) { db.failures--; throw new Error('simulated D1 failure'); } return { success: true }; } }; } }; } };
+  return db;
 }
 
 function request(path: string, userId: string, method = 'POST', body?: unknown) {
@@ -51,6 +60,40 @@ describe('GameRoom lifecycle integration', () => {
     expect(assetHeaders).toContain('/*');
     expect(assetHeaders).toContain("Content-Security-Policy: default-src 'self'");
     expect(assetHeaders).toContain('X-Content-Type-Options: nosniff');
+  });
+
+  it('keeps the room state authoritative and retries a failed D1 directory projection from its alarm', async () => {
+    const DB = fakeDirectoryDb(1);
+    const { room, storage } = makeRoom({ DB });
+    const created = await room.fetch(request('/r-create', 'a', 'POST', { roomId: 'ROOM01', name: 'Test room', gameType: 'sam', maxPlayers: 5 }));
+    expect(created.status).toBe(200);
+    let state = await storage.get('state') as any;
+    expect(state).toMatchObject({ status: 'waiting', directorySyncPending: true });
+    expect(storage.alarmAt).toBe(state.directorySyncAt);
+    expect(DB.runs).toBe(1);
+
+    state.directorySyncAt = Date.now() - 1;
+    await storage.put('state', state);
+    await room.alarm();
+
+    state = await storage.get('state') as any;
+    expect(state.status).toBe('waiting');
+    expect(state).not.toHaveProperty('directorySyncPending');
+    expect(state).not.toHaveProperty('directorySyncAt');
+    expect(DB.runs).toBe(2);
+    expect(DB.lastBindings).toEqual(expect.arrayContaining(['ROOM01', 'sam', 5, 1, '["a"]', 'waiting']));
+    expect(storage.alarmAt).toBe(state.roomExpiresAt);
+  });
+
+  it('does not project a room into D1 when its authoritative DO snapshot cannot be persisted', async () => {
+    const DB = fakeDirectoryDb();
+    const { room, storage } = makeRoom({ DB });
+    storage.failPut = true;
+
+    await expect(room.fetch(request('/r-create', 'a', 'POST', { roomId: 'ROOM01', name: 'Test room', gameType: 'sam', maxPlayers: 5 }))).rejects.toThrow('simulated DO storage failure');
+
+    expect(DB.runs).toBe(0);
+    expect(await storage.get('state')).toBeUndefined();
   });
 
   it('rejects cross-origin mutations while allowing same-origin browser requests', () => {

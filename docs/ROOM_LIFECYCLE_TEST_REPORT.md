@@ -54,3 +54,10 @@ Additional API-level checks now cover rejected cross-origin mutations, missing o
 - Lobby/table UI shows a reconnect countdown and a recoverable connection notice.
 - Added unit and direct Durable Object tests for grace scheduling, restore, waiting expiry/owner transfer, active expiry/seat preservation, and alarm handling. Current test suite: 87 tests (11 files).
 - Independent-browser reconnect, client timing/visual behavior, Cloudflare alarm delivery under network faults and D1 failure reconciliation remain NOT TESTED.
+
+## Durable Object / D1 projection recovery — 2026-12-10
+
+- Room snapshots and a pending D1 projection marker are persisted in DO storage before the D1 room-directory upsert.
+- Injected D1 failure leaves the authoritative room state intact, records a retry deadline and alarm, and a later alarm successfully projects the latest room status/member snapshot and clears the pending marker.
+- Injected DO snapshot failure rejects creation before any D1 projection write.
+- Current suite: 89 tests in 11 files. Live Cloudflare D1 outage/alarm delivery, the narrow failure window around the final storage/alarm scheduling, and reconciliation after prolonged platform outages remain unverified.

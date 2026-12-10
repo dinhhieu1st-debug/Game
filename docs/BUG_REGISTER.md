@@ -4,7 +4,7 @@ Severity: P0 blocks release due to data/security/game integrity risk; P1 primary
 
 | ID | File/module | Description and cause | Severity | Fix and verification | Status |
 |---|---|---|---|---|---|
-| AUD-001 | `worker.js`, `GameRoom.save()` | D1 metadata upsert errors were swallowed after DO state storage. | P1 | D1 write now precedes DO snapshot and errors propagate. SQLite upsert/migration smoke passed; live D1 fault injection remains open. | Fixed locally |
+| AUD-001 | `worker.js`, `GameRoom.save()` | D1 room-directory projection and authoritative DO state could diverge during storage failures. | P1 | DO snapshot and pending projection marker now persist first; D1 is retried by alarm and on later room requests. Failure injection verifies transient D1 recovery and that failed DO persistence never writes D1. Production-like alarm delivery/reconciliation remains open. | Partial |
 | AUD-002 | `worker.js`, room start | `/start` accepted `finished`; next-round transition was implicit. | P1 | Added owner-only `finished → waiting → starting → playing`; start accepts only waiting and has a recovery alarm. Local concurrent-start integration: one request succeeded and the next returned 409. Four-player acceptance remains. | Fixed locally |
 | AUD-003 | `worker.js`, `src/game/turns.ts` | Pass reset had no isolated regression coverage. | P1 | Pure pass transition now tests 2, 3, 4 and 5 seats, latest lead, trick clear and counter reset. | Fixed in source |
 | AUD-004 | `app.js` | Seat labels used `players[i+1]` rather than the current player's seat. | P1 | Seats are assigned in circular order relative to current user. Visual tests for all seat counts remain. | Fixed locally |

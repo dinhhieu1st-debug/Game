@@ -26,7 +26,7 @@ The Worker serves static assets and authenticates room actions from the HTTP-onl
 ## Gaps and risks
 
 - Room and match lifecycle still share a `status` field; explicit room/match/member state machines are not complete.
-- DO state and D1 room metadata are written sequentially, not transactionally across services. A D1 failure can leave a state write partially applied; fault-injection recovery is untested.
+- DO room state is authoritative and its snapshot/index plus a pending D1-projection marker are stored before the D1 upsert. Transient D1 failure leaves a durable retry deadline handled by the room alarm and the next room request. Local D1-outage and DO-storage-before-D1 failure injection pass; cross-service atomicity is impossible, so production alarm-delivery/reconciliation and the narrow crash window around alarm scheduling remain open.
 - Room membership and match participants are now separate state in each room: active leave removes membership and marks forfeiture without splicing match seats. Timeout actions continue through the normal game validators; real-client acceptance remains open.
 - Server WebSocket reconnect grace is implemented at 60 seconds with unit/DO policy coverage; authenticated browser/network-fault acceptance remains open. Explicit action idempotency keys and broader multi-tab policy remain incomplete.
 - Account login has no verified rate-limit policy. Response security headers/CSP and CSRF posture need a dedicated security pass.
