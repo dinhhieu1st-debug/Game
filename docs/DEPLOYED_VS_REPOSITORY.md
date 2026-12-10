@@ -19,3 +19,11 @@ Audit baseline: 2026-12-10. Current working branch: `feature/full-product-comple
 - New room-policy and direct Durable Object integration tests cover the behaviors listed in `ROOM_LIFECYCLE_TEST_REPORT.md`.
 
 This file records the pre-deploy evidence and intended diff. Append the actual Cloudflare Version ID and post-deploy HTTP checks after deployment. A successful GET alone does not validate authenticated room behavior.
+
+## Deployment verification — 2026-12-10
+
+- Deployed source commit: `3f7876c` (`feature/full-product-completion`).
+- Cloudflare Version ID: `4aecd13a-c565-44ec-8bc2-90de72e2098a`.
+- Health endpoint returned HTTP 200. A cache-busting request to `/index.html?verify=2` returned the updated lifecycle UI and cache-busted assets.
+- The root `/` briefly returned older cached HTML; use hard refresh or `/index.html` if that persists.
+- This smoke test does not substitute for authenticated multi-device room testing.

@@ -17,3 +17,13 @@ Audit date: 2026-12-10.
 | Working branch | `feature/full-product-completion` | Created from the observed baseline. |
 
 The public site and current source are checked as separate evidence. A successful health response does not prove account, room, WebSocket, or gameplay mutations work. After a verified deployment, append the resulting Cloudflare Version ID and HTTP smoke results here; do not imply that Version IDs are Git commits.
+
+## Deployment recorded — 2026-12-10
+
+- Git commit deployed: `3f7876c` on `feature/full-product-completion`.
+- Cloudflare Worker Version ID: `4aecd13a-c565-44ec-8bc2-90de72e2098a` (Wrangler reported upload and deployment success).
+- Production `/api/health`: HTTP 200, `{"ok":true}`.
+- `/index.html?verify=2`: returned the lifecycle HTML, including readiness and leave confirmation dialog; cache-busting JS/CSS returned code containing their corresponding changes.
+- `/` initially returned an older cached HTML response. A cache-busting `/index.html` request returned the deployed version. Use a hard refresh or open `/index.html` if a browser continues serving the old shell.
+- Deployment listing reports Source Unknown, so version-to-Git provenance is based on the immediately preceding local deploy command, not Cloudflare metadata.
+- No authenticated two-device browser E2E was possible in this environment; see the lifecycle test report.
