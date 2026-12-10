@@ -59,3 +59,17 @@ export function roomCanStart(state: RoomLifecycleState, maxPlayers: number) {
     && new Set(state.players.map(player => player.id)).size === state.players.length
     && state.players.every(player => player.connected === true && player.ready === true);
 }
+
+export function closeWaitingRoom<T extends RoomLifecycleState>(state: T, userId: string) {
+  if (state.owner !== userId) return { ok: false as const, error: 'Chỉ chủ phòng mới có thể đóng phòng.' };
+  if (state.status !== 'waiting') return { ok: false as const, error: 'Chỉ có thể đóng phòng khi đang chờ.' };
+  return {
+    ok: true as const,
+    state: {
+      ...state,
+      status: 'closed' as const,
+      owner: null,
+      events: [...state.events, { type: 'room-closed', by: userId }],
+    },
+  };
+}

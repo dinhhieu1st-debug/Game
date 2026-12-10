@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { leaveRoom, roomCanStart, setRoomMemberReady, type RoomLifecycleState } from './roomLifecycle';
+import { closeWaitingRoom, leaveRoom, roomCanStart, setRoomMemberReady, type RoomLifecycleState } from './roomLifecycle';
 
 const waitingRoom = (): RoomLifecycleState => ({
   status: 'waiting',
@@ -13,6 +13,14 @@ const waitingRoom = (): RoomLifecycleState => ({
 });
 
 describe('room lifecycle policies', () => {
+  it('lets only the owner close a waiting room and rejects closing an active match', () => {
+    const state = { status: 'waiting' as const, owner: 'a', players: [{ id: 'a' }, { id: 'b' }], events: [] };
+    expect(closeWaitingRoom(state, 'b').ok).toBe(false);
+    const closed = closeWaitingRoom(state, 'a');
+    expect(closed.ok && closed.state).toMatchObject({ status: 'closed', owner: null });
+    expect(closeWaitingRoom({ ...state, status: 'playing' }, 'a').ok).toBe(false);
+  });
+
   it('changes ready state only for a member while the room is waiting', () => {
     const state = waitingRoom();
     const ready = setRoomMemberReady(state, 'b', true);

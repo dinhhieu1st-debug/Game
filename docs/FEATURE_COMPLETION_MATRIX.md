@@ -5,6 +5,7 @@
 | Authentication/session | Present | D1 | Present | No integration test | PARTIAL |
 | Room create/join/list | Present | DO + D1 metadata | Present | No route integration test | PARTIAL |
 | Ready/start gate | Present | DO state | Present in this phase | Pure policy tests | PARTIAL |
+| Owner close / closed-room expiry | Present | D1 + DO expiry | Present in lobby | DO integration | PARTIAL |
 | Waiting/post-game leave | Present | DO + D1 metadata | Confirmation/error-safe client | Pure policy tests | PARTIAL |
 | Active forfeit | Missing by policy | — | Not offered | — | FAIL / NOT IMPLEMENTED |
 | Host transfer on owner leave | Present | DO + D1 metadata | Derived from room owner | Pure policy test | PARTIAL |

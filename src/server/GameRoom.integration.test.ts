@@ -5,6 +5,7 @@ class MemoryStorage {
   values = new Map<string, unknown>();
   async get(key: string) { const value = this.values.get(key); return value === undefined ? undefined : structuredClone(value); }
   async put(key: string, value: unknown) { this.values.set(key, structuredClone(value)); }
+  async delete(key: string) { return this.values.delete(key); }
   async setAlarm(_time: number) {}
   async deleteAlarm() {}
 }
@@ -80,6 +81,29 @@ describe('GameRoom lifecycle integration', () => {
     expect(first.body.owner).toBe('b');
     const second = await read(await room.fetch(request('/leave', 'a', 'POST', {})));
     expect(second.body).toMatchObject({ ok: true, alreadyLeft: true });
+  });
+
+  it('allows only the owner to close a waiting room and prevents later joins', async () => {
+    const { room, storage } = makeRoom();
+    await createAndJoin(room);
+    expect((await room.fetch(request('/close', 'b', 'POST', {}))).status).toBe(409);
+    const closed = await read(await room.fetch(request('/close', 'a', 'POST', {})));
+    expect(closed.body).toMatchObject({ ok: true, status: 'closed' });
+    expect((await storage.get('state') as any).players).toHaveLength(2);
+    expect((await room.fetch(request('/join', 'c', 'POST', {}))).status).toBe(409);
+  });
+
+  it('expires closed-room state after the retention window', async () => {
+    const { room, storage } = makeRoom();
+    await room.fetch(request('/r-create', 'a', 'POST', { roomId: 'ROOM01', name: 'Test room', gameType: 'sam', maxPlayers: 4 }));
+    const state = await storage.get('state') as any;
+    state.status = 'closed';
+    state.closedAt = Date.now() - 86_400_001;
+    await storage.put('state', state);
+    await storage.put('r:ROOM01', state);
+    await room.alarm();
+    expect(await storage.get('state')).toBeUndefined();
+    expect(await storage.get('r:ROOM01')).toBeUndefined();
   });
 
   it('rejects active-match leave without changing seats or current turn', async () => {
