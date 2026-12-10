@@ -123,3 +123,10 @@ The public site and current source are checked as separate evidence. A successfu
 - Production version `d8445ca5-347d-431e-85b0-5d4e0fbbf912` was checked: `/`, `/app.js`, and `/api/health` returned HTTP 200. CSP, `X-Frame-Options`, and `X-Content-Type-Options` were present on the expected static/API responses.
 - Local suite: 72 tests pass, including Worker header assertions and `_headers` configuration checks. Syntax/typecheck/diff and Wrangler dry-run pass. No production data was modified.
 - Browser CSP violation review and penetration testing remain unperformed.
+
+## Authentication/profile coverage and room-aware logout — 2026-12-10
+
+- Commit `654d3b1` makes logout complete a confirmed room leave/forfeit before revoking the session. If leave fails transiently, logout is cancelled and room state remains available for retry; if logout fails after successful leave, the user remains signed in but accurately out of the room.
+- Added auth Worker tests covering registration/hash/cookie, login, session reuse on a second request, logout invalidation and CSRF; added profile/history/public-profile/leaderboard route tests. They use D1 fakes. Total suite: 80 tests.
+- Production version `cd422820-09ae-4f53-8d6f-28cace7f4003`: `/` and versioned `/app.js` returned 200, updated logout handler was present, `/api/health` returned 200, and unauthenticated `/api/me` returned 401. No production account/session or D1 data was changed.
+- Signed-in browser logout/forfeit, real cross-device sessions and live D1/rate-limit behavior remain unverified.

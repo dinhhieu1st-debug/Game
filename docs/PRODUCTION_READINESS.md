@@ -6,10 +6,10 @@
 
 ## Current evidence
 
-- Deployed Worker Version ID: d8445ca5-347d-431e-85b0-5d4e0fbbf912; static asset and API security headers plus reconnect recovery are recorded in DEPLOYMENT_VERSION_AUDIT.md.
+- Deployed Worker Version ID: cd422820-09ae-4f53-8d6f-28cace7f4003; confirmed room-aware logout and authentication/profile route coverage are recorded in DEPLOYMENT_VERSION_AUDIT.md.
 - Production `/` and `/api/health` returned HTTP 200 before this phase. Cloudflare did not provide the source Git SHA.
 - The active-forfeit phase required no schema change. A separate audit then found the invitation table missing from migration history; D1 migration `0008_room_invitations.sql` was applied to production on 2026-12-10, and Wrangler now reports no pending migrations. Authenticated invitation API behavior has not yet been exercised end to end.
-- Local checks: 72 automated tests, strict typecheck, Worker/app syntax checks, diff check, Wrangler dry-run.
+- Local checks: 80 automated tests, strict typecheck, Worker/app syntax checks, diff check, Wrangler dry-run.
 - Test scope and unverified flows are recorded in `TEST_REPORT.md` and `ROOM_LIFECYCLE_TEST_REPORT.md`.
 
 ## Open release gates
@@ -29,6 +29,13 @@ See `RELEASE_READINESS.md` and `IMPLEMENTATION_ROADMAP.md`. Do not characterize 
 - Production version `d8445ca5-347d-431e-85b0-5d4e0fbbf912` serves `/`, `/app.js`, and `/api/health` with CSP and expected baseline headers; these endpoints returned HTTP 200.
 - Local suite: 72 tests pass, including CSP/header response checks and `_headers` configuration checks; typecheck, syntax, diff and Wrangler dry-run pass. CSP permits inline styles because the UI sets styles dynamically but blocks inline scripts and external script origins.
 - Browser CSP violation review, cross-browser UI acceptance and penetration testing are still outstanding.
+
+## Authentication/profile coverage and room-aware logout — 2026-12-10
+
+- Commit `654d3b1` changes client logout to confirm and complete room leave/forfeit before session revocation, and to retain the signed-in state when room leave or logout fails transiently. `index.html` cache-busts the updated app bundle.
+- Added Worker auth route tests for registration validation/hash storage, wrong/correct password, case-insensitive login, secure cookie, session reuse across requests, logout invalidation and CSRF rejection. Profile routes now have tests for authorization, self-only editing, history scoping, public achievements and leaderboard parameter whitelisting. These use D1 fakes and do not replace live D1/browser acceptance.
+- Production Worker version `cd422820-09ae-4f53-8d6f-28cace7f4003`: `/` and versioned `/app.js` returned 200; app content includes the room-leave-before-logout flow; `/api/health` returned 200 with security headers; unauthenticated `/api/me` returned 401.
+- Full suite: 80 tests pass. Strict typecheck, syntax, diff and Wrangler dry-run pass. Real signed-in browser logout/forfeit interaction, live account sessions and rate-limit behavior remain unverified.
 
 ## Admin moderation idempotency — 2026-12-10
 
