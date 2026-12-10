@@ -25,9 +25,13 @@ export async function adminRoutes(req,env,url,getUser){
   const userAction=url.pathname.match(/^\/api\/admin\/users\/(\d+)\/(suspend|unsuspend)$/);
   if(userAction&&req.method==='POST'){
     const targetId=Number(userAction[1]);if(targetId===user.id&&userAction[2]==='suspend')return reply({error:'Không thể tự khóa tài khoản quản trị.'},409);
-    const suspended=userAction[2]==='suspend'?1:0;const update=await env.DB.prepare('UPDATE users SET is_suspended=? WHERE id=?').bind(suspended,targetId).run();if(!update.meta?.changes)return reply({error:'Không tìm thấy tài khoản.'},404);
-    if(suspended)await env.DB.prepare('DELETE FROM sessions WHERE user_id=?').bind(targetId).run();
-    await env.DB.prepare('INSERT INTO admin_logs(admin_id,action,target_type,target_id,details) VALUES(?,?,?,?,?)').bind(user.id,userAction[2],'user',String(targetId),JSON.stringify({suspended})).run();
+    const suspended=userAction[2]==='suspend'?1:0;
+    const changed=await env.DB.batch([
+      env.DB.prepare('UPDATE users SET is_suspended=? WHERE id=? AND is_suspended<>?').bind(suspended,targetId,suspended),
+      env.DB.prepare('INSERT INTO admin_logs(admin_id,action,target_type,target_id,details) SELECT ?,?,?,?,? WHERE changes()=1').bind(user.id,userAction[2],'user',String(targetId),JSON.stringify({suspended})),
+      ...(suspended?[env.DB.prepare('DELETE FROM sessions WHERE user_id=? AND changes()=1').bind(targetId)]:[]),
+    ]);
+    if(!changed[0]?.meta?.changes){const target=await env.DB.prepare('SELECT id,is_suspended FROM users WHERE id=?').bind(targetId).first();return target?reply({error:'Account is already in the requested state.'},409):reply({error:'Account not found.'},404)}
     return reply({ok:true,suspended:!!suspended});
   }
   const close=url.pathname.match(/^\/api\/admin\/rooms\/([A-Z0-9]{6,12})\/close$/);
@@ -41,8 +45,12 @@ export async function adminRoutes(req,env,url,getUser){
   }
   const report=url.pathname.match(/^\/api\/admin\/reports\/([\w-]+)\/(reviewing|resolved|dismissed)$/);
   if(report&&req.method==='POST'){
-    const result=await env.DB.prepare('UPDATE player_reports SET status=? WHERE id=?').bind(report[2],report[1]).run();if(!result.meta?.changes)return reply({error:'Không tìm thấy báo cáo.'},404);
-    await env.DB.prepare('INSERT INTO admin_logs(admin_id,action,target_type,target_id,details) VALUES(?,?,?,?,?)').bind(user.id,'report-'+report[2],'report',report[1],'{}').run();return reply({ok:true});
+    const changed=await env.DB.batch([
+      env.DB.prepare('UPDATE player_reports SET status=? WHERE id=? AND status<>?').bind(report[2],report[1],report[2]),
+      env.DB.prepare('INSERT INTO admin_logs(admin_id,action,target_type,target_id,details) SELECT ?,?,?,?,? WHERE changes()=1').bind(user.id,'report-'+report[2],'report',report[1],'{}'),
+    ]);
+    if(!changed[0]?.meta?.changes){const existing=await env.DB.prepare('SELECT id FROM player_reports WHERE id=?').bind(report[1]).first();return existing?reply({error:'Report is already in the requested state.'},409):reply({error:'Report not found.'},404)}
+    return reply({ok:true});
   }
   if(url.pathname==='/api/admin/logs'&&req.method==='GET'){
     const logs=(await env.DB.prepare('SELECT l.action,l.target_type AS targetType,l.target_id AS targetId,l.details,l.created_at AS createdAt,u.username AS admin FROM admin_logs l JOIN users u ON u.id=l.admin_id ORDER BY l.created_at DESC LIMIT 100').all()).results;
