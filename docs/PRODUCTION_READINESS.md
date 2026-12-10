@@ -6,8 +6,8 @@
 
 ## Current evidence
 
-- Deployed Worker Version ID: cd422820-09ae-4f53-8d6f-28cace7f4003; confirmed room-aware logout and authentication/profile route coverage are recorded in DEPLOYMENT_VERSION_AUDIT.md.
-- Production `/` and `/api/health` returned HTTP 200 before this phase. Cloudflare did not provide the source Git SHA.
+- Deployed Worker Version ID: `46543695-a3b8-4109-9ca2-ffe9a7706a5c`; reconnect grace production smoke is recorded below and in DEPLOYMENT_VERSION_AUDIT.md. Cloudflare did not provide the source Git SHA.
+- Production `/` and cache-busted `/app.js` returned HTTP 200; CSP is present on page, asset and API responses; `/api/health` returned `{"ok":true}` and unauthenticated `/api/me` returned 401.
 - The active-forfeit phase required no schema change. A separate audit then found the invitation table missing from migration history; D1 migration `0008_room_invitations.sql` was applied to production on 2026-12-10, and Wrangler now reports no pending migrations. Authenticated invitation API behavior has not yet been exercised end to end.
 - Local checks: 87 automated tests, strict typecheck, Worker/app syntax checks, diff check, Wrangler dry-run.
 - Test scope and unverified flows are recorded in `TEST_REPORT.md` and `ROOM_LIFECYCLE_TEST_REPORT.md`.

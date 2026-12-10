@@ -130,3 +130,10 @@ The public site and current source are checked as separate evidence. A successfu
 - Added auth Worker tests covering registration/hash/cookie, login, session reuse on a second request, logout invalidation and CSRF; added profile/history/public-profile/leaderboard route tests. They use D1 fakes. Total suite: 80 tests.
 - Production version `cd422820-09ae-4f53-8d6f-28cace7f4003`: `/` and versioned `/app.js` returned 200, updated logout handler was present, `/api/health` returned 200, and unauthenticated `/api/me` returned 401. No production account/session or D1 data was changed.
 - Signed-in browser logout/forfeit, real cross-device sessions and live D1/rate-limit behavior remain unverified.
+
+## Server reconnect grace — 2026-12-10
+
+- Commit `a7b09d6` adds a 60-second reconnect grace after the final room socket closes. Reconnection restores the member and clears the deadline; expiry removes a waiting seat/transfers host or forfeits active membership while preserving match seat, hand and turn. The existing 10-second turn clock continues.
+- Added lifecycle policy and direct GameRoom tests for deadline scheduling, waiting expiry/late-request enforcement, active expiry/seat preservation and alarm handling; UI renders reconnect countdowns. Local suite: 87 tests in 11 files; typecheck, syntax, diff check and Wrangler deploy dry-run pass.
+- Cloudflare Version ID `46543695-a3b8-4109-9ca2-ffe9a7706a5c` is serving production. `/` and `/app.js?v=reconnect-grace-20261210` returned 200; page, asset and health API include CSP. `/api/health` returned `{"ok":true}` and unauthenticated `/api/me` returned 401.
+- Independent authenticated browser/network-fault testing and D1 failure/reconciliation remain unverified.
