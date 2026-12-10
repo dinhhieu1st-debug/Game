@@ -21,6 +21,8 @@ Assessment date: 2026-12-11. This is an engineering readiness snapshot, not a ce
 | Load / cost | NOT TESTED | No p50/p95/p99, concurrency, or usage measurements. |
 | Mobile / accessibility | PARTIAL | Chromium smoke at 375 x 812 verifies the lobby has no horizontal overflow and the join dialog fits/focuses/closes; other views, physical devices, keyboard-wide and screen-reader acceptance remain open. |
 | CI / isolated staging | FAIL | No CI workflow or separate staging bindings found. |
+| CI / dependency health | PARTIAL | Non-deploying GitHub Actions CI now passes run [48602341133](https://github.com/dinhhieu1st-debug/Game/actions/runs/48602341133) with tests, typecheck, syntax and audit. The locked Vitest tree was upgraded and audit reports zero vulnerabilities. Isolated staging remains absent. |
+| Match stake / virtual currency | NOT IMPLEMENTED | Account `coins` exists, but no authoritative room stake/escrow/settlement API or age assurance is present. Master product policy permits entertainment-only non-monetary points and forbids deposits, withdrawals or cash conversion. |
 | Age/legal readiness | NOT TESTED | No independent legal or age-assurance review. |
 
 **Recommendation: PARTIAL, not ready for commercial/public launch.** The newly tested room policies reduce specific integrity risks but do not satisfy the master prompt's full multiplayer, security, operational, and release acceptance criteria. See [feature inventory](FEATURE_INVENTORY.md), [bug register](BUG_REGISTER.md), and [implementation roadmap](IMPLEMENTATION_ROADMAP.md).
