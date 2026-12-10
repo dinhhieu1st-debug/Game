@@ -92,8 +92,10 @@ Chromium Playwright was available through the local Python environment and used 
 - The in-app browser service reported no available browser, so an interactive practice/game UI run could not be performed. No visual or production gameplay acceptance is claimed.
 
 
-## Stable room seats and turn identity - 2026-12-10
+## Stable room seats and turn identity - 2026-12-11
 
-- New members receive a persistent seatIndex; active turn ownership is currentTurnPlayerId. Numeric turn remains a mirrored compatibility field. Pass order, timeout actions, Bao Mot adjacency, Sam Bac decision priority and host succession resolve stable seat order. Room state increments stateVersion on each save and roomVersion on room/member projection changes; starts record matchId and rulesVersion.
-- Older Durable Object snapshots migrate seats and turn identity on request or alarm, and migration persists directly without refreshing the room waiting expiry. Tests cover reordered player arrays, legacy migration idempotency, stable pass/host ordering, seat assignment, room versus state versioning, and ruleset-tagged starts.
-- Complete suite: 111 tests in 11 files; strict typecheck, Worker syntax and diff checks pass. Production deploy and live migration acceptance remain pending.
+- New members receive persistent seatIndex values; currentTurnPlayerId identifies the active player. The numeric turn field is mirrored for existing clients and persisted snapshots. Pass order, timeout actions, Bao Mot adjacency, S am caller priority and host succession use stable seat order. roomVersion tracks room/member changes, stateVersion tracks each persisted transition, and each match records matchId plus rulesVersion.
+- Legacy Durable Object state migrates on request or alarm. Migration persists without extending the room expiry. Tests cover reordered player arrays, migration idempotency, stable pass/host ordering, room/member versus state versions, seat allocation and versioned match start.
+- All 111 tests in 11 files pass; strict typecheck, Worker syntax, diff check and Wrangler deploy dry-run pass.
+- Commit 4d35b5c deployed as Worker version 8d3ec306-da98-4fd4-8f8d-d56810aebedb. Production /, /app.js and /api/health returned HTTP 200; health returned {"ok":true}. No existing production room was read or mutated for migration acceptance.
+- Interactive authenticated browser acceptance and real existing-room migration remain open.

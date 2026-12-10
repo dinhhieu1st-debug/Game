@@ -6,10 +6,10 @@
 
 ## Current evidence
 
-- Latest deployed Worker Version ID: `c04d3643-a37f-427f-9946-bd91783780e8` (2026-12-10), commit `b064ee6`. Production `/`, `/assets/game-engine.js` and `/api/health` returned HTTP 200; deployment dry-run included the browser engine asset. Interactive browser acceptance was unavailable in this session. Earlier bounded projection retry and room-action authorization deployments remain recorded below and in DEPLOYMENT_VERSION_AUDIT.md.
+- Latest deployed Worker Version ID: `8d3ec306-da98-4fd4-8f8d-d56810aebedb` (2026-12-11), commit `4d35b5c`. Production `/`, `/app.js` and `/api/health` returned HTTP 200; health body was `{"ok":true}`. No existing production room was accessed for migration verification.
 - Production `/` and cache-busted `/app.js` returned HTTP 200; CSP is present on page, asset and API responses; `/api/health` returned `{"ok":true}` and unauthenticated room routes returned 401.
 - The active-forfeit phase required no schema change. A separate audit then found the invitation table missing from migration history; D1 migration `0008_room_invitations.sql` was applied to production on 2026-12-10, and Wrangler now reports no pending migrations. Authenticated invitation API behavior has not yet been exercised end to end.
-- Latest local checks: 107 automated tests in 11 files, strict typecheck including the browser facade, Worker/app/offline syntax checks, direct game-engine bundle smoke, diff check and Wrangler dry-run.
+- Latest local checks: 111 automated tests in 11 files, strict typecheck including the browser facade and stable-seat module, Worker/app/offline syntax checks, direct game-engine bundle smoke, diff check and Wrangler dry-run.
 - Test scope and unverified flows are recorded in `TEST_REPORT.md` and `ROOM_LIFECYCLE_TEST_REPORT.md`.
 
 ## Durable Object / D1 projection retry — 2026-12-10

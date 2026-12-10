@@ -1,13 +1,13 @@
 # Release readiness
 
-Assessment date: 2026-12-10. This is an engineering readiness snapshot, not a certification or launch approval.
+Assessment date: 2026-12-11. This is an engineering readiness snapshot, not a certification or launch approval.
 
 | Gate | Status | Evidence / open gap |
 |---|---|---|
 | Account registration/login/logout | PARTIAL | Local Chromium with separate contexts registers on one, logs into the same account on another, and confirms logging out the first does not revoke the second. Worker/D1 route fakes also cover hash/cookie/session behavior. Physical-device and production D1/rate-limit behavior, account recovery and live 429 remain unverified. |
 | Game rule validation | PARTIAL | Server remains authoritative; online client legality affordances and offline practice now use the same bundled pure engines for both modes. Full regional rule conformance and interactive browser acceptance remain open. |
 | Shuffle | PASS (unit scope) | Cryptographic rejection sampling and permutation test. |
-| Turn and pass progression | PASS (unit scope) | Timeout policy and pass cycle tested for 2–5 seats. |
+| Turn and pass progression | PASS (unit/DO scope) | Timeout and pass cycle tested for 2-5 seats; player-ID turn identity, stable seat order and legacy-state migration are covered. Existing production-room migration is not yet acceptance-tested. |
 | Ready/start gate | PASS (local DO integration scope) | Start rejected until all members are connected and ready; duplicate start is rejected. Local browser E2E also verifies waiting owner leave, former-owner private-state denial, remaining-member room continuity and subsequent start. |
 | Waiting/post-game leave | PASS (local DO integration scope) | Member leave, host transfer, empty room closure, repeat leave and active forfeit with match-seat retention covered. |
 | Lobby discovery/filtering | PARTIAL | Chromium verifies name/code/game filters and code entry; global push-based room-directory refresh is deployed with a capped polling fallback. Directory remains capped at 30; production multi-client acceptance remains open. |
