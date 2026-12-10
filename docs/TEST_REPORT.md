@@ -62,3 +62,10 @@ Chromium Playwright was available through the local Python environment and used 
 - Unit/integration coverage: public create/join/start publish, READY and in-game state changes do not publish, private create/join do not publish, lobby payload contains no room/card data, failed publish is retried by alarm, and unauthenticated socket access returns 401.
 - Local E2E: two independent Edge contexts logged in; the viewer had an open lobby WebSocket. A host created a public room and it appeared for the viewer in 221ms. A private room created next remained absent from the viewer's listing.
 - Latest suite: 104 tests in 11 files; strict typecheck, app/Worker syntax checks, diff check, and Wrangler deploy dry-run pass. The change adds the `RoomLobby` Durable Object with migration `v2`; production deployment and real production fan-out/capacity acceptance are the remaining gates.
+
+
+### Owner-management browser acceptance (2026-12-10)
+
+- Three isolated authenticated Edge contexts created a waiting room and joined the same code. The owner removed the third player using the confirmation dialog; that account returned to the lobby while the two remaining members stayed in the room.
+- The owner transferred ownership to the remaining guest. The former owner lost the close control and the new owner gained it. The new owner closed the room; both connected clients were returned to the room list by the server event.
+- All actions used a separate local D1/DO persistence directory. The account/room data, Edge profile and local persistence were removed after the run. Automated route/DO tests remain the evidence for direct non-owner authorization and repeat/race handling.
