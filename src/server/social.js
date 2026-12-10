@@ -81,10 +81,21 @@ export async function socialRoutes(req, env, url, getUser) {
     if (await env.DB.prepare('SELECT 1 AS found FROM friends WHERE user_id=? AND friend_id=?').bind(user.id,targetId).first()) return reply({ error: 'Hai người đã là bạn.' }, 409);
     const reverse = await env.DB.prepare("SELECT id FROM friend_requests WHERE from_user=? AND to_user=? AND status='pending'").bind(targetId,user.id).first();
     if (reverse) return reply({ error: 'Người chơi này đã gửi lời mời cho bạn. Hãy chấp nhận lời mời đang chờ.' }, 409);
-    const id = crypto.randomUUID();
-    try { await env.DB.prepare("INSERT INTO friend_requests(id,from_user,to_user,status) VALUES(?,?,?,'pending')").bind(id,user.id,targetId).run(); }
-    catch { return reply({ error: 'Lời mời kết bạn đang tồn tại.' }, 409); }
-    await addNotification(env,targetId,'friend-request',{requestId:id,fromUserId:user.id,fromName:user.username});
+    const previous = await env.DB.prepare('SELECT id,status FROM friend_requests WHERE from_user=? AND to_user=?').bind(user.id,targetId).first();
+    if (previous?.status === 'pending') return reply({ error: 'A friend request is already pending.' }, 409);
+    if (previous?.status === 'accepted') return reply({ error: 'This friend request was already accepted.' }, 409);
+    const id = crypto.randomUUID(), statements = [];
+    if (previous?.status === 'declined') statements.push(env.DB.prepare("DELETE FROM friend_requests WHERE id=? AND status='declined'").bind(previous.id));
+    statements.push(
+      env.DB.prepare("INSERT INTO friend_requests(id,from_user,to_user,status) VALUES(?,?,?,'pending')").bind(id,user.id,targetId),
+      env.DB.prepare('INSERT INTO notifications(id,user_id,kind,payload) VALUES(?,?,?,?)').bind(crypto.randomUUID(),targetId,'friend-request',JSON.stringify({requestId:id,fromUserId:user.id,fromName:user.username})),
+    );
+    try { await env.DB.batch(statements); }
+    catch {
+      const pending = await env.DB.prepare("SELECT id FROM friend_requests WHERE from_user=? AND to_user=? AND status='pending'").bind(user.id,targetId).first();
+      if (pending) return reply({ error: 'A friend request is already pending.' }, 409);
+      throw new Error('Could not save friend request.');
+    }
     return reply({ ok: true, requestId: id }, 201);
   }
 
@@ -98,11 +109,12 @@ export async function socialRoutes(req, env, url, getUser) {
     }
     const blocked = await env.DB.prepare('SELECT 1 AS found FROM blocked_users WHERE (user_id=? AND blocked_user_id=?) OR (user_id=? AND blocked_user_id=?)').bind(user.id,request.from_user,request.from_user,user.id).first();
     if (blocked) return reply({ error: 'Không thể chấp nhận lời mời này.' }, 403);
-    await env.DB.batch([
-      env.DB.prepare('INSERT OR IGNORE INTO friends(user_id,friend_id) VALUES(?,?)').bind(user.id,request.from_user),
-      env.DB.prepare('INSERT OR IGNORE INTO friends(user_id,friend_id) VALUES(?,?)').bind(request.from_user,user.id),
-      env.DB.prepare("UPDATE friend_requests SET status='accepted' WHERE id=? AND status='pending'").bind(request.id),
+    const transition = await env.DB.batch([
+      env.DB.prepare("UPDATE friend_requests SET status='accepted' WHERE id=? AND to_user=? AND status='pending'").bind(request.id,user.id),
+      env.DB.prepare("INSERT OR IGNORE INTO friends(user_id,friend_id) SELECT ?,? WHERE EXISTS (SELECT 1 FROM friend_requests WHERE id=? AND to_user=? AND status='accepted')").bind(user.id,request.from_user,request.id,user.id),
+      env.DB.prepare("INSERT OR IGNORE INTO friends(user_id,friend_id) SELECT ?,? WHERE EXISTS (SELECT 1 FROM friend_requests WHERE id=? AND to_user=? AND status='accepted')").bind(request.from_user,user.id,request.id,user.id),
     ]);
+    if (!transition[0]?.meta?.changes) return reply({ error: 'Friend request is no longer pending.' }, 409);
     const sender = await env.DB.prepare('SELECT username FROM users WHERE id=?').bind(user.id).first();
     await addNotification(env,request.from_user,'friend-accepted',{userId:user.id,username:sender.username});
     return reply({ ok: true });
