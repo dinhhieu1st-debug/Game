@@ -5,7 +5,7 @@
     "scripts": {
         "test": "vitest run",
         "build:game-engine": "node scripts/build-game-engine.js",
-        "typecheck": "tsc --noEmit src/game/SamLocEngine.ts src/game/BotAI.ts src/game/TienLenEngine.ts src/game/turns.ts src/game/roomLifecycle.ts src/game/shuffle.ts src/game/browser.ts --target ES2022 --moduleResolution bundler --skipLibCheck --strict"
+        "typecheck": "tsc --noEmit src/game/SamLocEngine.ts src/game/BotAI.ts src/game/TienLenEngine.ts src/game/turns.ts src/game/roomLifecycle.ts src/game/shuffle.ts src/game/browser.ts src/game/seats.ts --target ES2022 --moduleResolution bundler --skipLibCheck --strict"
     },
     "devDependencies": {
         "esbuild": "^0.28.2",

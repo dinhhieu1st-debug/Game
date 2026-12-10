@@ -441,6 +441,7 @@ describe('GameRoom lifecycle integration', () => {
     expect(after.players[1]).toMatchObject({ forfeited: true, connected: false });
     expect(after.members.map((member: any) => member.id)).toEqual(['a']);
     expect(after.turn).toBe(1);
+    expect(after.currentTurnPlayerId).toBe('b');
     expect((await room.fetch(request('/state', 'b', 'GET'))).status).toBe(403);
     expect((await room.fetch(request('/play', 'b', 'POST', { cards: [{ value: '3', suit: '♠' }] }))).status).toBe(403);
     const timeoutPlay = await room.fetch(new Request('https://room/play', { method: 'POST', headers: { 'x-uid': 'b', 'x-timeout-auto': '1', 'content-type': 'application/json' }, body: JSON.stringify({ cards: [{ value: '3', suit: '♠' }] }) }));
@@ -466,6 +467,28 @@ describe('GameRoom lifecycle integration', () => {
     expect(after.players[0].forfeited).toBe(true);
     expect(after.members.map((member: any) => member.id)).toEqual(['b']);
     expect(after.turn).toBe(1);
+    expect(after.currentTurnPlayerId).toBe('b');
+  });
+
+  it('assigns stable seats and records a versioned match with its ruleset', async () => {
+    const { room, storage } = makeRoom();
+    await createAndJoin(room);
+    const waiting = await storage.get('state') as any;
+    expect(waiting.players.map((player: any) => player.seatIndex)).toEqual([0, 1]);
+    expect(waiting.roomVersion).toBeGreaterThan(0);
+    for (const player of waiting.players) player.connected = true;
+    for (const member of waiting.members) member.connected = true;
+    await storage.put('state', waiting);
+    await room.fetch(request('/ready', 'a', 'POST', {}));
+    await room.fetch(request('/ready', 'b', 'POST', {}));
+    const started = await read(await room.fetch(request('/start', 'a', 'POST', {})));
+    expect(started.status).toBe(200);
+    expect(started.body.room.matchId).toBeTruthy();
+    expect(started.body.room.rulesVersion).toBe('tienlen-mien-nam-v1');
+    expect(started.body.room.turn).toBe(started.body.room.players.find((player: any) => player.id === started.body.room.turn)?.id);
+    const active = await storage.get('state') as any;
+    expect(active.currentTurnPlayerId).toBe(started.body.room.turn);
+    expect(active.roundId).toBe(active.matchId);
   });
 
   it('enforces server turn ownership and advances only after a legal play', async () => {
@@ -478,15 +501,20 @@ describe('GameRoom lifecycle integration', () => {
       a: [{ value: '3', suit: 'â™ ' }, { value: '5', suit: 'â™ ' }],
       b: [{ value: '4', suit: 'â™ ' }, { value: '6', suit: 'â™ ' }],
     };
-    state.turn = 0;
+    state.currentTurnPlayerId = 'a';
+    state.players.reverse();
+    state.members.reverse();
+    state.turn = 0; // stale array offset; the persisted player ID remains authoritative.
     state.turnDeadline = Date.now() + 10_000;
     state.table = null;
     state.pass = 0;
     await storage.put('state', state);
 
+    const roomVersionBeforePlay = (await storage.get('state') as any).roomVersion;
     const wrongTurn = await read(await room.fetch(request('/play', 'b', 'POST', { cards: [{ value: '4', suit: 'â™ ' }] })));
     expect(wrongTurn.status).toBe(409);
-    expect((await storage.get('state') as any).turn).toBe(0);
+    expect((await storage.get('state') as any).currentTurnPlayerId).toBe('a');
+    expect((await storage.get('state') as any).turn).toBe(1);
 
     const notOwned = await read(await room.fetch(request('/play', 'a', 'POST', { cards: [{ value: 'A', suit: 'â™¥' }] })));
     expect(notOwned.status).toBe(400);
@@ -495,11 +523,14 @@ describe('GameRoom lifecycle integration', () => {
     const firstPlay = await read(await room.fetch(request('/play', 'a', 'POST', { cards: [{ value: '3', suit: 'â™ ' }] })));
     expect(firstPlay.status).toBe(200);
     expect(firstPlay.body.room.turn).toBe('b');
+    expect((await storage.get('state') as any).currentTurnPlayerId).toBe('b');
+    expect((await storage.get('state') as any).roomVersion).toBe(roomVersionBeforePlay);
     expect(firstPlay.body.room.table.cards).toEqual([{ value: '3', suit: 'â™ ' }]);
 
     const secondPlay = await read(await room.fetch(request('/play', 'b', 'POST', { cards: [{ value: '4', suit: 'â™ ' }] })));
     expect(secondPlay.status).toBe(200);
     expect(secondPlay.body.room.turn).toBe('a');
+    expect((await storage.get('state') as any).currentTurnPlayerId).toBe('a');
     expect(secondPlay.body.room.table.cards).toEqual([{ value: '4', suit: 'â™ ' }]);
     expect((await storage.get('state') as any).hands.b).toHaveLength(1);
   });

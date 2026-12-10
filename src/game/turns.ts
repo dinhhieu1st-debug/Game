@@ -1,3 +1,5 @@
+import { currentTurnPlayerId, nextTurnPlayerId, setTurnPlayer } from './seats';
+
 export const TURN_DURATION_MS = 10_000;
 
 export function timeoutAction(hasActiveTrick: boolean): 'pass' | 'play-lowest' {
@@ -5,8 +7,9 @@ export function timeoutAction(hasActiveTrick: boolean): 'pass' | 'play-lowest' {
 }
 
 export type PassState = {
-  players: { id: string }[];
+  players: { id: string; seatIndex?: number }[];
   turn: number;
+  currentTurnPlayerId?: string | null;
   table: { playerId: string } | null;
   pass: number;
   events: unknown[];
@@ -14,7 +17,7 @@ export type PassState = {
 
 export function advancePass(state: PassState, playerId: string) {
   if (!state.table) return { ok: false as const, error: 'Không có bộ bài để bỏ lượt.' };
-  if (state.players[state.turn]?.id !== playerId) return { ok: false as const, error: 'Không phải lượt bạn.' };
+  if (currentTurnPlayerId(state) !== playerId) return { ok: false as const, error: 'Not your turn.' };
   const leaderIndex = state.players.findIndex(player => player.id === state.table!.playerId);
   if (leaderIndex < 0) return { ok: false as const, error: 'Không tìm thấy người đánh bộ bài trên bàn.' };
 
@@ -24,9 +27,11 @@ export function advancePass(state: PassState, playerId: string) {
   if (next.pass >= next.players.length - 1) {
     next.pass = 0;
     next.table = null;
-    next.turn = leaderIndex;
+    Object.assign(next, setTurnPlayer(next, state.table.playerId));
   } else {
-    next.turn = (state.turn + 1) % state.players.length;
+    const followingPlayerId = nextTurnPlayerId(state.players, playerId);
+    if (!followingPlayerId) return { ok: false as const, error: 'Next seat was not found.' };
+    Object.assign(next, setTurnPlayer(next, followingPlayerId));
   }
   return { ok: true as const, state: next };
 }

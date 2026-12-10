@@ -88,5 +88,12 @@ Chromium Playwright was available through the local Python environment and used 
 ## Shared browser game engine ? 2026-12-10
 
 - Added a reproducible esbuild step for the shared pure TypeScript rule engine, bot move selection and settlements; the generated browser asset is loaded before application scripts. Online client move affordances and offline practice now call those shared rules.
-- Regression coverage verifies the practice bot finds a Ti?n L?n ??i th?ng that cuts a single 2. Strict typecheck includes the browser facade; complete Vitest suite: 107 tests in 11 files. `node --check` passed for Worker and browser scripts, `git diff --check` passed, and a direct Node smoke verified S?m straight classification, Ti?n L?n pair-run cut and S?m settlement.
+- Regression coverage verifies the practice bot finds a Ti?n L?n ??i th?ng that cuts a single 2. Strict typecheck includes the browser facade; complete Vitest suite: 107 tests in 11 files. `node --check` passed for Worker and browser scripts, `git diff --check` passed, and a direct Node smoke verified Sam Bac straight classification, Ti?n L?n pair-run cut and Sam Bac settlement.
 - The in-app browser service reported no available browser, so an interactive practice/game UI run could not be performed. No visual or production gameplay acceptance is claimed.
+
+
+## Stable room seats and turn identity - 2026-12-10
+
+- New members receive a persistent seatIndex; active turn ownership is currentTurnPlayerId. Numeric turn remains a mirrored compatibility field. Pass order, timeout actions, Bao Mot adjacency, Sam Bac decision priority and host succession resolve stable seat order. Room state increments stateVersion on each save and roomVersion on room/member projection changes; starts record matchId and rulesVersion.
+- Older Durable Object snapshots migrate seats and turn identity on request or alarm, and migration persists directly without refreshing the room waiting expiry. Tests cover reordered player arrays, legacy migration idempotency, stable pass/host ordering, seat assignment, room versus state versioning, and ruleset-tagged starts.
+- Complete suite: 111 tests in 11 files; strict typecheck, Worker syntax and diff checks pass. Production deploy and live migration acceptance remain pending.

@@ -97,6 +97,12 @@ describe('room lifecycle policies', () => {
     expect(result.state.owner).toBe('a');
   });
 
+  it('transfers ownership by stable seat order even when the member array is reordered', () => {
+    const state: RoomLifecycleState = { status: 'waiting', owner: 'a', players: [{ id: 'c', seatIndex: 2, connected: true }, { id: 'a', seatIndex: 0, connected: true }, { id: 'b', seatIndex: 1, connected: true }], events: [] };
+    const result = leaveRoom(state, 'a');
+    expect(result.ok && result.state.owner).toBe('b');
+  });
+
   it('transfers ownership to the earliest connected member and records the event', () => {
     const result = leaveRoom(waitingRoom(), 'a');
     expect(result.ok).toBe(true);

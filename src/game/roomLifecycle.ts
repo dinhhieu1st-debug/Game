@@ -1,3 +1,5 @@
+import { orderedSeats } from './seats';
+
 export type RoomStatus = 'waiting' | 'starting' | 'playing' | 'sam-check' | 'finished' | 'closed';
 
 export type RoomMember = {
@@ -87,7 +89,8 @@ export function leaveRoom<T extends RoomLifecycleState>(state: T, userId: string
   if (memberIndex < 0) return { ok: true as const, alreadyLeft: true as const, state };
   const remainingMembers = members.filter((_, index) => index !== memberIndex);
   const wasOwner = state.owner === userId;
-  const successor = wasOwner ? remainingMembers.find(member => member.connected) ?? remainingMembers[0] : undefined;
+  const orderedMembers = orderedSeats(remainingMembers);
+  const successor = wasOwner ? orderedMembers.find(member => member.connected) ?? orderedMembers[0] : undefined;
   const active = ['playing', 'sam-check', 'starting'].includes(state.status);
   const players = active || state.status !== 'waiting'
     ? state.players.map(player => player.id === userId && active ? { ...player, forfeited: true, connected: false, ready: false } : player)
