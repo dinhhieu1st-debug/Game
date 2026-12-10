@@ -14,6 +14,7 @@ Policy version: 2. Active forfeiture preserves the match participant and seat wh
 | CLOSED | Leave/reconnect | Closed rooms reject joins and new sockets; the close notification returns current clients to the lobby. Durable state expires after 24 hours. |
 | Any state, caller already left | Repeat leave | Return {ok:true, alreadyLeft:true} with no second transition. |
 | Non-member reads state or opens a socket | Read/connect | Reject with 403/410. A removed socket receives a room-removed event and is closed. |
+| Any state, player logs out while in a room | Logout | Ask for leave/forfeit confirmation, complete the server leave transition first, then revoke the session. On transient leave/logout failure, keep the signed-in UI state so the player can retry. A confirmed stale/closed room reference can be cleared. |
 
 The confirmation shown before active forfeiture explains that the seat and cards remain and that the server will process future turns. The UI only clears local room state after a successful leave response/event. On API failure it preserves room context and permits retry.
 

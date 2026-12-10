@@ -1,0 +1,104 @@
+import { beforeAll, describe, expect, it } from 'vitest';
+import worker from '../../worker.js';
+
+beforeAll(() => {
+  if (!crypto.subtle.timingSafeEqual) Object.defineProperty(crypto.subtle, 'timingSafeEqual', {
+    value: (left, right) => {
+      const a = new Uint8Array(left.buffer || left, left.byteOffset || 0, left.byteLength);
+      const b = new Uint8Array(right.buffer || right, right.byteOffset || 0, right.byteLength);
+      if (a.length !== b.length) throw new Error('Inputs must have equal length.');
+      let difference = 0;
+      for (let index = 0; index < a.length; index++) difference |= a[index] ^ b[index];
+      return difference === 0;
+    },
+  });
+});
+
+class AuthDb {
+  users = new Map();
+  sessions = new Map();
+  nextId = 1;
+
+  prepare(sql) {
+    const statement = { sql, params: [], bind: (...params) => { statement.params = params; return statement; } };
+    statement.first = async () => {
+      const p = statement.params;
+      if (sql.startsWith('INSERT INTO users(username,password_hash)')) {
+        const [username, password_hash] = p;
+        if ([...this.users.values()].some(user => user.username.toLocaleLowerCase() === username.toLocaleLowerCase())) throw new Error('unique username');
+        const user = { id: this.nextId++, username, password_hash, coins: 1000, is_suspended: 0, created_at: new Date().toISOString() };
+        this.users.set(user.id, user);
+        return { id: user.id, username: user.username, coins: user.coins };
+      }
+      if (sql.startsWith('SELECT id,username,coins,password_hash FROM users WHERE username=?')) {
+        return [...this.users.values()].find(user => user.username.toLocaleLowerCase() === String(p[0]).toLocaleLowerCase()) || null;
+      }
+      if (sql.includes('FROM sessions s JOIN users u ON u.id=s.user_id')) {
+        const session = this.sessions.get(p[0]);
+        const user = session && this.users.get(session.user_id);
+        return user && !user.is_suspended ? { id: user.id, username: user.username, coins: user.coins, expires_at: session.expires_at, display_name: user.username } : null;
+      }
+      return null;
+    };
+    statement.run = async () => {
+      const p = statement.params;
+      if (sql.startsWith('INSERT INTO sessions(')) this.sessions.set(p[0], { user_id: p[1], expires_at: p[2] });
+      else if (sql.startsWith('DELETE FROM sessions WHERE token_hash=')) this.sessions.delete(p[0]);
+      return { meta: { changes: 1 } };
+    };
+    return statement;
+  }
+}
+
+function request(path, { method = 'GET', body, cookie } = {}) {
+  const headers = { ...(body ? { 'content-type': 'application/json' } : {}), ...(['POST', 'PUT', 'PATCH', 'DELETE'].includes(method) ? { origin: 'https://game.test' } : {}), ...(cookie ? { cookie } : {}) };
+  return new Request(`https://game.test${path}`, {
+    method,
+    headers,
+    ...(body ? { body: JSON.stringify(body) } : {}),
+  });
+}
+
+describe('authentication and cross-device session flow', () => {
+  it('validates registration and stores only a salted password hash', async () => {
+    const db = new AuthDb();
+    expect((await worker.fetch(request('/api/register', { method: 'POST', body: { username: 'ab', password: 'short' } }), { DB: db } )).status).toBe(400);
+    const response = await worker.fetch(request('/api/register', { method: 'POST', body: { username: 'Alice_1', password: 'correct-horse-42' } }), { DB: db });
+    expect(response.status).toBe(201);
+    const cookie = response.headers.get('set-cookie');
+    expect(cookie).toContain('HttpOnly');
+    expect(cookie).toContain('Secure');
+    expect(cookie).toContain('SameSite=Lax');
+    const stored = db.users.get(1).password_hash;
+    expect(stored).toMatch(/^pbkdf2\$100000\$/);
+    expect(stored).not.toContain('correct-horse-42');
+    expect(db.sessions.size).toBe(1);
+  });
+
+  it('authenticates on another request, rejects wrong passwords, and invalidates logout sessions', async () => {
+    const db = new AuthDb();
+    const registered = await worker.fetch(request('/api/register', { method: 'POST', body: { username: 'traveler', password: 'correct-horse-42' } }), { DB: db });
+    const rawCookie = registered.headers.get('set-cookie').split(';')[0];
+    expect((await worker.fetch(request('/api/login', { method: 'POST', body: { username: 'traveler', password: 'incorrect-password' } }), { DB: db })).status).toBe(401);
+    const login = await worker.fetch(request('/api/login', { method: 'POST', body: { username: 'TRAVELER', password: 'correct-horse-42' } }), { DB: db });
+    expect(login.status).toBe(200);
+    const deviceCookie = login.headers.get('set-cookie').split(';')[0];
+    const me = await worker.fetch(request('/api/me', { cookie: deviceCookie }), { DB: db });
+    expect(me.status).toBe(200);
+    expect(await me.json()).toMatchObject({ user: { id: 1, username: 'traveler' } });
+
+    const logout = await worker.fetch(request('/api/logout', { method: 'POST', cookie: deviceCookie }), { DB: db });
+    expect(logout.status).toBe(200);
+    expect(logout.headers.get('set-cookie')).toContain('Max-Age=0');
+    expect((await worker.fetch(request('/api/me', { cookie: deviceCookie }), { DB: db })).status).toBe(401);
+    expect(db.sessions.size).toBe(1);
+    expect(rawCookie).not.toBe(deviceCookie);
+  });
+
+  it('rejects cross-origin auth mutations before accessing the account store', async () => {
+    const db = new AuthDb();
+    const req = new Request('https://game.test/api/register', { method: 'POST', headers: { origin: 'https://attacker.test', 'content-type': 'application/json' }, body: JSON.stringify({ username: 'badguy', password: 'long-enough-password' }) });
+    expect((await worker.fetch(req, { DB: db })).status).toBe(403);
+    expect(db.users.size).toBe(0);
+  });
+});
