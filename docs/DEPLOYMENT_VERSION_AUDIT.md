@@ -144,3 +144,8 @@ The public site and current source are checked as separate evidence. A successfu
 - Failure-injection tests cover D1 failure followed by successful alarm retry and DO storage failure before the D1 write. Local suite: 89 tests; typecheck, syntax, diff check and Wrangler dry-run pass.
 - Cloudflare Version ID `20df98b3-a30b-4858-9107-760e8eaf6d1e` is serving production. `/` and cache-busted `/app.js` returned 200; `/api/health` returned `{"ok":true}`; unauthenticated `/api/rooms` returned 401; CSP remained present on page, asset and API responses.
 - No live D1 outage was induced. Real Cloudflare alarm retries, prolonged outage reconciliation and cross-browser gameplay remain unverified.
+
+## Public room action allowlist — 2026-12-10
+
+- Commit `aedf9fc` blocks caller-selected internal DO actions from `/api/rooms/:code/:action`; authenticated regression coverage proves `r-create` is denied before any Durable Object call.
+- Cloudflare Version ID `1b881df7-fd21-45ae-b4b0-d3e44309c109` is serving production. Health and page returned 200 with CSP; the unauthenticated internal route returned 401. No authenticated destructive request was sent to production.
