@@ -182,3 +182,10 @@ The public site and current source are checked as separate evidence. A successfu
 - Local Chromium E2E used two separate browser contexts against Wrangler local Worker, D1 and Durable Object: account registration, room creation/join, ready/start, private 13-card hands, opening 3♠ play and synchronized table/hand counts all passed with no page errors.
 - Local verification: 97 tests in 11 files, strict typecheck, JavaScript syntax checks, `git diff --check` and Wrangler deploy dry-run passed.
 - Cloudflare Version ID `854a82a5-8483-4c08-8f1c-31ff5cbd6c70` serves production. `/` and cache-busted `/profile.js` returned 200; HTML references the new query; `/api/health` returned 200; CSP is present. Authenticated production gameplay was not performed.
+
+## Sâm decision UI state propagation — 2026-12-10
+
+- Commit `f529849` forwards the per-session `samDecision` from the Worker response into the room view consumed by `round.js`; previously `undefined !== null` kept both choice buttons disabled until the server's 10-second window expired. The app bundle URL is cache-busted.
+- Local Chromium E2E with two independent contexts created/joined the exact Sâm room, readied and started, selected Báo Sâm / Không Sâm, and verified the window closed on both clients with ten cards retained, identical caller status and no page errors (choice flow under one second).
+- Local verification: 97 tests in 11 files, strict typecheck, app/round syntax checks, diff check and Wrangler deploy dry-run passed.
+- Cloudflare Version ID `6a912fe4-3c71-40bf-9a3e-a0b655e66d37` serves production. `/`, cache-busted `/app.js`, and `/api/health` returned 200; CSP is present. Authenticated Sâm play on production and three-to-five-client acceptance remain open.
