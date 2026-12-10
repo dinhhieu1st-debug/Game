@@ -154,3 +154,10 @@ The public site and current source are checked as separate evidence. A successfu
 
 - Commit `9198f76` adds a durable capped exponential retry schedule (5 seconds to 5 minutes) for transient room-directory D1 failures. Fault-injection coverage verifies the delay increases after repeated failure and that the eventual upsert clears its pending retry state.
 - Cloudflare Version ID `11ca1615-ff65-4b05-9869-976b93da1756` is serving production. Page and `/api/health` returned 200 with CSP; unauthenticated room API returned 401. No live D1 outage was induced.
+
+## Admin room-close reason and audit outcomes — 2026-12-10
+
+- Commit `b180e40` requires a 10–500 character reason before room closure, records an audit intent before calling the Durable Object, records applied/rejected/uncertain outcomes, and rejects repeated DO closure requests. The admin UI collects the reason in a dialog and displays audit details.
+- Local verification: 94 tests in 11 files, strict typecheck, Worker/app/admin UI syntax checks, `git diff --check`, and Wrangler deploy dry-run all pass.
+- Cloudflare Version ID `b7e69c70-bf1d-4eb9-89d3-61375cf02f8a` is serving production. `/` and `/api/health` returned 200; page and API responses include CSP; unauthenticated room state returned 401. No authenticated admin request or production room mutation was performed.
+- Browser interaction and live D1 audit failure behavior remain unverified because no integrated browser session was available; intent rows remain if outcome recording fails.
