@@ -4,7 +4,7 @@ const achievementNames = {
   'first-win': 'Chiến thắng đầu tiên',
 };
 
-async function refreshProfile() {
+async function loadProfile() {
   const response = await fetch('/api/profile', { credentials: 'same-origin' });
   const data = await response.json();
   if (!response.ok) throw new Error(data.error || 'Không tải được hồ sơ.');
@@ -66,7 +66,7 @@ async function refreshProfile() {
     }
   }
 }
-window.refreshProfile = () => refreshProfile().catch(error => notify(error.message));
+window.refreshProfile = () => loadProfile().catch(error => notify(error.message));
 
 document.querySelector('#profileForm')?.addEventListener('submit', async event => {
   event.preventDefault();
@@ -76,7 +76,7 @@ document.querySelector('#profileForm')?.addEventListener('submit', async event =
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || 'Không lưu được hồ sơ.');
     message.textContent = 'Đã lưu hồ sơ.';
-    await refreshProfile();
+    await loadProfile();
   } catch (error) { message.textContent = error.message; }
 });
 
@@ -109,5 +109,5 @@ async function refreshLeaderboard() {
   }
 }
 document.querySelectorAll('#leaderMetric,#leaderPeriod').forEach(input => input.addEventListener('change', () => refreshLeaderboard().catch(error => notify(error.message))));
-document.querySelector('[data-view="profile"]')?.addEventListener('click', () => refreshProfile().catch(error => notify(error.message)));
+document.querySelector('[data-view="profile"]')?.addEventListener('click', () => loadProfile().catch(error => notify(error.message)));
 document.querySelector('[data-view="leaderboard"]')?.addEventListener('click', () => refreshLeaderboard().catch(error => notify(error.message)));
