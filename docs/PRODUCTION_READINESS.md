@@ -6,10 +6,10 @@
 
 ## Current evidence
 
-- Deployed Worker Version ID: `11ca1615-ff65-4b05-9869-976b93da1756`; bounded projection retry and room-action authorization production smoke are recorded below and in DEPLOYMENT_VERSION_AUDIT.md. Cloudflare did not provide the source Git SHA.
+- Latest deployed Worker Version ID: `c04d3643-a37f-427f-9946-bd91783780e8` (2026-12-10), commit `b064ee6`. Production `/`, `/assets/game-engine.js` and `/api/health` returned HTTP 200; deployment dry-run included the browser engine asset. Interactive browser acceptance was unavailable in this session. Earlier bounded projection retry and room-action authorization deployments remain recorded below and in DEPLOYMENT_VERSION_AUDIT.md.
 - Production `/` and cache-busted `/app.js` returned HTTP 200; CSP is present on page, asset and API responses; `/api/health` returned `{"ok":true}` and unauthenticated room routes returned 401.
 - The active-forfeit phase required no schema change. A separate audit then found the invitation table missing from migration history; D1 migration `0008_room_invitations.sql` was applied to production on 2026-12-10, and Wrangler now reports no pending migrations. Authenticated invitation API behavior has not yet been exercised end to end.
-- Local checks: 90 automated tests, strict typecheck, Worker/app syntax checks, diff check, Wrangler dry-run.
+- Latest local checks: 107 automated tests in 11 files, strict typecheck including the browser facade, Worker/app/offline syntax checks, direct game-engine bundle smoke, diff check and Wrangler dry-run.
 - Test scope and unverified flows are recorded in `TEST_REPORT.md` and `ROOM_LIFECYCLE_TEST_REPORT.md`.
 
 ## Durable Object / D1 projection retry — 2026-12-10
