@@ -16,6 +16,8 @@ function offlineRoomView() {
     name: 'Luyện tập với máy',
     gameType: localPractice.gameType,
     status: localPractice.status,
+    turnDeadline: localPractice.status === 'playing' ? localPractice.turnDeadline : null,
+    serverNow: Date.now(),
     openingCard: localPractice.mustOpen && localPractice.turn === 0 ? localPractice.openingCard : null,
     roundWinner: localPractice.winnerId || null,
     results: localPractice.results || null,
@@ -35,6 +37,23 @@ function renderPractice() {
   currentOpeningCard = localPractice.mustOpen && localPractice.turn === 0 ? localPractice.openingCard : null;
   renderHand();
   renderServerTable(offlineRoomView());
+  schedulePracticeTimeout();
+}
+
+let practiceTurnTimeout = null;
+function schedulePracticeTimeout() {
+  clearTimeout(practiceTurnTimeout);
+  if (!localPractice || localPractice.status !== 'playing' || localPractice.turn !== 0) return;
+  const deadline = localPractice.turnDeadline;
+  practiceTurnTimeout = window.setTimeout(() => {
+    if (!localPractice || localPractice.status !== 'playing' || localPractice.turn !== 0 || localPractice.turnDeadline !== deadline) return;
+    if (localPractice.table) return advancePracticePass(0);
+    const player = localPractice.players[0];
+    const card = localPractice.mustOpen ? localPractice.openingCard : [...player.hand].sort((a, b) => values.indexOf(a.value) - values.indexOf(b.value))[0];
+    if (card) {
+      try { playPractice(0, [card]); } catch (error) { notify(error.message); }
+    }
+  }, Math.max(0, deadline - Date.now()));
 }
 
 function settleOfflineRound(winnerIndex) {
@@ -96,6 +115,7 @@ function startPractice() {
     table: null,
     passes: 0,
     status: 'playing',
+    turnDeadline: Date.now() + 10_000,
     events: []
   };
   currentRoom = { roomId: 'OFFLINE', gameType };
@@ -137,6 +157,7 @@ function advancePracticePass(playerIndex) {
   } else {
     localPractice.turn = (playerIndex + 1) % localPractice.players.length;
   }
+  localPractice.turnDeadline = Date.now() + 10_000;
   renderPractice();
   runPracticeBot();
 }
@@ -160,11 +181,13 @@ function playPractice(playerIndex, selected) {
   if (player.hand.length === 1) localPractice.events.push({ type: 'one', name: player.name });
   if (player.hand.length === 0) {
     localPractice.status = 'finished';
+    localPractice.turnDeadline = null;
     localPractice.winner = player.name;
     settleOfflineRound(playerIndex);
     localPractice.events.push({ type: 'winner', name: player.name });
   } else {
     localPractice.turn = (playerIndex + 1) % localPractice.players.length;
+    localPractice.turnDeadline = Date.now() + 10_000;
   }
   renderPractice();
   runPracticeBot();
