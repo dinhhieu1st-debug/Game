@@ -199,3 +199,12 @@ The public site and current source are checked as separate evidence. A successfu
 - Production HTML contains room search/filter, explicit refresh and the room-code dialog. The served JS contains accent normalization and no native `prompt()` call. CSP is present.
 - No production account or room was mutated. Local Chromium verified room game filters, accent-insensitive name/code search, lowercase join-code entry, keyboard focus/Escape and 375px layout.
 - Wrangler reports source as Unknown; version-to-commit attribution is based on the immediately preceding deploy command. No production-authenticated gameplay was exercised.
+
+
+## Invitation-gated private rooms deployment ? 2026-12-10
+
+- Git commit deployed: `dd00fd5` (`Add invitation-gated private rooms`).
+- Cloudflare Worker Version ID: `c586b05e-ad99-45d3-adc0-02b437fcd676`; Wrangler reported successful asset upload and deployment.
+- Production `/` (after edge asset refresh), `/api/health`, cache-busted `/app.js?v=private-room-invites-20261210`, and `/premium.css?v=private-room-invites-20261210` returned HTTP 200. HTML includes `roomVisibility`; JS includes the new visibility display and payload. CSP/security headers are present.
+- The first immediate root request returned the preceding HTML from edge cache; a cache-busted request and subsequent root revalidation showed the new HTML, after which root returned `roomVisibility`. No production account, room or D1 data was mutated.
+- Local automated suite: 99/99 tests in 11 files; typecheck, syntax, diff check and Wrangler dry-run pass. Local browser E2E was blocked because the existing Wrangler D1 state fails bootstrap at migration 0002 (`duplicate column name: game_type`); clean-database three-account browser acceptance remains open.
