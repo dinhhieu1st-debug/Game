@@ -83,3 +83,9 @@ The public site and current source are checked as separate evidence. A successfu
 - Tests cover resend after decline, mutual friend creation on acceptance, a decline/block race that must not create friendship, and duplicate pending requests. SQLite execution of the same conditional D1 batch statements passed; total Vitest suite: 52 tests.
 - Cloudflare Version ID `1a073ba6-ef0e-43b1-a50b-11eff68263ce` is serving the Worker. Production health returned `{"ok":true}`; unauthenticated `/api/friends` returned 401. No production social records were changed.
 - Authenticated two-account browser E2E remains outstanding; broader search/block/remove/notification and account lifecycle flows still need verification.
+
+## Friend block/decline race follow-up — 2026-12-10
+
+- Commit `bd075ec` makes a decline report a conflict if acceptance already won, and guards both friendship inserts against a block committed between request acceptance and relation creation.
+- Added tests for accept-vs-decline and accept-vs-block; total Vitest suite: 54 tests pass. Strict typecheck, syntax checks, diff check and Wrangler dry-run pass.
+- Cloudflare Version ID `4a4d7349-6ba6-4709-b473-9945200cf3d2` is serving the Worker. Production health returned `{"ok":true}`; unauthenticated `/api/friends` returned 401. No production account/social records were mutated.
