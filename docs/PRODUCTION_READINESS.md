@@ -6,10 +6,10 @@
 
 ## Current evidence
 
-- Deployed Worker Version ID: 2c4de69a-1730-4442-93b7-dd1ef482c6ea; deployment smoke and cache caveat are recorded in DEPLOYMENT_VERSION_AUDIT.md.
+- Deployed Worker Version ID: 3e329d72-a86b-4123-86e0-c00a395d21ee; the invitation consistency repair and deployment smoke are recorded in DEPLOYMENT_VERSION_AUDIT.md.
 - Production `/` and `/api/health` returned HTTP 200 before this phase. Cloudflare did not provide the source Git SHA.
 - The active-forfeit phase required no schema change. A separate audit then found the invitation table missing from migration history; D1 migration `0008_room_invitations.sql` was applied to production on 2026-12-10, and Wrangler now reports no pending migrations. Authenticated invitation API behavior has not yet been exercised end to end.
-- Local checks: 45 automated tests, strict typecheck, Worker/app syntax checks, diff check, Wrangler dry-run.
+- Local checks: 48 automated tests, strict typecheck, Worker/app syntax checks, diff check, Wrangler dry-run.
 - Test scope and unverified flows are recorded in `TEST_REPORT.md` and `ROOM_LIFECYCLE_TEST_REPORT.md`.
 
 ## Open release gates

@@ -73,4 +73,6 @@ The public site and current source are checked as separate evidence. A successfu
 
 - Added a partial unique index for pending invitations per sender, recipient and room. A read-only preflight found zero duplicate pending groups; migration `0009_unique_pending_room_invites.sql` applied successfully to production D1.
 - Invitation and notification rows are now written in one D1 batch. Duplicate submissions return 409, and an invitation can be retried after room admission fails. Route-module tests cover duplicate submission, batch failure and retry behavior.
-- Worker source changes are committed separately from the database migration record; deployment version will be appended after Worker rollout and smoke verification.
+- Worker source commit `44c1ec7` (`Harden room invitation consistency`) deployed as Version ID `3e329d72-a86b-4123-86e0-c00a395d21ee`.
+- Production `/api/health` returned `{"ok":true}`; unauthenticated `GET /api/invitations` returned 401 as expected; Wrangler reports no pending D1 migrations. No production invite or account was created or changed.
+- Full automated suite: 48 tests pass; strict typecheck and deploy dry-run pass. Tests exercise the invitation route module with a fake D1/DO boundary, not authenticated browser sessions against production.
