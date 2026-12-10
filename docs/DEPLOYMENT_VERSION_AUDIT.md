@@ -175,3 +175,10 @@ The public site and current source are checked as separate evidence. A successfu
 - Local verification: 97 tests in 11 files, strict typecheck, syntax checks, `git diff --check`, and Wrangler deploy dry-run passed.
 - Cloudflare Version ID `8c67b526-8e18-43da-94d9-fc9cb5f3defc` serves production. `/` and `/api/health` returned 200 with CSP; unauthenticated `/api/invitations` returned 401. No production invitation was mutated.
 - A block written after the acceptance claim is ordered after that claim; authenticated browser and live D1 concurrency acceptance remain outstanding.
+
+## Authenticated profile refresh and two-client gameplay smoke — 2026-12-10
+
+- Commit `5577388` fixes a global-name collision where `window.refreshProfile` recursively called itself after replacing the global `refreshProfile` binding. The HTML cache-busts the corrected profile module.
+- Local Chromium E2E used two separate browser contexts against Wrangler local Worker, D1 and Durable Object: account registration, room creation/join, ready/start, private 13-card hands, opening 3♠ play and synchronized table/hand counts all passed with no page errors.
+- Local verification: 97 tests in 11 files, strict typecheck, JavaScript syntax checks, `git diff --check` and Wrangler deploy dry-run passed.
+- Cloudflare Version ID `854a82a5-8483-4c08-8f1c-31ff5cbd6c70` serves production. `/` and cache-busted `/profile.js` returned 200; HTML references the new query; `/api/health` returned 200; CSP is present. Authenticated production gameplay was not performed.
