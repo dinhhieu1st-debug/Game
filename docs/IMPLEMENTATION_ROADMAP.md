@@ -9,8 +9,8 @@ The master prompt explicitly asks for staged work. Do not mark later phases comp
 - [x] Add room READY/NOT_READY, broadcast it, and gate start on connected, ready members.
 - [x] Make waiting/finished leave idempotent; transfer host deterministically; close empty rooms.
 - [x] Reject active-match leave until a rules-based forfeit policy is selected.
-- [x] Add Cloudflare approximate per-location rate limits for auth IPs, auth IP/name pairs, and room creation. Verify binding and observe actual 429 behavior after deployment.
-- [ ] Complete security header/CSRF review.
+- [x] Add Cloudflare approximate per-location rate limits for auth IPs, auth IP/name pairs, and room creation; deployment bindings confirmed, but live 429 behavior remains unverified.
+- [ ] Complete security header/CSP review; same-origin mutation guard added, but CSP remains open.
 - [ ] Add Durable Object/D1 failure recovery and reconnect grace integration tests.
 
 ## P1 — multiplayer completion

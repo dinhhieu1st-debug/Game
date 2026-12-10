@@ -27,7 +27,7 @@ Cloudflare documents this binding as approximate and location-scoped; validate a
 
 - Rate limiting exists for login/register and room creation, but actual 429 behavior, distributed abuse resistance and account lockout UX are not integration-tested.
 - No verified CSP/security header policy; current inline scripts/styles complicate strict CSP.
-- No explicit CSRF token/origin validation; SameSite=Lax reduces some cross-site cookie exposure but is not a complete CSRF review.
+- Mutating /api/* requests now require an exact Origin match or Sec-Fetch-Site: same-origin; unit coverage exercises mismatch, cross-site metadata, same-origin and missing metadata. This is a same-origin defense, not a synchronizer-token design or penetration test.
 - No email verification, password reset or account recovery.
 - No request body size limits, spam limits, abuse telemetry or automated security regression suite.
 - No dependency audit or deployed-secret review was run.

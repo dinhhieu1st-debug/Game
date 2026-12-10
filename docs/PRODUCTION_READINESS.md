@@ -6,16 +6,16 @@
 
 ## Current evidence
 
-- Pre-change production Worker Version ID: `aa02a82b-cee4-4b92-91ff-fcbe1da3f9bc`, 100% traffic in Wrangler listing.
+- Deployed Worker Version ID: 4aecd13a-c565-44ec-8bc2-90de72e2098a; deployment smoke and cache caveat are recorded in DEPLOYMENT_VERSION_AUDIT.md.
 - Production `/` and `/api/health` returned HTTP 200 before this phase. Cloudflare did not provide the source Git SHA.
 - No database migration is required by this phase.
-- Local checks: 33 automated tests, strict typecheck, Worker/app syntax checks, diff check, Wrangler dry-run.
+- Local checks: 36 automated tests, strict typecheck, Worker/app syntax checks, diff check, Wrangler dry-run.
 - Test scope and unverified flows are recorded in `TEST_REPORT.md` and `ROOM_LIFECYCLE_TEST_REPORT.md`.
 
 ## Open release gates
 
 1. Authenticated 2–5 client browser gameplay, reconnect and multi-tab behavior.
-2. Rate limiting, CSRF/CSP/security header review and negative authorization tests.
+2. Verify live rate-limit responses, complete CSP/security header review and add negative authorization tests.
 3. Active forfeit policy, reconnect grace, invitation/private room authorization and complete room/match/member state machines.
 4. Social, reward, history, admin and moderation API integration/permission tests.
 5. Isolated staging, CI, D1 backup/restore rehearsal, DO recovery and cleanup monitoring.

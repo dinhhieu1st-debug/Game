@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkRateLimit, GameRoom } from '../../worker';
+import { checkRateLimit, GameRoom, isSameOriginRequest } from '../../worker';
 
 class MemoryStorage {
   values = new Map<string, unknown>();
@@ -31,6 +31,13 @@ async function createAndJoin(room: GameRoom, maxPlayers = 4) {
 }
 
 describe('GameRoom lifecycle integration', () => {
+  it('rejects cross-origin mutations while allowing same-origin browser requests', () => {
+    expect(isSameOriginRequest(new Request('https://game.example/api/play', { method: 'POST', headers: { origin: 'https://attacker.example' } }))).toBe(false);
+    expect(isSameOriginRequest(new Request('https://game.example/api/play', { method: 'POST', headers: { origin: 'https://game.example' } }))).toBe(true);
+    expect(isSameOriginRequest(new Request('https://game.example/api/play', { method: 'POST', headers: { 'sec-fetch-site': 'cross-site' } }))).toBe(false);
+    expect(isSameOriginRequest(new Request('https://game.example/api/play', { method: 'POST' }))).toBe(false);
+  });
+
   it('allows local development without a platform limiter and fails closed on limiter errors', async () => {
     expect(await checkRateLimit(undefined, 'test')).toBe(true);
     expect(await checkRateLimit({ limit: async () => ({ success: false }) }, 'test')).toBe(false);
@@ -58,10 +65,11 @@ describe('GameRoom lifecycle integration', () => {
 
     await room.fetch(request('/ready', 'a', 'POST', {}));
     await room.fetch(request('/ready', 'b', 'POST', {}));
-    const started = await read(await room.fetch(request('/start', 'a', 'POST', {})));
-    expect(started.status).toBe(200);
+    const concurrentStarts = await Promise.all([room.fetch(request('/start', 'a', 'POST', {})), room.fetch(request('/start', 'a', 'POST', {}))]);
+    const startStatuses = await Promise.all(concurrentStarts.map(response => response.status));
+    expect(startStatuses.sort()).toEqual([200, 409]);
+    const started = await read(concurrentStarts.find(response => response.status === 200)!);
     expect(started.body.room.status).toBe('playing');
-    expect((await room.fetch(request('/start', 'a', 'POST', {}))).status).toBe(409);
   });
 
   it('transfers host after a waiting owner leaves and accepts a duplicate leave', async () => {
@@ -86,5 +94,41 @@ describe('GameRoom lifecycle integration', () => {
     expect(result.status).toBe(409);
     expect(after.players.map((player: any) => player.id)).toEqual(['a', 'b']);
     expect(after.turn).toBe(1);
+  });
+
+  it('enforces server turn ownership and advances only after a legal play', async () => {
+    const { room, storage } = makeRoom();
+    await createAndJoin(room);
+    const state = await storage.get('state') as any;
+    state.status = 'playing';
+    state.players.forEach((player: any) => { player.connected = true; player.ready = true; });
+    state.hands = {
+      a: [{ value: '3', suit: 'â™ ' }, { value: '5', suit: 'â™ ' }],
+      b: [{ value: '4', suit: 'â™ ' }, { value: '6', suit: 'â™ ' }],
+    };
+    state.turn = 0;
+    state.turnDeadline = Date.now() + 10_000;
+    state.table = null;
+    state.pass = 0;
+    await storage.put('state', state);
+
+    const wrongTurn = await read(await room.fetch(request('/play', 'b', 'POST', { cards: [{ value: '4', suit: 'â™ ' }] })));
+    expect(wrongTurn.status).toBe(409);
+    expect((await storage.get('state') as any).turn).toBe(0);
+
+    const notOwned = await read(await room.fetch(request('/play', 'a', 'POST', { cards: [{ value: 'A', suit: 'â™¥' }] })));
+    expect(notOwned.status).toBe(400);
+    expect((await storage.get('state') as any).hands.a).toHaveLength(2);
+
+    const firstPlay = await read(await room.fetch(request('/play', 'a', 'POST', { cards: [{ value: '3', suit: 'â™ ' }] })));
+    expect(firstPlay.status).toBe(200);
+    expect(firstPlay.body.room.turn).toBe('b');
+    expect(firstPlay.body.room.table.cards).toEqual([{ value: '3', suit: 'â™ ' }]);
+
+    const secondPlay = await read(await room.fetch(request('/play', 'b', 'POST', { cards: [{ value: '4', suit: 'â™ ' }] })));
+    expect(secondPlay.status).toBe(200);
+    expect(secondPlay.body.room.turn).toBe('a');
+    expect(secondPlay.body.room.table.cards).toEqual([{ value: '4', suit: 'â™ ' }]);
+    expect((await storage.get('state') as any).hands.b).toHaveLength(1);
   });
 });

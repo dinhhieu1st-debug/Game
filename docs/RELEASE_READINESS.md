@@ -15,7 +15,7 @@ Assessment date: 2026-12-10. This is an engineering readiness snapshot, not a ce
 | Active forfeit / reconnect grace | FAIL / NOT IMPLEMENTED | Safely rejects active leave; game-specific forfeit and disconnect grace are not configured. |
 | Social/rewards/admin APIs | PARTIAL | Source routes and UI exist; endpoint, permissions, duplicate claims, and two-account tests missing. |
 | D1 / Durable Object recovery | PARTIAL | Storage and D1 are separate writes; failure injection and recovery/reconciliation tests missing. |
-| Rate limiting / CSRF / CSP | FAIL / OPEN | Static review found no verified login rate limit or complete browser security policy. |
+| Rate limiting / CSRF / CSP | PARTIAL / OPEN | Bindings are configured; same-origin mutation checks are unit-tested. Live 429 behavior and CSP/security headers remain unverified. |
 | Backup / restore | NOT TESTED | Existing guide only; no rehearsal evidence. |
 | Load / cost | NOT TESTED | No p50/p95/p99, concurrency, or usage measurements. |
 | Mobile / accessibility | NOT TESTED | Browser runtime supplied no available browser; no device evidence. |
