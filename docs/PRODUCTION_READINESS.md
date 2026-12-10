@@ -6,10 +6,10 @@
 
 ## Current evidence
 
-- Deployed Worker Version ID: 237023d3-38ad-4424-aaec-2f199c5404c9; admin moderation idempotency and deployment smoke are recorded in DEPLOYMENT_VERSION_AUDIT.md.
+- Deployed Worker Version ID: e8fc1607-8ba6-42c3-8b03-38112314e42c; reconnect recovery behavior and deployment smoke are recorded in DEPLOYMENT_VERSION_AUDIT.md.
 - Production `/` and `/api/health` returned HTTP 200 before this phase. Cloudflare did not provide the source Git SHA.
 - The active-forfeit phase required no schema change. A separate audit then found the invitation table missing from migration history; D1 migration `0008_room_invitations.sql` was applied to production on 2026-12-10, and Wrangler now reports no pending migrations. Authenticated invitation API behavior has not yet been exercised end to end.
-- Local checks: 69 automated tests, strict typecheck, Worker/app syntax checks, diff check, Wrangler dry-run.
+- Local checks: 71 automated tests, strict typecheck, Worker/app syntax checks, diff check, Wrangler dry-run.
 - Test scope and unverified flows are recorded in `TEST_REPORT.md` and `ROOM_LIFECYCLE_TEST_REPORT.md`.
 
 ## Open release gates
@@ -29,3 +29,10 @@ See `RELEASE_READINESS.md` and `IMPLEMENTATION_ROADMAP.md`. Do not characterize 
 - Route tests cover anonymous/non-admin denial, self-suspension, session revocation, duplicate transitions and missing reports. SQLite executed equivalent batch statements and confirmed audit rows are written once.
 - Cloudflare Version ID `237023d3-38ad-4424-aaec-2f199c5404c9` is serving the Worker. Production `/api/health` returned `{"ok":true}`. No production account, report or moderation data was modified.
 - Total Vitest suite: 69 tests pass. Strict typecheck, admin syntax check, diff check and Wrangler dry-run pass. Full authenticated admin UI/D1 acceptance and room-close behavior remain unverified.
+
+## Client reconnect recovery — 2026-12-10
+
+- Commit `a016faa` prevents transient room-state fetch/network/server failures from deleting the saved room code. State restoration retries with capped backoff, and WebSocket reconnect continues retrying with a capped delay rather than stopping after eight attempts. Only 403/404/410 clears the stored room reference; 401 retains it for re-authentication.
+- Added DO callback regression tests proving a stale tab socket closing does not mark a player offline while a replacement socket remains, while the final socket close does mark both player and membership disconnected.
+- Cloudflare Version ID `e8fc1607-8ba6-42c3-8b03-38112314e42c` is serving the Worker. Production `/api/health` returned `{"ok":true}`, `/app.js` returned 200 and contained the new recovery behavior. Local suite: 71 tests pass; typecheck, syntax, diff and Wrangler dry-run pass.
+- Real browser/network fault injection, authenticated multi-device reconnect and an explicit grace-period policy remain unverified.

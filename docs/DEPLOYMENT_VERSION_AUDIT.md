@@ -109,3 +109,10 @@ The public site and current source are checked as separate evidence. A successfu
 - Commit `56167ac` applies suspend/unsuspend and report status transitions with conditional updates and matching audit-log writes in the same D1 batch. User suspension also revokes active sessions atomically. Repeated transitions return a conflict and do not duplicate audit records.
 - Added admin route tests for anonymous/non-admin access, self-suspension, session revocation, duplicate suspend/unsuspend and report status transitions. The equivalent D1 batch behavior was exercised with SQLite; total suite: 69 tests pass. Strict typecheck, syntax checks, diff check and Wrangler dry-run pass.
 - Cloudflare Version ID `237023d3-38ad-4424-aaec-2f199c5404c9` is serving the Worker. Production `/api/health` returned `{"ok":true}`. No production account or moderation record was changed. Full authenticated admin UI/D1 acceptance and room-close behavior remain open.
+
+## Client reconnect recovery — 2026-12-10
+
+- Commit `a016faa` preserves the client room reference after transient restore failures, retries restore with capped backoff, and no longer stops WebSocket retries after eight attempts. Confirmed lost membership/room responses still clear stale local references.
+- Added regression tests for stale old-tab socket closure and final-socket disconnect semantics. `npm test`: 71 tests pass; typecheck, Worker/app syntax, diff check and Wrangler dry-run pass.
+- Cloudflare Version ID `e8fc1607-8ba6-42c3-8b03-38112314e42c` is serving the Worker. Production health returned `{"ok":true}`; `/app.js` returned 200 and contained the recovery code. No production D1 data was modified.
+- Browser fault injection and authenticated multi-device reconnect remain untested; this deployment does not close the reconnect E2E release gate.
