@@ -12,8 +12,8 @@
     "database_name": "game-db",
     "database_id": "075e7398-3ec5-4598-8e13-17b01053b05a"
   }],
-  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "GameRoom" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["GameRoom"] }],
+  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "GameRoom" }, { "name": "LOBBY", "class_name": "RoomLobby" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["GameRoom"] }, { "tag": "v2", "new_sqlite_classes": ["RoomLobby"] }],
   "ratelimits": [
     { "name": "AUTH_IP_LIMITER", "namespace_id": "914723680001", "simple": { "limit": 30, "period": 60 } },
     { "name": "AUTH_NAME_LIMITER", "namespace_id": "914723680002", "simple": { "limit": 8, "period": 60 } },

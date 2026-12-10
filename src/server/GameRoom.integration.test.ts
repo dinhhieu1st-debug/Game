@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import worker, { checkRateLimit, GameRoom, isSameOriginRequest } from '../../worker';
+import worker, { checkRateLimit, GameRoom, RoomLobby, isSameOriginRequest } from '../../worker';
 
 class MemoryStorage {
   values = new Map<string, unknown>();
@@ -44,6 +44,59 @@ async function createAndJoin(room: GameRoom, maxPlayers = 4) {
 }
 
 describe('GameRoom lifecycle integration', () => {
+  it('publishes public lobby changes only when the waiting-room directory projection changes', async () => {
+    const directory = fakeDirectoryDb();
+    const publications: string[] = [];
+    const LOBBY = { idFromName: (id: string) => id, get: () => ({ fetch: async (request: Request) => { publications.push(new URL(request.url).pathname); return Response.json({ ok: true }); } }) };
+    const { room, storage } = makeRoom({ DB: directory, LOBBY });
+    await room.fetch(request('/r-create', 'a', 'POST', { roomId: 'PUB001', name: 'Public table', gameType: 'tienlen', maxPlayers: 2 }));
+    expect(publications).toEqual(['/publish']);
+    await room.fetch(request('/join', 'b', 'POST', {}));
+    expect(publications).toHaveLength(2);
+    const waiting = await storage.get('state') as any;
+    for (const player of waiting.players) player.connected = true;
+    for (const member of waiting.members) member.connected = true;
+    await storage.put('state', waiting);
+    await room.fetch(request('/ready', 'a', 'POST', {}));
+    await room.fetch(request('/ready', 'b', 'POST', {}));
+    expect(publications).toHaveLength(2);
+    const started = await room.fetch(request('/start', 'a', 'POST', {}));
+    expect(await read(started)).toMatchObject({ status: 200 });
+    expect(publications).toHaveLength(3);
+    const playing = await storage.get('state') as any;
+    playing.table = { playerId: playing.players[playing.turn].id, cards: [{ value: '3', suit: '♠' }] };
+    playing.events.push({ type: 'play' });
+    await room.save(playing);
+    expect(publications).toHaveLength(3);
+  });
+
+  it('does not publish private room creation or membership to the public lobby', async () => {
+    const publications: string[] = [];
+    const LOBBY = { idFromName: (id: string) => id, get: () => ({ fetch: async (request: Request) => { publications.push(new URL(request.url).pathname); return Response.json({ ok: true }); } }) };
+    const { room } = makeRoom({ DB: fakeDirectoryDb(), LOBBY });
+    await room.fetch(request('/r-create', 'a', 'POST', { roomId: 'PRV001', name: 'Private table', gameType: 'sam', maxPlayers: 4, visibility: 'private' }));
+    await room.fetch(request('/join', 'b', 'POST', {}));
+    expect(publications).toEqual([]);
+  });
+
+  it('retries a failed lobby publish from the room alarm after persisting the public room', async () => {
+    let failures = 1;
+    const LOBBY = { idFromName: (id: string) => id, get: () => ({ fetch: async () => failures-- > 0 ? new Response(null, { status: 503 }) : Response.json({ ok: true }) }) };
+    const { room, storage } = makeRoom({ DB: fakeDirectoryDb(), LOBBY });
+    await room.fetch(request('/r-create', 'a', 'POST', { roomId: 'RETRY1', name: 'Retry table', gameType: 'sam', maxPlayers: 4 }));
+    let state = await storage.get('state') as any;
+    expect(state.lobbyUpdatePending).toBe(true);
+    expect(state.directorySyncPending).toBe(true);
+    expect(state.lobbyPublishAttempts).toBe(1);
+    state.directorySyncAt = Date.now() - 1;
+    await storage.put('state', state);
+    await room.alarm();
+    state = await storage.get('state') as any;
+    expect(state).not.toHaveProperty('lobbyUpdatePending');
+    expect(state).not.toHaveProperty('directorySyncPending');
+    expect(state).not.toHaveProperty('lobbyPublishAttempts');
+  });
+
   it('adds a restrictive CSP and baseline security headers to API and static responses', async () => {
     const api = await worker.fetch(new Request('https://game.test/api/health'), {} as never);
     expect(api.headers.get('content-security-policy')).toContain("script-src 'self'");
@@ -449,5 +502,16 @@ describe('GameRoom lifecycle integration', () => {
     expect(secondPlay.body.room.turn).toBe('a');
     expect(secondPlay.body.room.table.cards).toEqual([{ value: '4', suit: 'â™ ' }]);
     expect((await storage.get('state') as any).hands.b).toHaveLength(1);
+  });
+});
+
+describe('RoomLobby Durable Object', () => {
+  it('broadcasts a generic refresh signal without exposing room contents or card state', async () => {
+    const messages: string[] = [];
+    const socket = { send: (message: string) => messages.push(message) };
+    const lobby = new RoomLobby({ getWebSockets: () => [socket] } as never);
+    const response = await lobby.fetch(new Request('https://lobby/publish', { method: 'POST' }));
+    expect(response.status).toBe(200);
+    expect(messages).toEqual(['{"type":"rooms-changed"}']);
   });
 });

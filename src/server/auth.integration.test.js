@@ -60,6 +60,11 @@ function request(path, { method = 'GET', body, cookie } = {}) {
 }
 
 describe('authentication and cross-device session flow', () => {
+  it('requires an authenticated session before opening the global lobby socket', async () => {
+    const response = await worker.fetch(request('/api/lobby/socket'), { DB: new AuthDb() });
+    expect(response.status).toBe(401);
+  });
+
   it('validates registration and stores only a salted password hash', async () => {
     const db = new AuthDb();
     expect((await worker.fetch(request('/api/register', { method: 'POST', body: { username: 'ab', password: 'short' } }), { DB: db } )).status).toBe(400);
