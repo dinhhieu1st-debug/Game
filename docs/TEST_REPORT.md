@@ -99,3 +99,10 @@ Chromium Playwright was available through the local Python environment and used 
 - All 111 tests in 11 files pass; strict typecheck, Worker syntax, diff check and Wrangler deploy dry-run pass.
 - Commit 4d35b5c deployed as Worker version 8d3ec306-da98-4fd4-8f8d-d56810aebedb. Production /, /app.js and /api/health returned HTTP 200; health returned {"ok":true}. No existing production room was read or mutated for migration acceptance.
 - Interactive authenticated browser acceptance and real existing-room migration remain open.
+# Current verification — 2026-12-11
+
+- `npm test`: 11 files, 111 tests passed.
+- `npm run typecheck`: passed.
+- `node --check worker.js`, `node --check app.js`, and `git diff --check`: passed.
+- Latest UI hardening disables duplicate play/pass clicks while a request is pending and accepts successful responses through the monotonic room-state guard. No live browser/network-loss replay test was run in this pass.
+
