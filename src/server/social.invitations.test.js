@@ -5,12 +5,13 @@ class InvitationDb {
   invitations = [];
   notifications = [];
   failBatch = false;
+  blocked = false;
 
   prepare(sql) {
     const statement = { sql, params: [], bind: (...params) => { statement.params = params; return statement; } };
     statement.first = async () => {
       if (sql.includes('FROM users WHERE id=?')) return statement.params[0] === 2 ? { id: 2 } : null;
-      if (sql.includes('FROM blocked_users')) return null;
+      if (sql.includes('FROM blocked_users')) return this.blocked ? { found: 1 } : null;
       if (sql.includes('SELECT id FROM invitations WHERE from_user=')) { const row = this.invitations.find(invite => invite.from_user === statement.params[0] && invite.to_user === statement.params[1] && invite.room_id === statement.params[2] && invite.status === 'pending'); return row ? structuredClone(row) : null; }
       if (sql.includes('FROM invitations WHERE id=? AND to_user=?')) { const row = this.invitations.find(invite => invite.id === statement.params[0] && invite.to_user === statement.params[1]); return row ? structuredClone(row) : null; }
       if (sql.includes('SELECT status FROM invitations')) { const row = this.invitations.find(invite => invite.id === statement.params[0] && invite.to_user === statement.params[1]); return row ? structuredClone(row) : null; }
@@ -48,9 +49,10 @@ class InvitationDb {
 function makeContext() {
   const DB = new InvitationDb();
   let joinStatus = 200;
+  let joinCalls = 0;
   const room = { idFromName: id => id, get: () => ({ fetch: async request => {
     if (new URL(request.url).pathname === '/state') return Response.json({ room: { status: 'waiting', players: [{ id: '1' }] } });
-    if (new URL(request.url).pathname === '/join') return new Response(JSON.stringify({ room: { roomId: 'ROOM01' } }), { status: joinStatus, headers: { 'content-type': 'application/json' } });
+    if (new URL(request.url).pathname === '/join') { joinCalls++; return new Response(JSON.stringify({ room: { roomId: 'ROOM01' } }), { status: joinStatus, headers: { 'content-type': 'application/json' } }); }
     return new Response(null, { status: 404 });
   } }) };
   const env = { DB, ROOMS: room };
@@ -59,7 +61,7 @@ function makeContext() {
     headers: body ? { 'content-type': 'application/json' } : {},
     body: body ? JSON.stringify(body) : undefined,
   }), env, new URL(`https://game.test${path}`), async () => userId === 1 ? { id: 1, username: 'sender', display_name: 'Sender' } : { id: 2, username: 'receiver', display_name: 'Receiver' });
-  return { DB, route, setJoinStatus: status => { joinStatus = status; } };
+  return { DB, route, setJoinStatus: status => { joinStatus = status; }, setBlocked: value => { DB.blocked = value; }, getJoinCalls: () => joinCalls };
 }
 
 describe('room invitation API', () => {
@@ -85,6 +87,19 @@ describe('room invitation API', () => {
     expect((await route(`/api/invitations/${id}/accept`, 'POST', undefined, 2)).status).toBe(200);
     expect(DB.invitations[0].status).toBe('accepted');
     expect((await route(`/api/invitations/${id}/accept`, 'POST', undefined, 2)).status).toBe(200);
+  });
+
+  it('rejects a pending room invitation if either player blocks the other before acceptance', async () => {
+    const { DB, route, setBlocked, getJoinCalls } = makeContext();
+    const sent = await route('/api/invitations', 'POST', { targetUserId: 2, roomId: 'ROOM01' });
+    const id = (await sent.json()).id;
+    setBlocked(true);
+
+    const response = await route(`/api/invitations/${id}/accept`, 'POST', undefined, 2);
+
+    expect(response.status).toBe(403);
+    expect(DB.invitations[0].status).toBe('pending');
+    expect(getJoinCalls()).toBe(0);
   });
 
   it('does not persist an invitation if the notification batch fails', async () => {

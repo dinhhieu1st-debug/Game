@@ -51,6 +51,8 @@ export async function socialRoutes(req, env, url, getUser) {
       return changed.meta?.changes ? reply({ ok: true }) : reply({ error: 'Invitation is no longer pending.' }, 409);
     }
     if (!['pending','accepted'].includes(invite.status)) return reply({ error: 'Invitation is no longer available.' }, 409);
+    const blocked = await env.DB.prepare('SELECT 1 AS found FROM blocked_users WHERE (user_id=? AND blocked_user_id=?) OR (user_id=? AND blocked_user_id=?)').bind(invite.from_user,invite.to_user,invite.to_user,invite.from_user).first();
+    if (blocked) return reply({ error: 'This invitation is unavailable because one player blocked the other.' }, 403);
     if (invite.status === 'pending') {
       const claimed = await env.DB.prepare("UPDATE invitations SET status='accepted' WHERE id=? AND to_user=? AND status='pending'").bind(invite.id,user.id).run();
       if (!claimed.meta?.changes) {
