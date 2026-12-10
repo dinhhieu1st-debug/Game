@@ -2,9 +2,9 @@
 
 This is a static source review, not a penetration test.
 
-## UI milestone note
+## Current audit note — 2026-12-10
 
-No production mutations were performed. The UI hash router accepts only a fixed allowlist of existing view names; it does not put private room IDs in the URL. Dynamic room content continues to be rendered with text nodes in the lobby renderer. This is not a penetration test or complete XSS/security review. Production and repository assets differ; reconcile the live source before deployment.
+This review is static plus local Durable Object integration tests, not a penetration test. Production responded successfully before this phase, but authenticated production mutations were not used. Cloudflare reports a deployment version, not its source SHA. See `DEPLOYMENT_VERSION_AUDIT.md`.
 
 ## Controls observed
 
@@ -15,15 +15,24 @@ No production mutations were performed. The UI hash router accepts only a fixed 
 - Match history and mission claims have database uniqueness protections.
 - User-controlled room/player names in the primary lobby/table rendering now use `textContent`; community templates HTML-escape their dynamic values.
 - Shuffle uses cryptographic randomness with rejection sampling.
+- Room `/state` now requires membership; room policy tests prove outsider requests return 403.
+- Waiting/post-game leave is idempotent; active match leave is rejected rather than mutating the live turn order.
+- Removed members' WebSocket connections are closed when the room broadcasts state.
+- Ready transitions require membership and a waiting room; start requires every seat to be connected and ready.
+- Cloudflare Rate Limiting bindings now throttle authentication by source IP and IP/name pair, and room creation by account. These limits are approximate per Cloudflare location; they are abuse-friction controls, not a strict global quota.
+
+Cloudflare documents this binding as approximate and location-scoped; validate actual 429 behavior after deployment: [Workers Rate Limiting API](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/).
 
 ## Open security risks
 
-- No login/register/room-create rate limiting or brute-force control found.
+- Rate limiting exists for login/register and room creation, but actual 429 behavior, distributed abuse resistance and account lockout UX are not integration-tested.
 - No verified CSP/security header policy; current inline scripts/styles complicate strict CSP.
 - No explicit CSRF token/origin validation; SameSite=Lax reduces some cross-site cookie exposure but is not a complete CSRF review.
 - No email verification, password reset or account recovery.
 - No request body size limits, spam limits, abuse telemetry or automated security regression suite.
 - No dependency audit or deployed-secret review was run.
-- D1 room projection changes in migration `0007` are not deployed. Production remains on the previous Worker version.
+- Cross-service D1/DO consistency under injected failures is not tested.
+- Room invitation routes and room privacy/visibility need a dedicated authorization audit.
+- No adversarial WebSocket, multi-tab, replay, rate-limit, or concurrent leave/start test suite.
 
-Do not interpret this review as a security certification or commercial launch approval.
+Do not interpret this review as a penetration test, security certification, or commercial launch approval.

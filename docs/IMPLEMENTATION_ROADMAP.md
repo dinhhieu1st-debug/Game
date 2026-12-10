@@ -1,0 +1,43 @@
+# Implementation roadmap
+
+The master prompt explicitly asks for staged work. Do not mark later phases complete based on navigation or UI presence.
+
+## P0 — audit and critical correctness
+
+- [x] Compare current repository, production health/version, and deployment configuration; document evidence limits.
+- [x] Enforce room-member access to private room state.
+- [x] Add room READY/NOT_READY, broadcast it, and gate start on connected, ready members.
+- [x] Make waiting/finished leave idempotent; transfer host deterministically; close empty rooms.
+- [x] Reject active-match leave until a rules-based forfeit policy is selected.
+- [x] Add Cloudflare approximate per-location rate limits for auth IPs, auth IP/name pairs, and room creation. Verify binding and observe actual 429 behavior after deployment.
+- [ ] Complete security header/CSRF review.
+- [ ] Add Durable Object/D1 failure recovery and reconnect grace integration tests.
+
+## P1 — multiplayer completion
+
+- [ ] Define versioned RoomState, MatchState and MemberState transitions.
+- [ ] Implement configured forfeit, disconnect grace, multi-tab, invitation/private-room access and owner management.
+- [ ] Add API integration tests for create/join/ready/start/play/pass/leave/host transfer/close/reconnect and races.
+- [ ] Run four independent authenticated clients and record evidence.
+
+## P2 — user systems
+
+- [ ] Verify profile/history/social/invitation/notification/reward/admin APIs with owner and non-owner accounts.
+- [ ] Add idempotency for claims and actions; add missing password recovery/account controls and achievements if approved by product scope.
+- [ ] Add chat only with moderation, mute, report and retention policy.
+
+## P3 — experience
+
+- [ ] Complete interaction, accessibility, responsive, loading, error, empty and reconnect states.
+- [ ] Validate cards, animation and sound on real browser/device combinations.
+- [ ] Remove UI-only navigation or connect each action to a tested API.
+
+## P4 — operations
+
+- [ ] Isolated staging D1/DO configuration and CI.
+- [ ] Structured monitoring for auth/API/room/game/WebSocket errors, with secrets redacted.
+- [ ] D1 backup/restore rehearsal; room cleanup/expiry reconciliation.
+- [ ] Browser E2E and 10/25/50/100-player measurements before any capacity claim.
+- [ ] Legal/product readiness review before public release.
+
+Progress status: P0 has initial source-level fixes and unit tests; full release remains **PARTIAL**. See [release readiness](RELEASE_READINESS.md).

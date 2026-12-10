@@ -1,6 +1,6 @@
 ﻿# Deployment guide (current state)
 
-`wrangler.jsonc` currently targets the existing `ame` Worker and a single D1 database. There is no isolated staging environment. The instructions below describe the safe sequence required once staging exists; do not apply this branch's migration to production as part of routine local checks.
+`wrangler.jsonc` targets the existing `ame` Worker and a single production D1 database. There is no isolated staging environment. `npx wrangler deploy --dry-run` is safe for packaging validation; a real deploy updates the public Worker and must only be done under the user's explicit instruction for the particular change. The deployment version audit records the currently observed Cloudflare Version ID separately from the Git SHA.
 
 1. Provision a distinct staging D1 database and bindings; keep production database IDs and secrets separate.
 2. Apply migrations to staging and verify schema/backfill.
@@ -9,4 +9,4 @@
 5. Back up production D1 and validate restoration before approving a production migration.
 6. Apply reviewed migrations, deploy one compatible Worker version, run smoke checks, and document rollback. Do not roll back schema destructively.
 
-Current local validation command: `npx wrangler deploy --dry-run`. Current branch has not been deployed or pushed. Configure Cloudflare secrets with Wrangler secret bindings rather than source files if new secrets are introduced.
+Current local validation: `npm test`, `npm run typecheck`, JavaScript syntax checks, `git diff --check`, and `npx wrangler deploy --dry-run`. Configure Cloudflare secrets with Wrangler secret bindings rather than source files if new secrets are introduced. Do not use production accounts for destructive acceptance testing; use a separately provisioned staging account and isolated D1/DO first.

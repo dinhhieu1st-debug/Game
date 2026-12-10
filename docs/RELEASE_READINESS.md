@@ -1,26 +1,25 @@
 # Release readiness
 
-This report reflects local evidence on branch `feature/commercial-readiness`. No production deployment or push was performed.
+Assessment date: 2026-12-10. This is an engineering readiness snapshot, not a certification or launch approval.
 
-| Gate | Status | Evidence / gap |
+| Gate | Status | Evidence / open gap |
 |---|---|---|
-| Account registration/login/logout | PARTIAL | Cookie sessions and password validation exist; no rate limits, recovery or age enforcement tests |
-| Server-side game validation | PARTIAL | Both engines validate online plays; full variant approval/versioning and game transition tests incomplete |
-| Shuffle | PASS (unit scope) | Crypto rejection-sampled shuffle and permutation test |
-| Pass reset | PASS (unit scope) | Regression test returns lead and clears active trick |
-| Room start lifecycle | PARTIAL | Waiting-only start, recovery alarm and concurrent-start integration (one 200, one 409) on local DO; four-player acceptance remains |
-| Multiplayer 4 clients / 20 games | NOT TESTED | No automated acceptance harness |
-| Private hand isolation | PARTIAL | Local non-member HTTP response had an empty hand; adversarial WebSocket fuzz test remains |
-| Duplicate request/idempotency | PARTIAL | Local duplicate concurrent play yielded one 200 and one 409; explicit action ID/replay cache absent |
-| Reconnect | PARTIAL | Exponential backoff, jitter, heartbeat and stateVersion added; browser/network fault injection remains |
-| D1 migration | PARTIAL | Migration and upsert SQL passed in-memory SQLite; not applied to staging/remote D1 |
-| XSS | PARTIAL | Main lobby dynamic text now uses `textContent`; no complete automated XSS scan |
-| Admin authorization | PARTIAL | Server-side role checks exist; capabilities/approval reasons incomplete |
-| Backup / restore | NOT TESTED | No backup or restore rehearsal |
-| Security audit | PARTIAL | Static review only; rate limits, CSRF/CSP and penetration tests open |
-| Load / cost | NOT TESTED | No benchmarks |
-| Mobile / accessibility | NOT TESTED | No device/browser visual QA |
-| Legal conditions | NOT TESTED | Counsel/classification/age assurance not established |
-| CI/CD / staging separation | FAIL | No CI workflow or isolated staging environment |
+| Account registration/login/logout | PARTIAL | Worker/D1 cookie sessions and Cloudflare rate-limit bindings exist; recovery and live 429/auth integration tests are missing. |
+| Server-side game validation | PARTIAL | Both game engines validate plays; complete rule conformance and multi-client match tests remain. |
+| Shuffle | PASS (unit scope) | Cryptographic rejection sampling and permutation test. |
+| Turn and pass progression | PASS (unit scope) | Timeout policy and pass cycle tested for 2–5 seats. |
+| Ready/start gate | PASS (local DO integration scope) | Start rejected until all members are connected and ready; duplicate start is rejected. |
+| Waiting/post-game leave | PASS (local DO integration scope) | Member leave, host transfer, empty room closure, repeat leave, active leave rejection covered. |
+| Private room state | PASS (local DO integration scope) | Non-member `/state` receives 403. WebSocket adversarial/fuzz coverage remains. |
+| Multiplayer 2–5 clients | NOT TESTED | No authenticated, independent browser sessions in this environment. |
+| Active forfeit / reconnect grace | FAIL / NOT IMPLEMENTED | Safely rejects active leave; game-specific forfeit and disconnect grace are not configured. |
+| Social/rewards/admin APIs | PARTIAL | Source routes and UI exist; endpoint, permissions, duplicate claims, and two-account tests missing. |
+| D1 / Durable Object recovery | PARTIAL | Storage and D1 are separate writes; failure injection and recovery/reconciliation tests missing. |
+| Rate limiting / CSRF / CSP | FAIL / OPEN | Static review found no verified login rate limit or complete browser security policy. |
+| Backup / restore | NOT TESTED | Existing guide only; no rehearsal evidence. |
+| Load / cost | NOT TESTED | No p50/p95/p99, concurrency, or usage measurements. |
+| Mobile / accessibility | NOT TESTED | Browser runtime supplied no available browser; no device evidence. |
+| CI / isolated staging | FAIL | No CI workflow or separate staging bindings found. |
+| Age/legal readiness | NOT TESTED | No independent legal or age-assurance review. |
 
-**Release recommendation: DO NOT RELEASE as a commercial/public service.** This branch is an incremental engineering milestone, not commercial completion.
+**Recommendation: PARTIAL, not ready for commercial/public launch.** The newly tested room policies reduce specific integrity risks but do not satisfy the master prompt's full multiplayer, security, operational, and release acceptance criteria. See [feature inventory](FEATURE_INVENTORY.md), [bug register](BUG_REGISTER.md), and [implementation roadmap](IMPLEMENTATION_ROADMAP.md).

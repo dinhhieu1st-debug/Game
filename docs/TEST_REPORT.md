@@ -1,20 +1,23 @@
-﻿# Test report
+# Test report — full-product P0 slice
 
-## Local evidence for this branch
+Date: 2026-12-10. Branch: `feature/full-product-completion`.
 
-- `npm test`: 16 tests passed. Existing engine tests plus regression coverage for rejection-sampled shuffle and pass reset/lead restoration.
-- `npm run typecheck`: strict TypeScript check for Sâm, Tiến Lên, turns and shuffle modules passed.
-- `node --check`: Worker and browser scripts checked for JavaScript syntax.
-- `npx wrangler deploy --dry-run`: bundle/assets/bindings validation passed; it did not deploy.
-- Migration `0007` and the matching room upsert SQL were exercised in an in-memory SQLite database, including waiting → playing timestamps/expiry behavior.
+## Automated evidence
 
-## Not tested in this branch
+- `npm test`: 34 tests passed in four files.
+- `npm run typecheck`: strict TypeScript check passed for game engines, turns, shuffle and room lifecycle helpers.
+- `node --check worker.js` and `node --check app.js`: passed.
+- `git diff --check`: passed.
+- `npx wrangler deploy --dry-run`: assets, Worker bundle, D1 and Durable Object bindings validated; this command does not deploy.
+- Wrangler dry-run confirms the three Cloudflare Rate Limiting bindings and their configured thresholds; actual 429 responses are not simulated by this local unit suite.
+- New direct `GameRoom` integration tests exercise member-only state reads, duplicate join, readiness-gated start, duplicate start rejection, owner transfer/idempotent leave, and active-match leave rejection. Tests use in-memory Durable Object storage and no D1.
+- Pure room policy tests cover readiness, waiting/finished leave, owner succession, empty-room closure, active-match protection, and start conditions.
+- Pure pass-transition tests cover 2–5 seats.
 
-- Durable Object runtime integration, WebSocket handshake/reconnect/heartbeat, concurrent action races, four-client game, 20-game batch, privacy leak fuzzing, offline AI equivalence, mobile browser rendering, load, security penetration, production migration, backup/restore.
-- No production data was changed and no production deploy was performed.
+## Not tested
 
-Prior release work had a two-player production smoke test, but that does not cover this branch's queue, lifecycle migration, reconnect protocol or 4-player acceptance.
+- Real D1 writes/failure injection and DO-to-D1 recovery.
+- Authenticated independent browsers, four/five-device WebSocket synchronization, reconnect grace, or races across actual requests.
+- Production account mutations, mobile rendering, visual/keyboard/screen-reader acceptance, 20-game run, security penetration, backup/restore, stress/load/cost.
 
-## Local Worker integration evidence
-
-Using a local Wrangler Worker, local D1 and local Durable Object (not production), three QA accounts exercised: account registration, 10-character room creation, D1 lobby discovery with an HTML-like room name, two WebSocket joins, concurrent start (one 200 and one 409), 13-card hands with no duplicate cards, observer hand redaction, opening-card play, pass returning lead and clearing the trick, and duplicate concurrent play (one 200 and one 409). QA account records were deleted from local D1. The Wrangler Durable Object local state directory remains under `.wrangler/state` because its recursive cleanup was blocked by the environment's automatic review; this is ignored local test state and contains the test room snapshot.
+Browser automation was unavailable in this environment (browser discovery returned an empty list). A `200` HTTP health response is not a substitute for these checks. See `ROOM_LIFECYCLE_TEST_REPORT.md` and `RELEASE_READINESS.md`.

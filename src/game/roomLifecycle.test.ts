@@ -1,0 +1,67 @@
+import { describe, expect, it } from 'vitest';
+import { leaveRoom, roomCanStart, setRoomMemberReady, type RoomLifecycleState } from './roomLifecycle';
+
+const waitingRoom = (): RoomLifecycleState => ({
+  status: 'waiting',
+  owner: 'a',
+  players: [
+    { id: 'a', name: 'Owner', connected: true, ready: false },
+    { id: 'b', name: 'Player B', connected: true, ready: false },
+    { id: 'c', name: 'Player C', connected: false, ready: false },
+  ],
+  events: [],
+});
+
+describe('room lifecycle policies', () => {
+  it('changes ready state only for a member while the room is waiting', () => {
+    const state = waitingRoom();
+    const ready = setRoomMemberReady(state, 'b', true);
+    expect(ready.ok).toBe(true);
+    if (!ready.ok) return;
+    expect(ready.state.players[1].ready).toBe(true);
+    expect(state.players[1].ready).toBe(false);
+    expect(setRoomMemberReady(state, 'missing', true).ok).toBe(false);
+    expect(setRoomMemberReady({ ...state, status: 'playing' }, 'b', true).ok).toBe(false);
+  });
+
+  it('removes a waiting member without transferring a different owner', () => {
+    const result = leaveRoom(waitingRoom(), 'b');
+    expect(result.ok).toBe(true);
+    if (!result.ok || result.alreadyLeft) return;
+    expect(result.state.players.map(player => player.id)).toEqual(['a', 'c']);
+    expect(result.state.owner).toBe('a');
+  });
+
+  it('transfers ownership to the earliest connected member and records the event', () => {
+    const result = leaveRoom(waitingRoom(), 'a');
+    expect(result.ok).toBe(true);
+    if (!result.ok || result.alreadyLeft) return;
+    expect(result.state.owner).toBe('b');
+    expect(result.state.events).toEqual([{ type: 'host-transfer', from: 'a', to: 'b', name: 'Player B' }]);
+  });
+
+  it('closes an empty room and makes repeated leave idempotent', () => {
+    const onePlayer: RoomLifecycleState = { status: 'waiting', owner: 'a', players: [{ id: 'a' }], events: [] };
+    const left = leaveRoom(onePlayer, 'a');
+    expect(left.ok).toBe(true);
+    if (!left.ok || left.alreadyLeft) return;
+    expect(left.state.status).toBe('closed');
+    expect(left.state.owner).toBeNull();
+    expect(leaveRoom(left.state, 'a')).toMatchObject({ ok: true, alreadyLeft: true });
+  });
+
+  it('does not remove a participant from an active match', () => {
+    const active = { ...waitingRoom(), status: 'playing' as const };
+    const result = leaveRoom(active, 'a');
+    expect(result).toMatchObject({ ok: false });
+    expect(active.players).toHaveLength(3);
+  });
+
+  it('starts only when every distinct player is connected and ready', () => {
+    const state = waitingRoom();
+    expect(roomCanStart(state, 4)).toBe(false);
+    const ready = { ...state, players: state.players.slice(0, 2).map(player => ({ ...player, ready: true })) };
+    expect(roomCanStart(ready, 4)).toBe(true);
+    expect(roomCanStart({ ...ready, status: 'playing' }, 4)).toBe(false);
+  });
+});

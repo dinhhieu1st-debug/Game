@@ -1,0 +1,39 @@
+# Architecture audit
+
+## Current request/state flow
+
+```text
+Browser static UI
+  ├─ account/profile/social/reward/admin HTTP routes ──> Cloudflare Worker ──> D1
+  └─ room actions + WebSocket ──> Worker auth/router ──> one GameRoom Durable Object per room
+                                                       ├─ authoritative hand/turn/trick in DO storage
+                                                       ├─ turn and Sâm decision deadlines via DO alarm
+                                                       └─ room index/history metadata in D1
+```
+
+The Worker serves static assets and authenticates room actions from the HTTP-only session cookie. Durable Object methods are serialized through a per-instance promise queue. The client sends card selections; the server validates ownership, combination, turn and active rules before changing state. WebSocket snapshots are player-specific through `playerView`.
+
+## Strengths observed
+
+- Password hashes and session records are server-side; the browser receives a Secure, HttpOnly session cookie.
+- Authentication and room creation now use Cloudflare Rate Limiting bindings; the configured simple limits are approximate per location, not a strict global quota.
+- Room gameplay state is owned by the Durable Object rather than client local storage.
+- D1 access uses prepared statements in the inspected modules.
+- Room state changes increment `stateVersion`; turn timers use Durable Object alarms.
+- D1 room metadata has explicit lifecycle timestamps and a visibility column.
+- Game engines and game variants have separate rule modules.
+
+## Gaps and risks
+
+- Room and match lifecycle still share a `status` field; explicit room/match/member state machines are not complete.
+- DO state and D1 room metadata are written sequentially, not transactionally across services. A D1 failure can leave a state write partially applied; fault-injection recovery is untested.
+- Room players are removed from the active player array on leave; this is safe only while waiting/after finish. Active leave is now rejected until a game-specific policy is implemented.
+- WebSocket reconnect grace, action idempotency keys, and multi-tab connection policy are incomplete.
+- Account login has no verified rate-limit policy. Response security headers/CSP and CSRF posture need a dedicated security pass.
+- Room directory queries D1 while room membership/status can change in a Durable Object; expiry and stale index reconciliation need integration tests.
+- Client rule helpers duplicate part of server validation; use server responses as authority and add parity tests before broad rule changes.
+- Current repo has no browser E2E, CI workflow, isolated staging configuration, or measured load test.
+
+## Target direction
+
+Keep D1 for durable account/profile/social/history data, Durable Objects for live room and match state, and WebSockets for snapshots/events. Introduce separately versioned room, match and member states; define game-specific forfeit/reconnect behavior before changing active player lists; add idempotent action IDs and structured, redacted observability. Keep private hands out of room-wide broadcasts.

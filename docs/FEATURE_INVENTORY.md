@@ -1,0 +1,28 @@
+# Feature inventory
+
+Statuses: `IMPLEMENTED_AND_TESTED` means a source-level feature has a relevant automated test; `IMPLEMENTED_NOT_TESTED` means code exists but an integration/E2E proof is absent; `UI_ONLY` means no backed behavior was found; `MOCK_DATA` means seeded/sample content; `BROKEN` means a reproducible defect; `MISSING` means not implemented; `BLOCKED` means verification needs unavailable credentials/devices or production evidence.
+
+| Area / user action | API or storage | UI | Test status |
+|---|---|---|---|
+| Register, login, logout, session lookup | Worker + D1 users/sessions + Cloudflare rate limits (30/IP/min, 8 per IP/name pair/min) | Auth screen | IMPLEMENTED_NOT_TESTED (no auth/rate-limit integration suite) |
+| Create room, public room list, join by code, reconnect to room | Worker + GameRoom + D1 room index | Lobby / waiting room | IMPLEMENTED_NOT_TESTED (production two-client flow unavailable) |
+| Room creation abuse throttle | Cloudflare Rate Limiting binding, 5/account/min | No new UI | IMPLEMENTED_NOT_TESTED (actual limit response not simulated locally) |
+| Ready/unready, ready-gated start | GameRoom state + WebSocket | Added in this phase | IMPLEMENTED_AND_TESTED (policy unit tests; E2E still open) |
+| Leave while waiting/finished, owner transfer, close empty room | GameRoom state + D1 metadata | Confirmed leave action | IMPLEMENTED_AND_TESTED (policy unit tests; API race/E2E open) |
+| Leave/forfeit during active match | No configured policy | No dedicated forfeit flow | MISSING; normal leave is rejected to preserve match state |
+| Read private hand and room state | Member-checked Durable Object route | Game table | IMPLEMENTED_NOT_TESTED (authorization unit/integration test missing) |
+| Sâm rules, shuffle, score helpers | TypeScript game modules / Worker | Game table | IMPLEMENTED_AND_TESTED for covered rule cases; full rules conformance open |
+| Tiến Lên rules and score helpers | TypeScript engine / Worker | Game table | IMPLEMENTED_AND_TESTED for covered cases; full rules conformance open |
+| 10-second server turn timer, pass/lead progression | Durable Object alarm + pure turn helper | Countdown/table | IMPLEMENTED_AND_TESTED for timeout policy and 2–5 seat pass cycle |
+| Offline practice and NPC | Browser-local state, no account currency | Practice screen | IMPLEMENTED_NOT_TESTED end-to-end; bot strategy is basic |
+| Player search, friend requests, accept/decline, remove, block | Social module + D1 | Community screen | IMPLEMENTED_NOT_TESTED (button/API suite missing) |
+| Room invitations and invitation response | Worker + D1 notifications/invitations + DO join | Community screen | IMPLEMENTED_NOT_TESTED; private-room authorization needs audit |
+| Profile edit, public profile, history, leaderboard | Profile module + D1 | Profile/ranking views | IMPLEMENTED_NOT_TESTED |
+| Missions, claim, style points, store, inventory/equip | Rewards module + D1 | Missions/collection views | IMPLEMENTED_NOT_TESTED (idempotency/concurrency suite missing) |
+| Admin overview, user suspend, room close, reports/logs | Admin module + D1 roles/logs | Admin screen | IMPLEMENTED_NOT_TESTED (permission-denial tests missing) |
+| In-game chat / emoji / mute | No API or schema route found | No complete flow found | MISSING |
+| Password reset/change, account recovery | No route found | No complete flow found | MISSING |
+| Achievements distinct from missions, settings/help center | No complete server-backed flow found | Some navigation/product areas only | UI_ONLY or MISSING; audit each control before release |
+| Browser/device compatibility, four-client E2E, load/stress | No automated harness found | — | BLOCKED / NOT TESTED |
+
+This is a repository-level inventory, not a claim that every production button has been clicked. See the audit and release report for evidence boundaries.

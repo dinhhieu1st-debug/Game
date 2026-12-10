@@ -15,3 +15,7 @@ Current structural observations:
 - Maximum public room listing is 30 rows; admin room listing is limited to 100.
 
 Required before launch: benchmark 10/25/50/100 concurrent players with reproducible clients; report latency/error percentiles and Cloudflare usage; test reconnect storms and a hot room; inspect D1 write/read volume and adjust metadata update cadence without weakening correctness.
+
+## Full-product audit update (2026-12-10)
+
+No new performance measurements were collected in this phase. Room readiness/leave changes add one DO state save and broadcast per readiness transition. The directory still reads D1; no polling performance, production traffic, or load capacity claim was verified. See `RELEASE_READINESS.md`.

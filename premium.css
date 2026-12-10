@@ -68,6 +68,7 @@ button:disabled { cursor: not-allowed !important; opacity: .48; transform: none 
 .opponent.is-active-turn::after { content: 'ĐANG ĐÁNH'; position: absolute; top: calc(100% + 5px); left: 50%; transform: translateX(-50%); padding: 3px 7px; border-radius: 99px; background: var(--hq-gold); color: #18271f; font-size: 8px; font-weight: 850; letter-spacing: .08em; white-space: nowrap; }
 .player-zone.is-active-turn .player-info { filter: drop-shadow(0 0 12px #b8e2c877); }
 .player-zone.is-active-turn .turn-badge { background: var(--hq-gold); color: #18271f; }
+#lobbyPlayers small[data-ready="true"] { color: var(--hq-jade); font-weight: 750; }
 .table[data-player-count="5"] .opponent-a { left: 3%; top: 27%; }
 .table[data-player-count="5"] .opponent-b { right: 3%; left: auto; top: 27%; }
 .table[data-player-count="5"] .opponent-c { left: 50%; top: 18px; transform: translateX(-50%); }
@@ -134,3 +135,9 @@ button:disabled { cursor: not-allowed !important; opacity: .48; transform: none 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+.leave-dialog { width:min(440px,calc(100vw - 32px)); padding:28px; border:1px solid var(--line,#42685b); border-radius:20px; color:var(--text,#f5f0df); background:#102b24; box-shadow:0 24px 90px #0009; }
+.leave-dialog::backdrop { background:#020907b8; backdrop-filter:blur(5px); }
+.leave-dialog form { margin:0; }
+.leave-dialog h2 { margin:8px 0; }
+.leave-dialog .dialog-actions { display:flex; justify-content:flex-end; gap:10px; margin-top:24px; }
+.leave-dialog button { min-height:44px; padding:0 18px; }
