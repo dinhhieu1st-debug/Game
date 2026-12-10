@@ -25,7 +25,7 @@ The master prompt explicitly asks for staged work. Do not mark later phases comp
 ## P2 — user systems
 
 - [ ] Verify profile/history/social/invitation/notification/reward/admin APIs with owner and non-owner accounts.
-- [ ] Add idempotency for claims and actions; add missing password recovery/account controls and achievements if approved by product scope.
+- [x] Add server-side idempotency for mission claims, store purchases, and completed-round profile accounting; route and retry tests added. Broader account actions, password recovery and achievements still need review.
 - [ ] Add chat only with moderation, mute, report and retention policy.
 
 ## P3 — experience

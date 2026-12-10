@@ -26,10 +26,13 @@ export async function rewardsRoutes(req,env,url,getUser) {
   if(claim&&req.method==='POST'){
     const mission=missions.find(item=>item.key===claim[1]);if(!mission)return reply({error:'Không tìm thấy nhiệm vụ.'},404);
     const state=await progressFor(env,user.id,mission);if(!state.complete)return reply({error:'Bạn chưa hoàn thành nhiệm vụ.'},409);if(state.claimed)return reply({error:'Phần thưởng đã được nhận.'},409);
-    const inserted=await env.DB.prepare('INSERT OR IGNORE INTO mission_claims(user_id,mission_key,period_key) VALUES(?,?,?)').bind(user.id,mission.key,state.period).run();if(!inserted.meta?.changes)return reply({error:'Phần thưởng đã được nhận.'},409);
     await env.DB.prepare('INSERT INTO player_profiles(user_id,display_name) VALUES(?,?) ON CONFLICT(user_id) DO NOTHING').bind(user.id,user.username).run();
-    await env.DB.prepare('UPDATE player_profiles SET xp=xp+?,style_points=style_points+?,updated_at=CURRENT_TIMESTAMP WHERE user_id=?').bind(mission.xp,mission.points,user.id).run();
-    await env.DB.prepare('INSERT INTO notifications(id,user_id,kind,payload) VALUES(?,?,?,?)').bind(crypto.randomUUID(),user.id,'mission-reward',JSON.stringify({title:mission.title,xp:mission.xp,points:mission.points})).run();
+    const rewardBatch=await env.DB.batch([
+      env.DB.prepare('INSERT OR IGNORE INTO mission_claims(user_id,mission_key,period_key) VALUES(?,?,?)').bind(user.id,mission.key,state.period),
+      env.DB.prepare('UPDATE player_profiles SET xp=xp+?,style_points=style_points+?,updated_at=CURRENT_TIMESTAMP WHERE user_id=? AND changes()=1').bind(mission.xp,mission.points,user.id),
+      env.DB.prepare("INSERT INTO notifications(id,user_id,kind,payload) SELECT ?,?,'mission-reward',? WHERE changes()=1").bind(crypto.randomUUID(),user.id,JSON.stringify({title:mission.title,xp:mission.xp,points:mission.points})),
+    ]);
+    if(!rewardBatch[0]?.meta?.changes)return reply({error:'Reward already claimed.'},409);
     return reply({ok:true,xp:mission.xp,stylePoints:mission.points});
   }
   if(path==='/api/store'&&req.method==='GET'){
@@ -39,9 +42,14 @@ export async function rewardsRoutes(req,env,url,getUser) {
   const buy=path.match(/^\/api\/store\/([\w-]+)\/buy$/);
   if(buy&&req.method==='POST'){
     const item=await env.DB.prepare('SELECT id,cost FROM store_items WHERE id=? AND active=1').bind(buy[1]).first();if(!item)return reply({error:'Vật phẩm không còn trong cửa hàng.'},404);
-    if(await env.DB.prepare('SELECT 1 AS owned FROM user_inventory WHERE user_id=? AND item_id=?').bind(user.id,item.id).first())return reply({error:'Bạn đã sở hữu vật phẩm này.'},409);
-    const debit=await env.DB.prepare('UPDATE player_profiles SET style_points=style_points-? WHERE user_id=? AND style_points>=?').bind(item.cost,user.id,item.cost).run();if(!debit.meta?.changes)return reply({error:'Chưa đủ điểm phong cách.'},409);
-    const bought=await env.DB.prepare('INSERT OR IGNORE INTO user_inventory(user_id,item_id) VALUES(?,?)').bind(user.id,item.id).run();if(!bought.meta?.changes){await env.DB.prepare('UPDATE player_profiles SET style_points=style_points+? WHERE user_id=?').bind(item.cost,user.id).run();return reply({error:'Vật phẩm vừa được mua ở phiên khác.'},409)}
+    const purchase=await env.DB.batch([
+      env.DB.prepare('INSERT OR IGNORE INTO user_inventory(user_id,item_id) SELECT ?,? WHERE EXISTS (SELECT 1 FROM player_profiles WHERE user_id=? AND style_points>=?)').bind(user.id,item.id,user.id,item.cost),
+      env.DB.prepare('UPDATE player_profiles SET style_points=style_points-?,updated_at=CURRENT_TIMESTAMP WHERE user_id=? AND changes()=1').bind(item.cost,user.id),
+    ]);
+    if(!purchase[0]?.meta?.changes){
+      if(await env.DB.prepare('SELECT 1 AS owned FROM user_inventory WHERE user_id=? AND item_id=?').bind(user.id,item.id).first())return reply({error:'Item already owned.'},409);
+      return reply({error:'Not enough style points.'},409);
+    }
     return reply({ok:true});
   }
   if(path==='/api/inventory'&&req.method==='GET'){
