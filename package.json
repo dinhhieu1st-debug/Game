@@ -1,13 +1,15 @@
 {
-    "name":  "sam-bac-web",
-    "private":  true,
-    "type":  "module",
-    "scripts":  {
-                    "test":  "vitest run",
-                    "typecheck":  "tsc --noEmit src/game/SamLocEngine.ts src/game/BotAI.ts src/game/TienLenEngine.ts src/game/turns.ts src/game/roomLifecycle.ts src/game/shuffle.ts --target ES2022 --moduleResolution bundler --skipLibCheck --strict"
-                },
-    "devDependencies":  {
-                            "vitest":  "^3.2.4",
-                            "typescript":  "^5.8.3"
-                        }
+    "name": "sam-bac-web",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "test": "vitest run",
+        "build:game-engine": "node scripts/build-game-engine.js",
+        "typecheck": "tsc --noEmit src/game/SamLocEngine.ts src/game/BotAI.ts src/game/TienLenEngine.ts src/game/turns.ts src/game/roomLifecycle.ts src/game/shuffle.ts src/game/browser.ts --target ES2022 --moduleResolution bundler --skipLibCheck --strict"
+    },
+    "devDependencies": {
+        "esbuild": "^0.28.2",
+        "typescript": "^5.8.3",
+        "vitest": "^3.2.4"
+    }
 }

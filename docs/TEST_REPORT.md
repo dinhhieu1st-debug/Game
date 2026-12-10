@@ -83,3 +83,10 @@ Chromium Playwright was available through the local Python environment and used 
 - Expanded route tests to verify both IP and IP/username denials return 429 before account insertion/password lookup, normalized username keys, and limiter service errors return 503.
 - Local Wrangler with isolated D1 and configured bindings: one registration plus seven wrong-password logins for the same username returned 401; the next attempt and a subsequent correct-password login returned 429. With a separate controlled client IP and distinct unknown usernames, requests 1?30 returned 401 and request 31 returned 429. This confirms the configured local binding thresholds and the same-origin mutation guard.
 - The local test account and D1 persistence were removed. No production login attempts or account data were used. Production per-location distribution, real edge traffic and false-positive behavior remain unverified.
+
+
+## Shared browser game engine ? 2026-12-10
+
+- Added a reproducible esbuild step for the shared pure TypeScript rule engine, bot move selection and settlements; the generated browser asset is loaded before application scripts. Online client move affordances and offline practice now call those shared rules.
+- Regression coverage verifies the practice bot finds a Ti?n L?n ??i th?ng that cuts a single 2. Strict typecheck includes the browser facade; complete Vitest suite: 107 tests in 11 files. `node --check` passed for Worker and browser scripts, `git diff --check` passed, and a direct Node smoke verified S?m straight classification, Ti?n L?n pair-run cut and S?m settlement.
+- The in-app browser service reported no available browser, so an interactive practice/game UI run could not be performed. No visual or production gameplay acceptance is claimed.

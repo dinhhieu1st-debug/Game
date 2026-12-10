@@ -58,24 +58,9 @@ function schedulePracticeTimeout() {
 }
 
 function settleOfflineRound(winnerIndex) {
-  const winner = localPractice.players[winnerIndex];
-  let earned = 0;
-  const results = localPractice.players.map((player, index) => {
-    if (index === winnerIndex) return { id: player.id, delta: 0, reasons: ['Về nhất'] };
-    const cards = player.hand;
-    const rankCounts = new Map();
-    for (const card of cards) rankCounts.set(card.value, (rankCounts.get(card.value) || 0) + 1);
-    const twos = cards.filter(card => card.value === '2').length;
-    const quads = [...rankCounts.values()].filter(count => count === 4).length;
-    const base = localPractice.gameType === 'tienlen' ? cards.length : cards.length === 10 ? 15 : cards.length;
-    const delta = -(base + (localPractice.gameType === 'tienlen' ? 0 : twos * 5 + quads * 10));
-    earned -= delta;
-    return { id: player.id, delta, reasons: [cards.length === 10 ? 'Cóng' : `Còn ${cards.length} lá`, ...(twos ? [`Thối ${twos} lá 2`] : []), ...(quads ? [`Thối ${quads} tứ quý`] : [])] };
-  });
-  results[winnerIndex].delta = earned;
-  results[winnerIndex].reasons = ['Về nhất'];
+  const results = HoiQuanGameEngine.settle(localPractice.gameType, localPractice.players, winnerIndex);
   for (const result of results) offlineTotals[result.id] = (offlineTotals[result.id] || 0) + result.delta;
-  localPractice.winnerId = winner.id;
+  localPractice.winnerId = localPractice.players[winnerIndex].id;
   localPractice.results = results;
 }
 
@@ -146,24 +131,11 @@ function startPractice() {
 }
 
 function practiceClassify(cards) {
-  if (localPractice?.gameType !== 'tienlen') return classify(cards);
-  return classifyTienLen(cards);
+  return HoiQuanGameEngine.classify(cards, localPractice?.gameType || 'sam');
 }
 
 function practiceCanBeat(next, previous) {
-  if (localPractice?.gameType !== 'tienlen') {
-    if (next.type === 'quad' && previous.type === 'single' && previous.n === values.indexOf('2')) return true;
-    if (next.type === 'quad' && previous.type === 'pair' && previous.n === values.indexOf('2')) return true;
-    if (next.type === 'quad' && previous.type === 'quad') return next.n > previous.n;
-    return beats(next, previous);
-  }
-  const singleTwo = previous.type === 'single' && previous.cards?.[0]?.value === '2';
-  const pairTwo = previous.type === 'pair' && previous.cards?.every(card => card.value === '2');
-  if (next.type === 'quad' && (singleTwo || pairTwo)) return true;
-  if (next.type === 'pair-run' && next.length === 3 && singleTwo) return true;
-  if (next.type === 'pair-run' && next.length >= 4 && (pairTwo || previous.type === 'quad')) return true;
-  if (next.type !== previous.type || next.length !== previous.length) return false;
-  return next.high > previous.high || next.high === previous.high && next.highSuit > previous.highSuit;
+  return HoiQuanGameEngine.beats(next, previous, localPractice?.gameType || 'sam');
 }
 
 function advancePracticePass(playerIndex) {
@@ -216,18 +188,13 @@ function playPractice(playerIndex, selected) {
 }
 
 function choosePracticeBotPlay(player) {
-  const candidates = [];
-  const cards = player.hand;
-  for (let mask = 1; mask < (1 << cards.length); mask++) {
-    const selected = cards.filter((_, i) => mask & (1 << i));
-    const combo = practiceClassify(selected);
-    if (!combo || (localPractice.table && !practiceCanBeat(combo, localPractice.table.combo))) continue;
-    if (localPractice.gameType !== 'tienlen' && selected.length === cards.length && selected.some(card => card.value === '2')) continue;
-    if (localPractice.mustOpen && player.id === localPractice.players[localPractice.turn].id && !selected.some(card => card.value === localPractice.openingCard.value && card.suit === localPractice.openingCard.suit)) continue;
-    candidates.push({ selected, combo });
+  let selected = HoiQuanGameEngine.chooseBot(player.hand, localPractice.gameType, localPractice.table);
+  if (!selected) return null;
+  if (localPractice.gameType !== 'tienlen' && selected.length === player.hand.length && selected.some(card => card.value === '2')) return null;
+  if (localPractice.mustOpen && !selected.some(card => card.value === localPractice.openingCard.value && card.suit === localPractice.openingCard.suit)) {
+    selected = player.hand.find(card => card.value === localPractice.openingCard.value && card.suit === localPractice.openingCard.suit) ? [localPractice.openingCard] : null;
   }
-  candidates.sort((a, b) => a.selected.length - b.selected.length || a.combo.n - b.combo.n);
-  return candidates[0]?.selected || null;
+  return selected;
 }
 
 function runPracticeBot() {

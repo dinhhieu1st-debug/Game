@@ -4,7 +4,7 @@
 import {validateBaoMot} from './SamLocEngine';
 
 import {canBeat,checkInstantWin,createDeck,getCombinationType,calculateSettlement} from './SamLocEngine';
-import {chooseBotPlay} from './BotAI';
+import {chooseBotPlay,choosePracticePlay} from './BotAI';
 import {canTienLenBeat,calculateTienLenPoints,getTienLenCombination,lowestTienLenCard,validateTienLenPlay} from './TienLenEngine';
 import {secureShuffle} from './shuffle';
 import {advancePass} from './turns';
@@ -37,6 +37,7 @@ describe('Sam Loc engine',()=>{
  it('recognizes five pairs and adds leftover quad and two practice penalties',()=>{const suits=['clubs','diamonds','hearts','spades'];const pairs=['3','4','5','6','7'].flatMap(rank=>suits.slice(0,2).map(suit=>card(rank,suit)));expect(checkInstantWin(pairs)).toBe('five-pairs');const quad=['spades','hearts','diamonds','clubs'].map(suit=>card('7',suit));const twos=[card('2','spades'),card('2','hearts')];const out=calculateSettlement([{id:'w',winner:true,remaining:[]},{id:'l',remaining:[...quad,...twos]}]);expect(out.find(x=>x.id==='l')?.delta).toBe(-26)});
 
  it('chooses the lowest legal response in practice mode',()=>{const hand=[card('3'),card('4','hearts'),card('8','clubs')];const picked=chooseBotPlay(hand,getCombinationType([card('3','diamonds')]),[8,7,5]);expect(picked?.[0].rank).toBe('4')});
+ it('uses the shared Tiến Lên rules engine for practice bot cuts',()=>{const hand=['5','5','6','6','7','7'].map((rank,index)=>card(rank,index%2?'hearts':'spades'));const previous=getTienLenCombination([card('2')])!;const picked=choosePracticePlay(hand,'tienlen',previous);expect(picked).toHaveLength(6);expect(getTienLenCombination(picked!)?.type).toBe('pair-run');expect(canTienLenBeat(getTienLenCombination(picked!)!,previous)).toBe(true)});
 
  it('recognizes Tiến Lên straights and consecutive pairs while excluding twos',()=>{expect(getTienLenCombination(['5','6','7'].map(rank=>card(rank)))?.type).toBe('straight');expect(getTienLenCombination(['5','6','7'].flatMap(rank=>[card(rank,'spades'),card(rank,'hearts')]))?.type).toBe('pair-run');expect(getTienLenCombination(['A','2','3'].map(rank=>card(rank)))).toBeNull()});
  it('applies configured Tiến Lên cuts for a 2 and a pair of 2s',()=>{const two=card('2'),pair=[card('2','spades'),card('2','hearts')],quad=['7','7','7','7'].map((rank,i)=>card(rank,['spades','clubs','diamonds','hearts'][i])),run=['5','6','7'].flatMap(rank=>[card(rank,'spades'),card(rank,'hearts')]),longRun=['5','6','7','8'].flatMap(rank=>[card(rank,'spades'),card(rank,'hearts')]);expect(canTienLenBeat(getTienLenCombination(quad)!,getTienLenCombination([two])!)).toBe(true);expect(canTienLenBeat(getTienLenCombination(run)!,getTienLenCombination([two])!)).toBe(true);expect(canTienLenBeat(getTienLenCombination(longRun)!,getTienLenCombination(pair)!)).toBe(true)});
