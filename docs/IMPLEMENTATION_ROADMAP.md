@@ -12,7 +12,7 @@ The master prompt explicitly asks for staged work. Do not mark later phases comp
 - [x] Add owner-only manual host transfer and waiting-room kick with rejoin denial and socket removal.
 - [x] Separate active room membership from match seats; forfeit removes access, preserves the seat/turn, transfers owner if needed, and uses existing validated timeout actions.
 - [x] Add Cloudflare approximate per-location rate limits for auth IPs, auth IP/name pairs, and room creation; deployment bindings confirmed, but live 429 behavior remains unverified.
-- [ ] Complete security header/CSP review; same-origin mutation guard added, but CSP remains open.
+- [x] Add and verify security headers/CSP for Worker responses and static assets; same-origin mutation guard remains in place. Live rate-limit responses, browser CSP review and penetration testing remain open release gates.
 - [ ] Add Durable Object/D1 failure recovery and reconnect grace integration tests. Client transient-error restoration and socket retry are implemented; stale-tab/final-socket callbacks have DO tests, but reconnect grace policy and browser/network-fault integration remain open.
 
 ## P1 — multiplayer completion

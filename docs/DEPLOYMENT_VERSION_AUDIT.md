@@ -116,3 +116,10 @@ The public site and current source are checked as separate evidence. A successfu
 - Added regression tests for stale old-tab socket closure and final-socket disconnect semantics. `npm test`: 71 tests pass; typecheck, Worker/app syntax, diff check and Wrangler dry-run pass.
 - Cloudflare Version ID `e8fc1607-8ba6-42c3-8b03-38112314e42c` is serving the Worker. Production health returned `{"ok":true}`; `/app.js` returned 200 and contained the recovery code. No production D1 data was modified.
 - Browser fault injection and authenticated multi-device reconnect remain untested; this deployment does not close the reconnect E2E release gate.
+
+## CSP and static asset security headers — 2026-12-10
+
+- Commits `46e8d27` and `42bb8e4` add a Worker response security-header wrapper and Cloudflare `_headers` configuration. The static asset rule is needed because Cloudflare can serve assets without invoking the Worker.
+- Production version `d8445ca5-347d-431e-85b0-5d4e0fbbf912` was checked: `/`, `/app.js`, and `/api/health` returned HTTP 200. CSP, `X-Frame-Options`, and `X-Content-Type-Options` were present on the expected static/API responses.
+- Local suite: 72 tests pass, including Worker header assertions and `_headers` configuration checks. Syntax/typecheck/diff and Wrangler dry-run pass. No production data was modified.
+- Browser CSP violation review and penetration testing remain unperformed.

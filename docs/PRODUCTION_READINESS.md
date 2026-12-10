@@ -6,22 +6,29 @@
 
 ## Current evidence
 
-- Deployed Worker Version ID: e8fc1607-8ba6-42c3-8b03-38112314e42c; reconnect recovery behavior and deployment smoke are recorded in DEPLOYMENT_VERSION_AUDIT.md.
+- Deployed Worker Version ID: d8445ca5-347d-431e-85b0-5d4e0fbbf912; static asset and API security headers plus reconnect recovery are recorded in DEPLOYMENT_VERSION_AUDIT.md.
 - Production `/` and `/api/health` returned HTTP 200 before this phase. Cloudflare did not provide the source Git SHA.
 - The active-forfeit phase required no schema change. A separate audit then found the invitation table missing from migration history; D1 migration `0008_room_invitations.sql` was applied to production on 2026-12-10, and Wrangler now reports no pending migrations. Authenticated invitation API behavior has not yet been exercised end to end.
-- Local checks: 71 automated tests, strict typecheck, Worker/app syntax checks, diff check, Wrangler dry-run.
+- Local checks: 72 automated tests, strict typecheck, Worker/app syntax checks, diff check, Wrangler dry-run.
 - Test scope and unverified flows are recorded in `TEST_REPORT.md` and `ROOM_LIFECYCLE_TEST_REPORT.md`.
 
 ## Open release gates
 
 1. Authenticated 2–5 client browser gameplay, reconnect and multi-tab behavior.
-2. Verify live rate-limit responses, complete CSP/security header review and add negative authorization tests.
+2. Verify live rate-limit responses, CSP violation behavior across browsers and add negative authorization tests.
 3. Reconnect grace, invitation/private-room authorization and complete room/match/member state machines; active forfeit now has a local handler policy, but browser verification remains open.
 4. Social, reward, history, admin and moderation API integration/permission tests.
 5. Isolated staging, CI, D1 backup/restore rehearsal, DO recovery and cleanup monitoring.
 6. Responsive/accessibility review, load measurements, privacy and legal review.
 
 See `RELEASE_READINESS.md` and `IMPLEMENTATION_ROADMAP.md`. Do not characterize the game as commercially complete until these gates have evidence.
+
+## CSP and security headers — 2026-12-10
+
+- Commit `46e8d27` adds CSP and baseline security headers to Worker responses; commit `42bb8e4` adds Cloudflare `_headers` for static assets that bypass the Worker.
+- Production version `d8445ca5-347d-431e-85b0-5d4e0fbbf912` serves `/`, `/app.js`, and `/api/health` with CSP and expected baseline headers; these endpoints returned HTTP 200.
+- Local suite: 72 tests pass, including CSP/header response checks and `_headers` configuration checks; typecheck, syntax, diff and Wrangler dry-run pass. CSP permits inline styles because the UI sets styles dynamically but blocks inline scripts and external script origins.
+- Browser CSP violation review, cross-browser UI acceptance and penetration testing are still outstanding.
 
 ## Admin moderation idempotency — 2026-12-10
 
