@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master, feature/full-product-completion]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Audit dependencies
+        run: npm audit --audit-level=moderate
+      - name: Run automated tests
+        run: npm test
+      - name: Typecheck game modules
+        run: npm run typecheck
+      - name: Check JavaScript syntax
+        run: node --check worker.js && node --check app.js && node --check offline.js && node --check profile.js && node --check round.js
