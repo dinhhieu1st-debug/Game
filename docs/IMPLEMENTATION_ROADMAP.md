@@ -14,7 +14,7 @@ The master prompt explicitly asks for staged work. Do not mark later phases comp
 - [x] Separate active room membership from match seats; forfeit removes access, preserves the seat/turn, transfers owner if needed, and uses existing validated timeout actions.
 - [x] Add Cloudflare approximate per-location rate limits for auth IPs, auth IP/name pairs, and room creation; deployment bindings confirmed, but live 429 behavior remains unverified.
 - [x] Add and verify security headers/CSP for Worker responses and static assets; same-origin mutation guard remains in place. Live rate-limit responses, browser CSP review and penetration testing remain open release gates.
-- [x] Persist room/match state and a pending D1 directory projection marker in Durable Object storage before syncing D1; retry transient D1 projection failures from the room alarm and on the next room request. Failure-injection tests cover D1 outage/recovery and DO storage failure before D1 writes.
+- [x] Persist room/match state and a pending D1 directory projection marker in Durable Object storage before syncing D1; retry transient D1 projection failures with capped exponential backoff (5s–5m) from the room alarm and on the next room request. Failure-injection tests cover repeated D1 outage/recovery and DO storage failure before D1 writes.
 - [ ] Verify alarm delivery/reconciliation during production-like D1 outages and failure across the final marker/alarm write; real browser/network-fault integration remains open.
 
 ## P1 — multiplayer completion

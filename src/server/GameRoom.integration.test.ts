@@ -63,12 +63,13 @@ describe('GameRoom lifecycle integration', () => {
   });
 
   it('keeps the room state authoritative and retries a failed D1 directory projection from its alarm', async () => {
-    const DB = fakeDirectoryDb(1);
+    const DB = fakeDirectoryDb(2);
     const { room, storage } = makeRoom({ DB });
     const created = await room.fetch(request('/r-create', 'a', 'POST', { roomId: 'ROOM01', name: 'Test room', gameType: 'sam', maxPlayers: 5 }));
     expect(created.status).toBe(200);
     let state = await storage.get('state') as any;
     expect(state).toMatchObject({ status: 'waiting', directorySyncPending: true });
+    expect(state.directorySyncAttempts).toBe(1);
     expect(storage.alarmAt).toBe(state.directorySyncAt);
     expect(DB.runs).toBe(1);
 
@@ -77,10 +78,19 @@ describe('GameRoom lifecycle integration', () => {
     await room.alarm();
 
     state = await storage.get('state') as any;
+    expect(state.directorySyncAttempts).toBe(2);
+    expect(state.directorySyncAt - Date.now()).toBeGreaterThan(9_000);
+    expect(state.directorySyncAt - Date.now()).toBeLessThanOrEqual(10_000);
+    state.directorySyncAt = Date.now() - 1;
+    await storage.put('state', state);
+    await room.alarm();
+
+    state = await storage.get('state') as any;
     expect(state.status).toBe('waiting');
     expect(state).not.toHaveProperty('directorySyncPending');
     expect(state).not.toHaveProperty('directorySyncAt');
-    expect(DB.runs).toBe(2);
+    expect(state).not.toHaveProperty('directorySyncAttempts');
+    expect(DB.runs).toBe(3);
     expect(DB.lastBindings).toEqual(expect.arrayContaining(['ROOM01', 'sam', 5, 1, '["a"]', 'waiting']));
     expect(storage.alarmAt).toBe(state.roomExpiresAt);
   });
