@@ -6,6 +6,7 @@ The master prompt explicitly asks for staged work. Do not mark later phases comp
 
 - [x] Compare current repository, production health/version, and deployment configuration; document evidence limits.
 - [x] Enforce room-member access to private room state.
+- [x] Allowlist public room actions so internal DO operations cannot be invoked through caller-controlled room paths; regression test confirms room overwrite action is denied before reaching the DO.
 - [x] Add room READY/NOT_READY, broadcast it, and gate start on connected, ready members.
 - [x] Make waiting/finished leave idempotent; transfer host deterministically; close empty rooms.
 - [x] Add owner-only waiting-room close, notify connected members, expire abandoned waiting rooms, and clean closed/finished state after retention.

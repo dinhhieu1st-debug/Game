@@ -18,6 +18,7 @@ The Worker serves static assets and authenticates room actions from the HTTP-onl
 - Password hashes and session records are server-side; the browser receives a Secure, HttpOnly session cookie.
 - Authentication and room creation now use Cloudflare Rate Limiting bindings; the configured simple limits are approximate per location, not a strict global quota.
 - Room gameplay state is owned by the Durable Object rather than client local storage.
+- The public room action router now allowlists client actions, keeping internal Durable Object operations such as room creation and administrative close inaccessible through user-controlled action paths.
 - D1 access uses prepared statements in the inspected modules.
 - Room state changes increment `stateVersion`; turn timers use Durable Object alarms.
 - D1 room metadata has explicit lifecycle timestamps and a visibility column.

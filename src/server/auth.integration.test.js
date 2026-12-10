@@ -101,4 +101,17 @@ describe('authentication and cross-device session flow', () => {
     expect((await worker.fetch(req, { DB: db })).status).toBe(403);
     expect(db.users.size).toBe(0);
   });
+
+  it('does not expose internal room creation actions through the authenticated room router', async () => {
+    const db = new AuthDb();
+    const registered = await worker.fetch(request('/api/register', { method: 'POST', body: { username: 'roomguard', password: 'correct-horse-42' } }), { DB: db });
+    const cookie = registered.headers.get('set-cookie').split(';')[0];
+    let durableObjectCalls = 0;
+    const ROOMS = { idFromName: value => value, get: () => ({ fetch: async () => { durableObjectCalls++; return new Response('should not reach Durable Object'); } }) };
+
+    const response = await worker.fetch(request('/api/rooms/ROOM01/r-create', { method: 'POST', body: { roomId: 'ROOM01', name: 'overwrite' }, cookie }), { DB: db, ROOMS });
+
+    expect(response.status).toBe(404);
+    expect(durableObjectCalls).toBe(0);
+  });
 });

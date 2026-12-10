@@ -4,7 +4,7 @@ Date: 2026-12-10. Branch: `feature/full-product-completion`.
 
 ## Automated evidence
 
-- Current `npm test`: 89 tests passed in 11 files. Historical P0-phase coverage is retained below; tests added later cover reconnect grace, D1 projection failure/retry, CSP headers, auth/session and profile routes.
+- Current `npm test`: 90 tests passed in 11 files. Historical P0-phase coverage is retained below; tests added later cover reconnect grace, D1 projection failure/retry, public room action authorization, CSP headers, auth/session and profile routes.
 - `npm run typecheck`: strict TypeScript check passed for game engines, turns, shuffle and room lifecycle helpers.
 - `node --check worker.js` and `node --check app.js`: passed.
 - `git diff --check`: passed.
@@ -16,6 +16,7 @@ Date: 2026-12-10. Branch: `feature/full-product-completion`.
 - Pure pass-transition tests cover 2–5 seats.
 - HTTP/DO tests cover cross-origin mutation rejection, wrong-turn play, non-owned cards, server turn advancement and concurrent start serialization.
 - Worker auth-route tests cover register validation, password hash storage, login failure/success, case-insensitive account lookup, secure session cookie, session use from another request/device, logout invalidation and cross-origin mutation rejection. D1 is a test fake; Cloudflare `crypto.subtle.timingSafeEqual` is polyfilled in Node tests.
+- Authenticated Worker routing test verifies the internal room creation action returns 404 and does not call the Durable Object through the public `/api/rooms/:code/:action` route.
 - Profile route tests cover private profile/history auth, caller-only profile edits, invalid display-name rejection, history owner scoping, public achievements and whitelisted leaderboard sorting. The database is a route fake, not live D1.
 - Logout UI now confirms and completes room leave/forfeit before ending the session; this browser interaction has syntax review but no automated browser acceptance.
 
