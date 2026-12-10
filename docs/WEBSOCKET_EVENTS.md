@@ -11,3 +11,7 @@ The current protocol is intentionally small and is not yet the event catalogue i
 - `room.stateVersion` increases on each durable save; the browser ignores older versions.
 
 No typed event IDs, server sequence, action IDs, ACK/replay, schema negotiation, heartbeat metrics or browser-level fault-injection test exists. Socket messages are not persisted as a replayable event log. See `TEST_REPORT.md` before relying on this protocol in production.
+
+## Turn clock
+
+Each `playing` room snapshot includes a server-authoritative `turnDeadline` (Unix milliseconds) and `serverNow` for client clock-offset compensation. Each turn lasts 10 seconds. A Durable Object alarm automatically passes when a trick is active; when leading a trick, it plays the player's lowest card (or the required opening card in Tiến Lên). Successful plays and passes arm the next turn's deadline. The browser countdown is presentation only; the Durable Object enforces the deadline.

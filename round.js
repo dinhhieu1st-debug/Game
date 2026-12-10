@@ -58,6 +58,25 @@ document.querySelector('#samCall').onclick = () => chooseSam('call');
 document.querySelector('#samDecline').onclick = () => chooseSam('pass');
 
 let samClock = null;
+let turnClock = null;
+function updateTurnClock(deadline, active, serverNow) {
+  clearInterval(turnClock);
+  const clock = document.querySelector('#turnClock');
+  if (!clock) return;
+  clock.classList.toggle('hidden', !active || !deadline);
+  clock.classList.remove('urgent');
+  if (!active || !deadline) return;
+  const value = document.querySelector('#turnClockValue');
+  const clockOffset = Number.isFinite(serverNow) ? serverNow - Date.now() : 0;
+  const tick = () => {
+    const clientNow = Date.now() + clockOffset;
+    const remaining = Math.max(0, Math.ceil((deadline - clientNow) / 1000));
+    value.textContent = String(remaining);
+    clock.classList.toggle('urgent', remaining <= 3);
+  };
+  tick();
+  turnClock = window.setInterval(tick, 100);
+}
 function updateSamClock(deadline) {
   clearInterval(samClock);
   const label = document.querySelector('#samCountdown');
@@ -70,6 +89,7 @@ function updateSamClock(deadline) {
 renderServerTable = function (room) {
   baseRenderServerTable(room);
   renderRoundSummary(room);
+  updateTurnClock(room?.turnDeadline, room?.status === 'playing', room?.serverNow);
   const open = room?.status === 'sam-check';
   samControls.classList.toggle('hidden', !open);
   document.querySelector('#samCall').disabled = !open || room.samDecision !== null;

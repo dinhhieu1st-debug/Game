@@ -64,6 +64,12 @@ button:disabled { cursor: not-allowed !important; opacity: .48; transform: none 
 .auth-submit { min-height: 48px; }
 .table { isolation: isolate; min-height: clamp(560px,72vh,740px); }
 .center-play { width: min(76%,560px); }
+.turn-clock { display: inline-flex; align-items: baseline; gap: 7px; margin-top: 13px; padding: 8px 13px; border: 1px solid #88cba566; border-radius: 14px; background: #071b17a8; color: var(--hq-jade); font-variant-numeric: tabular-nums; box-shadow: 0 7px 22px #00110f55; }
+.turn-clock span { min-width: 1.2em; font-size: 24px; font-weight: 800; line-height: 1; }
+.turn-clock small { color: #bfd4c7; font-size: 9px; font-weight: 800; letter-spacing: .11em; }
+.turn-clock.urgent { border-color: #e88679bb; background: #48231fdf; color: #ff9b8d; animation: turn-pulse 600ms ease-in-out infinite alternate; }
+.turn-clock.urgent small { color: #ffd0c9; }
+@keyframes turn-pulse { to { box-shadow: 0 0 0 4px #e8867927, 0 7px 22px #00110f55; } }
 .played-cards { display: flex; justify-content: center; gap: 4px; }
 .played-cards .real-card { border-radius: 9px !important; box-shadow: 0 10px 24px #001b17a6, 0 2px 3px #fff8; }
 .hand { scrollbar-width: thin; scrollbar-color: #8fbca066 transparent; }

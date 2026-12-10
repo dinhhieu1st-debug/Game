@@ -21,7 +21,7 @@
   <link rel="stylesheet" href="sam.css" />
   <link rel="stylesheet" href="rewards.css" />
   <link rel="stylesheet" href="admin.css" />
-  <link rel="stylesheet" href="premium.css?v=font-fix-20261210" />
+  <link rel="stylesheet" href="premium.css?v=turn-clock-10s-20261210-2" />
 </head>
 <body>
   <section id="authScreen" class="auth-screen"><div class="auth-card"><p class="eyebrow">HỘI QUÁN BỐN MÙA · ONLINE</p><h1 id="authTitle">Đăng nhập</h1><p>Tài khoản của bạn, sẵn sàng trên mọi thiết bị.</p><form id="authForm"><label for="username">Tên người chơi</label><input id="username" placeholder="Ví dụ: samthu1988" minlength="3" maxlength="20" autocomplete="username" required><label for="password">Mật khẩu</label><input id="password" type="password" placeholder="Nhập mật khẩu" minlength="8" maxlength="128" autocomplete="current-password" required><button class="auth-submit" type="submit">Đăng nhập</button></form><button class="link-btn" id="toggleAuth">Chưa có tài khoản? Đăng ký</button><p id="authError"></p><div class="auth-foot">Chơi vui vẻ · Tôn trọng mọi người</div></div><aside class="auth-brand"><span class="brand-mark">♠</span><p>TIẾN LÊN · SÂM BẮC · BỐN MÙA</p><h2>Bốn mùa hội tụ<br>một cuộc vui.</h2><span class="brand-card card-one">A♠</span><span class="brand-card card-two">K♦</span></aside></section>
@@ -43,7 +43,7 @@
       <div class="opponent opponent-a"><span class="avatar">M</span><div><b>Minh</b><small>10 lá</small></div></div>
       <div class="opponent opponent-b"><span class="avatar">L</span><div><b>Lan</b><small>10 lá</small></div></div>
       <div class="opponent opponent-c"><span class="avatar">T</span><div><b>Tuấn</b><small>10 lá</small></div></div>
-      <div class="center-play"><div class="turn-note" id="turnNote">Đến lượt của bạn</div><div class="last-play" id="lastPlay">Chưa có quân bài nào được đánh</div><div class="played-cards" id="playedCards"></div></div>
+      <div class="center-play"><div class="turn-note" id="turnNote">Đến lượt của bạn</div><div class="turn-clock hidden" id="turnClock" aria-label="Thời gian còn lại của lượt"><span id="turnClockValue">10</span><small>GIÂY CÒN LẠI</small></div><div class="last-play" id="lastPlay">Chưa có quân bài nào được đánh</div><div class="played-cards" id="playedCards"></div></div>
       <div class="player-zone"><div class="player-info"><span class="avatar avatar-self">B</span><div><b id="tablePlayerName">Bạn</b><small id="playerCount">10 lá</small></div><span class="turn-badge" id="turnBadge">LƯỢT CỦA BẠN</span></div><div class="hand" id="hand"></div><div class="actions"><button class="secondary" id="sortBtn">Xếp bài</button><button class="secondary" id="passBtn">Bỏ lượt</button><button class="primary" id="playBtn">Đánh bài</button></div></div>
     </section>
     <section class="round-summary hidden" id="roundSummary" aria-live="polite"></section>
