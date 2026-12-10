@@ -76,3 +76,10 @@ The public site and current source are checked as separate evidence. A successfu
 - Worker source commit `44c1ec7` (`Harden room invitation consistency`) deployed as Version ID `3e329d72-a86b-4123-86e0-c00a395d21ee`.
 - Production `/api/health` returned `{"ok":true}`; unauthenticated `GET /api/invitations` returned 401 as expected; Wrangler reports no pending D1 migrations. No production invite or account was created or changed.
 - Full automated suite: 48 tests pass; strict typecheck and deploy dry-run pass. Tests exercise the invitation route module with a fake D1/DO boundary, not authenticated browser sessions against production.
+
+## Friend request race repair — 2026-12-10
+
+- Commit `c46f667` makes a declined friend request resendable, saves a new request and notification in a D1 batch, and creates mutual friend rows only if the pending-to-accepted compare-and-set succeeds.
+- Tests cover resend after decline, mutual friend creation on acceptance, a decline/block race that must not create friendship, and duplicate pending requests. SQLite execution of the same conditional D1 batch statements passed; total Vitest suite: 52 tests.
+- Cloudflare Version ID `1a073ba6-ef0e-43b1-a50b-11eff68263ce` is serving the Worker. Production health returned `{"ok":true}`; unauthenticated `/api/friends` returned 401. No production social records were changed.
+- Authenticated two-account browser E2E remains outstanding; broader search/block/remove/notification and account lifecycle flows still need verification.
