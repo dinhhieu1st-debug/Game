@@ -2,14 +2,14 @@
 
 ## State
 
-**PARTIAL — not ready for a broad commercial/public release.** This project has an active Cloudflare Worker, D1 and Durable Object backend. The current change adds a server-enforced 60-second reconnect grace with unit and direct DO handler tests, but multi-device acceptance and operational readiness are not evidenced.
+**PARTIAL ? not ready for a broad commercial/public release.** This project has an active Cloudflare Worker, D1 and Durable Object backend. The latest change prevents duplicate play/pass clicks while a request is pending; requestId replay recovery, production multi-device acceptance and operational readiness remain open.
 
 ## Current evidence
 
-- Latest deployed Worker Version ID: `8d3ec306-da98-4fd4-8f8d-d56810aebedb` (2026-12-11), commit `4d35b5c`. Production `/`, `/app.js` and `/api/health` returned HTTP 200; health body was `{"ok":true}`. No existing production room was accessed for migration verification.
+- Latest deployed Worker Version ID: `857e5aa6-1d9b-4dd5-a2e8-66104abaae21` (2026-12-11), commit `be77654`. Production `/`, `/app.js` and `/api/health` returned HTTP 200; health body was `{"ok":true}`. The live app bundle contains the pending-action button guard and monotonic state acceptance. No existing production room was accessed or mutated.
 - Production `/` and cache-busted `/app.js` returned HTTP 200; CSP is present on page, asset and API responses; `/api/health` returned `{"ok":true}` and unauthenticated room routes returned 401.
 - The active-forfeit phase required no schema change. A separate audit then found the invitation table missing from migration history; D1 migration `0008_room_invitations.sql` was applied to production on 2026-12-10, and Wrangler now reports no pending migrations. Authenticated invitation API behavior has not yet been exercised end to end.
-- Latest local checks: 111 automated tests in 11 files, strict typecheck including the browser facade and stable-seat module, Worker/app/offline syntax checks, direct game-engine bundle smoke, diff check and Wrangler dry-run.
+- Latest local checks: 111 automated tests in 11 files, strict typecheck including the browser facade and stable-seat module, Worker/app syntax checks, diff check and Wrangler dry-run.
 - Test scope and unverified flows are recorded in `TEST_REPORT.md` and `ROOM_LIFECYCLE_TEST_REPORT.md`.
 
 ## Durable Object / D1 projection retry — 2026-12-10
