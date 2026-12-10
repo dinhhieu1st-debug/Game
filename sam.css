@@ -1,0 +1,1 @@
+.sam-controls{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin:0 0 8px}.sam-controls button{min-height:42px;padding:10px 15px;border-radius:10px;font-weight:800;cursor:pointer}.sam-controls button:disabled{opacity:.55;cursor:default}.sam-controls span{min-width:52px;color:#dabb75;font-size:12px;font-weight:800}

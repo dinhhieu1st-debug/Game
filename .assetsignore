@@ -1,13 +1,14 @@
-# wrangler files
-.wrangler
-.dev.vars*
-!.dev.vars.example
-.env*
-!.env.example
-/_worker.js
-/_routes.json
-/functions
-node_modules
-.git
-.DS_Store
-.npmrc
+# Files used only for local development and tests
+/node_modules/**
+/.git/**
+/.wrangler/**
+/src/**
+/docs/**
+/migrations/**
+/package.json
+/package-lock.json
+/.gitignore
+/.assetsignore
+/wrangler.jsonc
+/schema.sql
+/README.md

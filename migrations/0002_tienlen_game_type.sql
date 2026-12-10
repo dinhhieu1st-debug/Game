@@ -1,0 +1,1 @@
+ALTER TABLE rooms ADD COLUMN game_type TEXT NOT NULL DEFAULT 'sam';

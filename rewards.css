@@ -1,0 +1,21 @@
+.mission-grid,.store-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:20px}
+.mission-card,.store-item{display:flex;flex-direction:column;align-items:flex-start;gap:9px;min-width:0;padding:18px;border:1px solid #4c6652;border-radius:14px;background:linear-gradient(145deg,#1b3b30,#142820)}
+.mission-card>small:first-child{color:#dfc57e;letter-spacing:1.5px;font-size:9px;font-weight:800}
+.mission-card h3,.store-item h3{font:600 20px Georgia,serif;color:#ecdfba;margin:0}
+.mission-card p,.store-item p{min-height:35px;margin:0;color:#a9b9a8;font-size:13px;line-height:1.5}
+.mission-card>small:last-of-type,.store-item>small{color:#cfddc9}
+.mission-progress{height:7px;width:100%;overflow:hidden;border-radius:99px;background:#0c1c18}
+.mission-progress span{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#73a786,#e2c777)}
+.mission-card button{margin-top:auto}
+.collection-balance{padding:12px 16px;border:1px solid #665d3d;border-radius:10px;background:#202e25;color:#c4d1bd}
+.collection-balance b{color:#e4cb82;font-size:18px;margin-left:8px}
+.store-item{position:relative;overflow:hidden}
+.store-preview{display:grid;place-items:center;width:52px;height:52px;border-radius:13px;background:radial-gradient(circle,#e3cb83,#7b7652);color:#16332a;font-size:24px}
+.store-preview.card_back{background:repeating-linear-gradient(45deg,#234f43,#234f43 4px,#c8a85c 4px,#c8a85c 6px);color:#f0e2b7}
+.store-item button{margin-top:auto}
+.profile-title{display:inline-flex;padding:6px 11px;border:1px solid #9a835053;border-radius:99px;color:#dfca8d;font-size:12px}
+body[data-theme="theme-autumn"]{background:radial-gradient(ellipse at 18% 5%,#453721 0,transparent 35%),radial-gradient(ellipse at 90% 12%,#38231e 0,transparent 25%),#171310}
+body[data-theme="theme-autumn"] .table{background:radial-gradient(ellipse at center,#5a3b27,#29221a 72%)}
+body[data-theme="theme-autumn"] .tab.active{background:linear-gradient(135deg,#e4bd73,#d27a58)}
+body[data-card-back="back-lantern"] .opponent-card-back{background:repeating-linear-gradient(45deg,#2d3c2d,#2d3c2d 3px,#c6a85e 3px,#c6a85e 5px)}
+@media(max-width:650px){.mission-grid,.store-grid{grid-template-columns:1fr}}

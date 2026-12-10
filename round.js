@@ -1,0 +1,96 @@
+const baseRenderServerTable = renderServerTable;
+
+function renderRoundSummary(room) {
+  const panel = document.querySelector('#roundSummary');
+  if (!panel) return;
+  panel.replaceChildren();
+  if (room?.status !== 'finished') {
+    panel.classList.add('hidden');
+    return;
+  }
+  panel.classList.remove('hidden');
+  const winnerEvent = room.events?.findLast(event => event.type === 'winner');
+  const winner = room.players.find(player => String(player.id) === String(room.roundWinner)) || room.players.find(player => player.name === winnerEvent?.name);
+  const title = document.createElement('h2');
+  title.textContent = winner ? `${winner.name} thắng ván này` : 'Ván đã kết thúc';
+  panel.append(title);
+  const subtitle = document.createElement('p');
+  subtitle.textContent = 'Kết quả điểm luyện tập · không quy đổi';
+  panel.append(subtitle);
+  const results = room.results || [];
+  for (const player of room.players) {
+    const result = results.find(item => String(item.id) === String(player.id));
+    const row = document.createElement('div');
+    row.className = 'round-result' + (String(player.id) === String(room.roundWinner) ? ' winner' : '');
+    const name = document.createElement('b');
+    name.textContent = player.name;
+    const score = document.createElement('span');
+    score.className = 'score' + ((result?.delta || 0) < 0 ? ' negative' : '');
+    score.textContent = `${(result?.delta || 0) > 0 ? '+' : ''}${result?.delta || 0} điểm · Tổng ${player.practicePoints || 0}`;
+    row.append(name, score);
+    const reasons = document.createElement('small');
+    reasons.textContent = result?.reasons?.join(' · ') || (String(player.id) === String(room.roundWinner) ? 'Về nhất' : `Còn ${player.count} lá`);
+    row.append(reasons);
+    if (Array.isArray(player.remaining) && player.remaining.length) {
+      const cards = document.createElement('div');
+      cards.className = 'revealed-hand';
+      cards.setAttribute('aria-label', `Bài còn lại của ${player.name}`);
+      for (const card of player.remaining) cards.append(cardNode(card, true));
+      row.append(cards);
+    }
+    panel.append(row);
+  }
+}
+
+const samControls = document.createElement('div');
+samControls.className = 'sam-controls hidden';
+samControls.innerHTML = '<button type="button" class="primary" id="samCall">Báo Sâm</button><button type="button" class="secondary" id="samDecline">Không Sâm</button><span id="samCountdown"></span>';
+document.querySelector('.actions')?.prepend(samControls);
+
+async function chooseSam(choice) {
+  if (!currentRoom || currentRoom.roomId === 'OFFLINE') return notify('Báo Sâm chỉ có trong phòng online.');
+  try {
+    const result = await apiRoom('/' + currentRoom.roomId + '/sam-decision', { choice });
+    acceptState(result);
+  } catch (error) { notify(error.message); }
+}
+document.querySelector('#samCall').onclick = () => chooseSam('call');
+document.querySelector('#samDecline').onclick = () => chooseSam('pass');
+
+let samClock = null;
+function updateSamClock(deadline) {
+  clearInterval(samClock);
+  const label = document.querySelector('#samCountdown');
+  if (!deadline) { label.textContent = ''; return; }
+  const tick = () => { label.textContent = `${Math.max(0, Math.ceil((deadline - Date.now()) / 1000))} giây`; };
+  tick();
+  samClock = window.setInterval(tick, 250);
+}
+
+renderServerTable = function (room) {
+  baseRenderServerTable(room);
+  renderRoundSummary(room);
+  const open = room?.status === 'sam-check';
+  samControls.classList.toggle('hidden', !open);
+  document.querySelector('#samCall').disabled = !open || room.samDecision !== null;
+  document.querySelector('#samDecline').disabled = !open || room.samDecision !== null;
+  document.querySelector('#samCall').textContent = room?.samDecision === true ? 'Đã báo Sâm' : 'Báo Sâm';
+  document.querySelector('#samDecline').textContent = room?.samDecision === false ? 'Đã chọn không Sâm' : 'Không Sâm';
+  updateSamClock(open ? room.samDeadline : null);
+  if (open) document.querySelector('#turnNote').textContent = room.samDecision === null ? 'Bạn có thể báo Sâm trước khi ván bắt đầu.' : 'Đã ghi nhận lựa chọn, đang chờ người chơi khác.';
+  else if (room?.samCaller) {
+    const caller = room.players.find(player => String(player.id) === String(room.samCaller));
+    document.querySelector('#turnNote').textContent = `Báo Sâm: ${caller?.name || ''} · đánh được hết bài mà không bị chặn để thắng.`;
+  }
+};
+
+document.querySelector('#newGameBtn').onclick = async () => {
+  if (localPractice) return startPractice();
+  if (!currentRoom) return notify('Hãy vào phòng trước khi bắt đầu ván mới.');
+  if (currentRoom.status !== 'finished') return notify('Hãy chờ ván hiện tại kết thúc.');
+  if (String(currentRoom.owner) !== String(me().id)) return notify('Chỉ chủ phòng mới có thể bắt đầu ván tiếp theo.');
+  try {
+    const result = await apiRoom('/' + currentRoom.roomId + '/next-round', {});
+    acceptState(result);
+  } catch (error) { notify(error.message); }
+};

@@ -4,3 +4,6 @@
 !.dev.vars.example
 .env*
 !.env.example
+
+# Dependencies for local rule-engine tests
+node_modules/
