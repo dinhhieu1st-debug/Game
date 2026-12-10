@@ -4,7 +4,7 @@ Date: 2026-12-10. Branch: `feature/full-product-completion`.
 
 ## Automated evidence
 
-- Current `npm test`: 96 tests passed in 11 files. Historical P0-phase coverage is retained below; tests added later cover reconnect grace, D1 projection failure/retry, public room action authorization, admin room-close audit outcomes, room invitation block enforcement, CSP headers, auth/session and profile routes.
+- Current `npm test`: 97 tests passed in 11 files. Historical P0-phase coverage is retained below; tests added later cover reconnect grace, D1 projection failure/retry, public room action authorization, admin room-close audit outcomes, room invitation block enforcement and its claim race, CSP headers, auth/session and profile routes.
 - `npm run typecheck`: strict TypeScript check passed for game engines, turns, shuffle and room lifecycle helpers.
 - `node --check worker.js` and `node --check app.js`: passed.
 - `git diff --check`: passed.

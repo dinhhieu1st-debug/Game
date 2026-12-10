@@ -54,10 +54,15 @@ export async function socialRoutes(req, env, url, getUser) {
     const blocked = await env.DB.prepare('SELECT 1 AS found FROM blocked_users WHERE (user_id=? AND blocked_user_id=?) OR (user_id=? AND blocked_user_id=?)').bind(invite.from_user,invite.to_user,invite.to_user,invite.from_user).first();
     if (blocked) return reply({ error: 'This invitation is unavailable because one player blocked the other.' }, 403);
     if (invite.status === 'pending') {
-      const claimed = await env.DB.prepare("UPDATE invitations SET status='accepted' WHERE id=? AND to_user=? AND status='pending'").bind(invite.id,user.id).run();
+      const claimed = await env.DB.prepare("UPDATE invitations SET status='accepted' WHERE id=? AND to_user=? AND status='pending' AND NOT EXISTS (SELECT 1 FROM blocked_users WHERE (user_id=? AND blocked_user_id=?) OR (user_id=? AND blocked_user_id=?))").bind(invite.id,user.id,invite.from_user,invite.to_user,invite.to_user,invite.from_user).run();
       if (!claimed.meta?.changes) {
         const latest = await env.DB.prepare('SELECT status FROM invitations WHERE id=? AND to_user=?').bind(invite.id,user.id).first();
-        if (latest?.status !== 'accepted') return reply({ error: 'Invitation is no longer pending.' }, 409);
+        if (latest?.status !== 'accepted') {
+          const nowBlocked = await env.DB.prepare('SELECT 1 AS found FROM blocked_users WHERE (user_id=? AND blocked_user_id=?) OR (user_id=? AND blocked_user_id=?)').bind(invite.from_user,invite.to_user,invite.to_user,invite.from_user).first();
+          return nowBlocked
+            ? reply({ error: 'This invitation is unavailable because one player blocked the other.' }, 403)
+            : reply({ error: 'Invitation is no longer pending.' }, 409);
+        }
       }
     }
     const headers = new Headers({ 'x-uid': String(user.id), 'x-name': user.display_name || user.username });

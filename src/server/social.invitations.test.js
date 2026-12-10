@@ -6,6 +6,7 @@ class InvitationDb {
   notifications = [];
   failBatch = false;
   blocked = false;
+  blockAtClaim = false;
 
   prepare(sql) {
     const statement = { sql, params: [], bind: (...params) => { statement.params = params; return statement; } };
@@ -18,7 +19,11 @@ class InvitationDb {
       return null;
     };
     statement.run = async () => {
-      if (sql.includes("SET status='accepted'")) return this.#update(statement, 'accepted', 'pending');
+      if (sql.includes("SET status='accepted'")) {
+        if (this.blockAtClaim) this.blocked = true;
+        if (sql.includes('NOT EXISTS (SELECT 1 FROM blocked_users') && this.blocked) return { meta: { changes: 0 } };
+        return this.#update(statement, 'accepted', 'pending');
+      }
       if (sql.includes("SET status='declined'")) return this.#update(statement, 'declined', 'pending');
       if (sql.includes("SET status='pending'")) return this.#update(statement, 'pending', 'accepted');
       return { meta: { changes: 0 } };
@@ -61,7 +66,7 @@ function makeContext() {
     headers: body ? { 'content-type': 'application/json' } : {},
     body: body ? JSON.stringify(body) : undefined,
   }), env, new URL(`https://game.test${path}`), async () => userId === 1 ? { id: 1, username: 'sender', display_name: 'Sender' } : { id: 2, username: 'receiver', display_name: 'Receiver' });
-  return { DB, route, setJoinStatus: status => { joinStatus = status; }, setBlocked: value => { DB.blocked = value; }, getJoinCalls: () => joinCalls };
+  return { DB, route, setJoinStatus: status => { joinStatus = status; }, setBlocked: value => { DB.blocked = value; }, blockAtClaim: () => { DB.blockAtClaim = true; }, getJoinCalls: () => joinCalls };
 }
 
 describe('room invitation API', () => {
@@ -94,6 +99,19 @@ describe('room invitation API', () => {
     const sent = await route('/api/invitations', 'POST', { targetUserId: 2, roomId: 'ROOM01' });
     const id = (await sent.json()).id;
     setBlocked(true);
+
+    const response = await route(`/api/invitations/${id}/accept`, 'POST', undefined, 2);
+
+    expect(response.status).toBe(403);
+    expect(DB.invitations[0].status).toBe('pending');
+    expect(getJoinCalls()).toBe(0);
+  });
+
+  it('atomically refuses the invitation claim if a block appears after the initial check', async () => {
+    const { DB, route, blockAtClaim, getJoinCalls } = makeContext();
+    const sent = await route('/api/invitations', 'POST', { targetUserId: 2, roomId: 'ROOM01' });
+    const id = (await sent.json()).id;
+    blockAtClaim();
 
     const response = await route(`/api/invitations/${id}/accept`, 'POST', undefined, 2);
 
