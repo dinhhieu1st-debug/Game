@@ -213,3 +213,12 @@ The public site and current source are checked as separate evidence. A successfu
 ### Follow-up local acceptance evidence
 
 - The isolated clean-database Chromium/Edge E2E described in `TEST_REPORT.md` subsequently passed using an independent persistence directory initialized from `schema.sql`; it did not touch the stale `.wrangler/state` database or production. The temporary profile and isolated persistence were removed after test cleanup.
+
+
+## Push-based public room lobby deployment (2026-12-10)
+
+- Git commit deployed: `4cbfb4e` (`Add realtime public room lobby updates`). The release adds Durable Object migration `v2` for `RoomLobby` and the `LOBBY` binding.
+- Cloudflare Worker Version ID: `52b31778-c98f-48ae-a957-c24459a440d5`; Wrangler reported successful asset upload and deployment.
+- Production smoke: versioned `/` and `/app.js?v=global-lobby-push-20261210` returned 200 and contain the lobby socket/version references; `/api/health` returned 200 with the expected healthy response and CSP. Unauthenticated `/api/lobby/socket` returned 401. An invalid raw upgrade request was rejected at the edge with 400; this is not treated as authentication evidence.
+- Local Edge E2E with two authenticated accounts observed a new public room in a second open lobby in 221ms; the next private room remained absent. Unit/integration suite: 104 tests passed; strict typecheck, JavaScript syntax checks, diff check and Wrangler dry-run passed.
+- No production account, room, or D1 data was mutated. Authenticated production WebSocket fan-out, reconnection under network faults, and capacity/load behavior remain unverified.
