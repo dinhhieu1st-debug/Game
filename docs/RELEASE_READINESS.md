@@ -8,7 +8,7 @@ Assessment date: 2026-12-10. This is an engineering readiness snapshot, not a ce
 | Server-side game validation | PARTIAL | Both game engines validate plays; complete rule conformance and multi-client match tests remain. |
 | Shuffle | PASS (unit scope) | Cryptographic rejection sampling and permutation test. |
 | Turn and pass progression | PASS (unit scope) | Timeout policy and pass cycle tested for 2–5 seats. |
-| Ready/start gate | PASS (local DO integration scope) | Start rejected until all members are connected and ready; duplicate start is rejected. |
+| Ready/start gate | PASS (local DO integration scope) | Start rejected until all members are connected and ready; duplicate start is rejected. Local browser E2E also verifies waiting owner leave, former-owner private-state denial, remaining-member room continuity and subsequent start. |
 | Waiting/post-game leave | PASS (local DO integration scope) | Member leave, host transfer, empty room closure, repeat leave and active forfeit with match-seat retention covered. |
 | Private room state | PASS (local DO integration scope) | Non-member `/state` receives 403. WebSocket adversarial/fuzz coverage remains. |
 | Multiplayer 2–5 clients | PARTIAL | Two independent Chromium contexts completed full local Tiến Lên opening-play flow; four independent contexts completed local Tiến Lên start and synchronized 3♠ opening play; five independent contexts completed local Sâm 5-seat start, mixed Báo Sâm/Không Sâm decisions, private hands and synchronized play. Physical devices, network faults and production-authenticated acceptance remain open. |
