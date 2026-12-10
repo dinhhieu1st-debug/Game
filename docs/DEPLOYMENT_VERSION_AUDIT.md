@@ -89,3 +89,10 @@ The public site and current source are checked as separate evidence. A successfu
 - Commit `bd075ec` makes a decline report a conflict if acceptance already won, and guards both friendship inserts against a block committed between request acceptance and relation creation.
 - Added tests for accept-vs-decline and accept-vs-block; total Vitest suite: 54 tests pass. Strict typecheck, syntax checks, diff check and Wrangler dry-run pass.
 - Cloudflare Version ID `4a4d7349-6ba6-4709-b473-9945200cf3d2` is serving the Worker. Production health returned `{"ok":true}`; unauthenticated `/api/friends` returned 401. No production account/social records were mutated.
+
+## Social ownership and moderation test coverage — 2026-12-10
+
+- Commit `80647ef` adds route/Worker-boundary tests for friend lists, blocked-player search, block/unblock/remove semantics, notification ownership/read actions, and report validation/insertion.
+- Total suite: 61 tests pass. D1 local schema executed successfully; direct SQLite checks verified parameterized block/remove and notification owner predicates. Strict typecheck, syntax checks, diff check and deploy dry-run pass.
+- Cloudflare Version ID `f5ab965b-a380-4793-b102-e5401d90b672` is serving the Worker. Production health returned `{"ok":true}`; unauthenticated `/api/notifications` returned 401; no D1 migration is pending. No production account or social data was modified.
+- These tests use route/module fakes and local SQL semantics, not authenticated two-browser acceptance. Profile, rewards, admin, auth lifecycle, and multiplayer E2E remain open.
