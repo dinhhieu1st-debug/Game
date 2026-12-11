@@ -2,14 +2,14 @@
 
 ## State
 
-**PARTIAL ? not ready for a broad commercial/public release.** This project has an active Cloudflare Worker, D1 and Durable Object backend. The latest change prevents duplicate play/pass clicks while a request is pending; requestId replay recovery, production multi-device acceptance and operational readiness remain open.
+**PARTIAL ? not ready for a broad commercial/public release.** The latest production deployment includes match-scoped idempotent retries for play/pass/S?m decisions and excludes repository internals from public static assets. Production multi-device acceptance and broader operational readiness remain open.
 
 ## Current evidence
 
-- Latest deployed Worker Version ID: `857e5aa6-1d9b-4dd5-a2e8-66104abaae21` (2026-12-11), commit `be77654`. Production `/`, `/app.js` and `/api/health` returned HTTP 200; health body was `{"ok":true}`. The live app bundle contains the pending-action button guard and monotonic state acceptance. No existing production room was accessed or mutated.
+- Latest deployed Worker Version ID: `3da3a95f-b2a4-41b6-8f3a-f67d9b4709f5` (2026-12-11), source commit `9dcf11b` plus asset-exclusion configuration committed as `77ec6ed`. Production `/`, `/app.js`, `/round.js`, CSS/game engine and `/api/health` returned HTTP 200. `/worker.js`, `/.github/workflows/ci.yml`, `/wrangler.jsonc`, `/schema.sql`, `/docs/BUG_REGISTER.md` and `/src/server/admin.js` returned 404. No production room was accessed or mutated.
 - Production `/` and cache-busted `/app.js` returned HTTP 200; CSP is present on page, asset and API responses; `/api/health` returned `{"ok":true}` and unauthenticated room routes returned 401.
 - The active-forfeit phase required no schema change. A separate audit then found the invitation table missing from migration history; D1 migration `0008_room_invitations.sql` was applied to production on 2026-12-10, and Wrangler now reports no pending migrations. Authenticated invitation API behavior has not yet been exercised end to end.
-- Latest local checks: 111 automated tests in 11 files, strict typecheck including the browser facade and stable-seat module, Worker/app syntax checks, diff check and Wrangler dry-run.
+- Latest local checks: 115 automated tests in 11 files, strict typecheck, Worker/app/round syntax checks, `npm audit` with zero vulnerabilities, diff check and Wrangler dry-run.
 - Test scope and unverified flows are recorded in `TEST_REPORT.md` and `ROOM_LIFECYCLE_TEST_REPORT.md`.
 
 ## Durable Object / D1 projection retry — 2026-12-10

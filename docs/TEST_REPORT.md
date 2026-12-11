@@ -107,5 +107,5 @@ Chromium Playwright was available through the local Python environment and used 
 - `npm audit --audit-level=moderate`: zero vulnerabilities.
 - GameRoom idempotency tests cover concurrent same-ID calls (one state transition), retry after the turn deadline, payload mismatch, old-match replay, non-member replay rejection, failed authoritative storage write with safe retry, and Sâm decision replay/conflict.
 - Authenticated Worker routing test verifies actionId/matchId forwarding while the server derives the user ID from the session. UI retries action requests up to three attempts with the same actionId, matchId and body after network errors.
-- Production deployment and browser/network-loss acceptance for this idempotency follow-up are pending.
+- Production replay implementation is deployed as Worker `3da3a95f-b2a4-41b6-8f3a-f67d9b4709f5`. Production checks verified app assets return 200 and internal source/config paths return 404. Authenticated browser network-loss replay acceptance remains open.
 

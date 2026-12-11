@@ -6,7 +6,7 @@ Assessment date: 2026-12-11. This is an engineering readiness snapshot, not a ce
 |---|---|---|
 | Account registration/login/logout | PARTIAL | Local Chromium with separate contexts registers on one, logs into the same account on another, and confirms logging out the first does not revoke the second. Worker/D1 route fakes also cover hash/cookie/session behavior. Physical-device and production D1/rate-limit behavior, account recovery and live 429 remain unverified. |
 | Game rule validation | PARTIAL | Server remains authoritative; online client legality affordances and offline practice now use the same bundled pure engines for both modes. Full regional rule conformance and interactive browser acceptance remain open. |
-| Game action retry / replay | PARTIAL | Follow-up adds per-match action IDs and payload fingerprints persisted with the authoritative DO state for play/pass/Sâm decisions; local tests cover duplicates, conflicts, deadline retry and storage failure. Production deployment and real browser network-loss acceptance are pending. |
+| Game action retry / replay | PARTIAL | Match-scoped action IDs and payload fingerprints persist in the authoritative DO snapshot for play/pass/S?m decisions. Local tests cover duplicates, conflicts, deadline retry and storage failure. Production Worker is deployed; authenticated real browser network-loss acceptance remains open. |
 | Shuffle | PASS (unit scope) | Cryptographic rejection sampling and permutation test. |
 | Turn and pass progression | PASS (unit/DO scope) | Timeout and pass cycle tested for 2-5 seats; player-ID turn identity, stable seat order and legacy-state migration are covered. Existing production-room migration is not yet acceptance-tested. |
 | Ready/start gate | PASS (local DO integration scope) | Start rejected until all members are connected and ready; duplicate start is rejected. Local browser E2E also verifies waiting owner leave, former-owner private-state denial, remaining-member room continuity and subsequent start. |
@@ -21,7 +21,7 @@ Assessment date: 2026-12-11. This is an engineering readiness snapshot, not a ce
 | Backup / restore | NOT TESTED | Existing guide only; no rehearsal evidence. |
 | Load / cost | NOT TESTED | No p50/p95/p99, concurrency, or usage measurements. |
 | Mobile / accessibility | PARTIAL | Chromium smoke at 375 x 812 verifies the lobby has no horizontal overflow and the join dialog fits/focuses/closes; other views, physical devices, keyboard-wide and screen-reader acceptance remain open. |
-| CI / isolated staging | FAIL | No CI workflow or separate staging bindings found. |
+| CI / isolated staging | PARTIAL | Non-deploying CI passes on GitHub and dependency audit is clean. Separate staging bindings remain absent. |
 | CI / dependency health | PARTIAL | Non-deploying GitHub Actions CI now passes run [48602341133](https://github.com/dinhhieu1st-debug/Game/actions/runs/48602341133) with tests, typecheck, syntax and audit. The locked Vitest tree was upgraded and audit reports zero vulnerabilities. Isolated staging remains absent. |
 | Match stake / virtual currency | NOT IMPLEMENTED | Account `coins` exists, but no authoritative room stake/escrow/settlement API or age assurance is present. Master product policy permits entertainment-only non-monetary points and forbids deposits, withdrawals or cash conversion. |
 | Age/legal readiness | NOT TESTED | No independent legal or age-assurance review. |
