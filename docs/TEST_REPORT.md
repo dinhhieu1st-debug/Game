@@ -101,8 +101,11 @@ Chromium Playwright was available through the local Python environment and used 
 - Interactive authenticated browser acceptance and real existing-room migration remain open.
 # Current verification — 2026-12-11
 
-- `npm test`: 11 files, 111 tests passed.
+- `npm test`: 11 files, 115 tests passed.
 - `npm run typecheck`: passed.
 - `node --check worker.js`, `node --check app.js`, and `git diff --check`: passed.
-- Latest UI hardening disables duplicate play/pass clicks while a request is pending and accepts successful responses through the monotonic room-state guard. No live browser/network-loss replay test was run in this pass.
+- `npm audit --audit-level=moderate`: zero vulnerabilities.
+- GameRoom idempotency tests cover concurrent same-ID calls (one state transition), retry after the turn deadline, payload mismatch, old-match replay, non-member replay rejection, failed authoritative storage write with safe retry, and Sâm decision replay/conflict.
+- Authenticated Worker routing test verifies actionId/matchId forwarding while the server derives the user ID from the session. UI retries action requests up to three attempts with the same actionId, matchId and body after network errors.
+- Production deployment and browser/network-loss acceptance for this idempotency follow-up are pending.
 

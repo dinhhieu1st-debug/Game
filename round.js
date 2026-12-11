@@ -74,10 +74,13 @@ document.querySelector('.actions')?.prepend(samControls);
 
 async function chooseSam(choice) {
   if (!currentRoom || currentRoom.roomId === 'OFFLINE') return notify('Báo Sâm chỉ có trong phòng online.');
+  const buttons = [document.querySelector('#samCall'), document.querySelector('#samDecline')];
+  buttons.forEach(button => { button.disabled = true; });
   try {
-    const result = await apiRoom('/' + currentRoom.roomId + '/sam-decision', { choice });
+    const result = await apiRoomAction('/' + currentRoom.roomId + '/sam-decision', { choice });
     acceptState(result);
   } catch (error) { notify(error.message); }
+  finally { buttons.forEach(button => { button.disabled = false; }); if (currentRoom) renderServerTable(currentRoom); }
 }
 document.querySelector('#samCall').onclick = () => chooseSam('call');
 document.querySelector('#samDecline').onclick = () => chooseSam('pass');

@@ -534,6 +534,95 @@ describe('GameRoom lifecycle integration', () => {
     expect(secondPlay.body.room.table.cards).toEqual([{ value: '4', suit: 'â™ ' }]);
     expect((await storage.get('state') as any).hands.b).toHaveLength(1);
   });
+
+  it('replays a committed action by request ID without applying it twice', async () => {
+    const { room, storage } = makeRoom();
+    await createAndJoin(room);
+    const state = await storage.get('state') as any;
+    state.status = 'playing';
+    state.players.forEach((player: any) => { player.connected = true; player.ready = true; });
+    state.hands = { a: [{ value: '3', suit: '♠' }, { value: '5', suit: '♠' }], b: [{ value: '4', suit: '♠' }] };
+    state.currentTurnPlayerId = 'a';
+    state.matchId = 'match-replay-1';
+    state.turnDeadline = Date.now() + 10_000;
+    state.table = null;
+    await storage.put('state', state);
+
+    const action = () => new Request('https://room/play', { method: 'POST', headers: { 'x-uid': 'a', 'content-type': 'application/json', 'x-action-id': 'action-unique-0001', 'x-match-id': 'match-replay-1' }, body: JSON.stringify({ cards: [{ value: '3', suit: '♠' }] }) });
+    const concurrent = await Promise.all([room.fetch(action()), room.fetch(action())]);
+    const outcomes = await Promise.all(concurrent.map(read));
+    expect(outcomes.map(outcome => outcome.status)).toEqual([200, 200]);
+    expect(outcomes.every(outcome => outcome.body.hand.length === 1)).toBe(true);
+    const committed = await storage.get('state') as any;
+    expect(committed.actionReceipts).toHaveLength(1);
+
+    committed.turnDeadline = Date.now() - 1;
+    await storage.put('state', committed);
+    const retry = await read(await room.fetch(action()));
+    expect(retry.status).toBe(200);
+    expect(retry.body.hand).toHaveLength(1);
+    expect((await storage.get('state') as any).hands.a).toHaveLength(1);
+
+    const reused = new Request('https://room/play', { method: 'POST', headers: { 'x-uid': 'a', 'content-type': 'application/json', 'x-action-id': 'action-unique-0001', 'x-match-id': 'match-replay-1' }, body: JSON.stringify({ cards: [{ value: '5', suit: '♠' }] }) });
+    expect((await room.fetch(reused)).status).toBe(409);
+    const outsider = await room.fetch(new Request('https://room/play', { method: 'POST', headers: { 'x-uid': 'outsider', 'content-type': 'application/json', 'x-action-id': 'action-unique-0001', 'x-match-id': 'match-replay-1' }, body: JSON.stringify({ cards: [{ value: '3', suit: '♠' }] }) }));
+    expect(outsider.status).toBe(403);
+    const nextMatch = await storage.get('state') as any;
+    nextMatch.matchId = 'match-replay-2';
+    await storage.put('state', nextMatch);
+    expect((await room.fetch(action())).status).toBe(409);
+    expect((await storage.get('state') as any).hands.a).toHaveLength(1);
+  });
+
+  it('does not persist an action receipt when the authoritative state write fails', async () => {
+    const { room, storage } = makeRoom();
+    await createAndJoin(room);
+    const state = await storage.get('state') as any;
+    state.status = 'playing';
+    state.players.forEach((player: any) => { player.connected = true; player.ready = true; });
+    state.hands = { a: [{ value: '3', suit: '♠' }, { value: '5', suit: '♠' }], b: [{ value: '4', suit: '♠' }] };
+    state.currentTurnPlayerId = 'a';
+    state.matchId = 'match-failed-write';
+    state.turnDeadline = Date.now() + 10_000;
+    await storage.put('state', state);
+    const action = new Request('https://room/play', { method: 'POST', headers: { 'x-uid': 'a', 'content-type': 'application/json', 'x-action-id': 'action-failed-0001', 'x-match-id': 'match-failed-write' }, body: JSON.stringify({ cards: [{ value: '3', suit: '♠' }] }) });
+
+    storage.failPut = true;
+    await expect(room.fetch(action.clone())).rejects.toThrow('simulated DO storage failure');
+    storage.failPut = false;
+    const unchanged = await storage.get('state') as any;
+    expect(unchanged.hands.a).toHaveLength(2);
+    expect(unchanged.actionReceipts || []).toHaveLength(0);
+
+    const retried = await read(await room.fetch(action));
+    expect(retried.status).toBe(200);
+    expect(retried.body.hand).toHaveLength(1);
+    expect((await storage.get('state') as any).actionReceipts).toHaveLength(1);
+  });
+
+  it('replays a Sâm decision without recording a second or conflicting vote', async () => {
+    const { room, storage } = makeRoom();
+    await createAndJoin(room);
+    const state = await storage.get('state') as any;
+    state.gameType = 'sam';
+    state.status = 'sam-check';
+    state.matchId = 'match-sam-replay';
+    state.currentTurnPlayerId = 'a';
+    state.samVotes = {};
+    state.samDeadline = Date.now() + 10_000;
+    await storage.put('state', state);
+    const decision = () => new Request('https://room/sam-decision', { method: 'POST', headers: { 'x-uid': 'a', 'content-type': 'application/json', 'x-action-id': 'sam-decision-0001', 'x-match-id': 'match-sam-replay' }, body: JSON.stringify({ choice: 'call' }) });
+
+    expect((await room.fetch(decision())).status).toBe(200);
+    const replay = await read(await room.fetch(decision()));
+    expect(replay.status).toBe(200);
+    expect(replay.body.samDecision).toBe(true);
+    const conflicting = new Request('https://room/sam-decision', { method: 'POST', headers: { 'x-uid': 'a', 'content-type': 'application/json', 'x-action-id': 'sam-decision-0001', 'x-match-id': 'match-sam-replay' }, body: JSON.stringify({ choice: 'pass' }) });
+    expect((await room.fetch(conflicting)).status).toBe(409);
+    const updated = await storage.get('state') as any;
+    expect(updated.samVotes.a).toBe(true);
+    expect(updated.actionReceipts).toHaveLength(1);
+  });
 });
 
 describe('RoomLobby Durable Object', () => {

@@ -19,7 +19,7 @@ The master prompt explicitly asks for staged work. Do not mark later phases comp
 
 ## P1 — multiplayer completion
 
-- [ ] Persist per-action request IDs and replay receipts atomically for play/pass/Sâm decisions; do not retry game actions automatically until replay is proven.
+- [x] Persist per-action request IDs and fingerprinted replay receipts with play/pass/Sâm state transitions; retries reuse actionId and matchId. DO tests cover concurrent duplicate, lost-response retry after deadline, altered payload, old match, outsider and failed authoritative write. Browser/network-fault acceptance remains open.
 - [ ] Define separate RoomState, MatchState and MemberState transitions.
 - [x] Persist stable seatIndex/currentTurnPlayerId; track roomVersion/stateVersion, matchId and rulesVersion. Legacy Durable Object rooms migrate on access/alarm without changing their expiry. Automated migration, reordered-seat, turn/pass, host succession and match-start tests pass.
 - [x] Share Sam Bac/Tien Len classification, beating and settlement rules across server and browser; use shared engines for online client move affordances and offline practice. Unit/facade checks pass; interactive browser UI acceptance is still open.

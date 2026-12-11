@@ -169,4 +169,22 @@ describe('authentication and cross-device session flow', () => {
     expect(forwardedUserId).toBe('1');
     expect(await response.json()).toMatchObject({ error: 'You are not a member of this room.' });
   });
+
+  it('forwards an action ID to the room Durable Object without trusting caller identity', async () => {
+    const db = new AuthDb();
+    const registered = await worker.fetch(request('/api/register', { method: 'POST', body: { username: 'actionroute', password: 'correct-horse-42' } }), { DB: db });
+    const cookie = registered.headers.get('set-cookie').split(';')[0];
+    let forwarded;
+    const ROOMS = { idFromName: value => value, get: () => ({ fetch: async roomRequest => {
+      forwarded = { userId: roomRequest.headers.get('x-uid'), actionId: roomRequest.headers.get('x-action-id'), matchId: roomRequest.headers.get('x-match-id') };
+      return new Response(JSON.stringify({ ok: true }), { headers: { 'content-type': 'application/json' } });
+    } }) };
+    const req = request('/api/rooms/ROOM01/play', { method: 'POST', body: { cards: [{ value: '3', suit: '♠' }] }, cookie });
+    req.headers.set('x-action-id', 'action-route-0001');
+    req.headers.set('x-match-id', 'match-route-0001');
+    req.headers.set('x-uid', '999999');
+    const response = await worker.fetch(req, { DB: db, ROOMS });
+    expect(response.status, await response.clone().text()).toBe(200);
+    expect(forwarded).toEqual({ userId: '1', actionId: 'action-route-0001', matchId: 'match-route-0001' });
+  });
 });
