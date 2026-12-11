@@ -5,7 +5,7 @@ Date: 2026-12-10. Branch: `feature/full-product-completion`.
 ## Automated evidence
 
 - Current `npm test`: 99 tests passed in 11 files. Historical P0-phase coverage is retained below; tests added later cover reconnect grace, D1 projection failure/retry, public room action authorization, admin room-close audit outcomes, room invitation block enforcement and its claim race, CSP headers, auth/session and profile routes. Browser E2E evidence is documented separately below and is not included in this Vitest count.
-- `npm run typecheck`: strict TypeScript check passed for game engines, turns, shuffle and room lifecycle helpers.
+- `npm run typecheck`: passed, including new room state model types.
 - `node --check worker.js` and `node --check app.js`: passed.
 - `git diff --check`: passed.
 - `npx wrangler deploy --dry-run`: assets, Worker bundle, D1 and Durable Object bindings validated; this command does not deploy.
@@ -101,11 +101,12 @@ Chromium Playwright was available through the local Python environment and used 
 - Interactive authenticated browser acceptance and real existing-room migration remain open.
 # Current verification — 2026-12-11
 
-- `npm test`: 11 files, 115 tests passed.
-- `npm run typecheck`: passed.
+- `npm test`: 12 files, 122 tests passed.
+- `npm run typecheck`: passed, including new room state model types.
 - `node --check worker.js`, `node --check app.js`, and `git diff --check`: passed.
 - `npm audit --audit-level=moderate`: zero vulnerabilities.
 - GameRoom idempotency tests cover concurrent same-ID calls (one state transition), retry after the turn deadline, payload mismatch, old-match replay, non-member replay rejection, failed authoritative storage write with safe retry, and Sâm decision replay/conflict.
 - Authenticated Worker routing test verifies actionId/matchId forwarding while the server derives the user ID from the session. UI retries action requests up to three attempts with the same actionId, matchId and body after network errors.
 - Production replay implementation is deployed as Worker `3da3a95f-b2a4-41b6-8f3a-f67d9b4709f5`. Production checks verified app assets return 200 and internal source/config paths return 404. Authenticated browser network-loss replay acceptance remains open.
+- RoomState/MatchState/MemberState projections are persisted and returned in room views. Tests cover lifecycle projection, legacy migration and expiry preservation. The legacy status-based transition engine remains active; that larger refactor and production acceptance are not yet complete.
 

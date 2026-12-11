@@ -404,6 +404,7 @@ describe('GameRoom lifecycle integration', () => {
     await room.alarm();
     const closed = await storage.get('state') as any;
     expect(closed.status).toBe('closed');
+    expect(closed.roomState).toBe('EXPIRED');
     expect(closed.events.at(-1).type).toBe('room-expired');
     closed.closedAt = Date.now() - 86_400_001;
     await storage.put('state', closed);
@@ -419,6 +420,7 @@ describe('GameRoom lifecycle integration', () => {
     await storage.put('state', state);
     expect((await room.fetch(request('/join', 'b', 'POST', {}))).status).toBe(410);
     expect((await storage.get('state') as any).status).toBe('closed');
+    expect((await storage.get('state') as any).roomState).toBe('EXPIRED');
   });
 
   it('forfeits an active participant but preserves the match roster and turn', async () => {
@@ -484,11 +486,37 @@ describe('GameRoom lifecycle integration', () => {
     const started = await read(await room.fetch(request('/start', 'a', 'POST', {})));
     expect(started.status).toBe(200);
     expect(started.body.room.matchId).toBeTruthy();
+    expect(started.body.room.roomState).toBe('IN_GAME');
+    expect(started.body.room.matchState).toBe('PLAYING');
+    expect(started.body.room.players.map((player: any) => player.memberState)).toEqual(['READY', 'READY']);
     expect(started.body.room.rulesVersion).toBe('tienlen-mien-nam-v1');
     expect(started.body.room.turn).toBe(started.body.room.players.find((player: any) => player.id === started.body.room.turn)?.id);
     const active = await storage.get('state') as any;
     expect(active.currentTurnPlayerId).toBe(started.body.room.turn);
     expect(active.roundId).toBe(active.matchId);
+    expect(active.roomState).toBe('IN_GAME');
+    expect(active.matchState).toBe('PLAYING');
+    expect(active.memberStates).toMatchObject({ a: 'READY', b: 'READY' });
+  });
+
+  it('migrates legacy room/match/member models on access without extending room expiry', async () => {
+    const { room, storage } = makeRoom();
+    await createAndJoin(room);
+    const legacy = await storage.get('state') as any;
+    const originalExpiry = legacy.roomExpiresAt;
+    delete legacy.roomState;
+    delete legacy.matchState;
+    delete legacy.memberStates;
+    for (const player of legacy.players) delete player.memberState;
+    for (const member of legacy.members) delete member.memberState;
+    await storage.put('state', legacy);
+
+    const view = await read(await room.fetch(request('/state', 'a', 'GET')));
+    const migrated = await storage.get('state') as any;
+    expect(view.status).toBe(200);
+    expect(view.body.room).toMatchObject({ roomState: 'WAITING', matchState: 'CREATED' });
+    expect(migrated.memberStates).toMatchObject({ a: 'JOINED', b: 'JOINED' });
+    expect(migrated.roomExpiresAt).toBe(originalExpiry);
   });
 
   it('enforces server turn ownership and advances only after a legal play', async () => {
