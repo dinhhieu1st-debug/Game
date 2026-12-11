@@ -23,7 +23,7 @@ Assessment date: 2026-12-11. This is an engineering readiness snapshot, not a ce
 | Load / cost | NOT TESTED | No p50/p95/p99, concurrency, or usage measurements. |
 | Mobile / accessibility | PARTIAL | Chromium smoke at 375 x 812 verifies the lobby has no horizontal overflow and the join dialog fits/focuses/closes; other views, physical devices, keyboard-wide and screen-reader acceptance remain open. |
 | CI / isolated staging | PARTIAL | Non-deploying CI passes on GitHub and dependency audit is clean. Separate staging bindings remain absent. |
-| CI / dependency health | PARTIAL | Non-deploying GitHub Actions CI now passes run [48602341133](https://github.com/dinhhieu1st-debug/Game/actions/runs/48602341133) with tests, typecheck, syntax and audit. The locked Vitest tree was upgraded and audit reports zero vulnerabilities. Isolated staging remains absent. |
+| CI / dependency health | PARTIAL | Non-deploying GitHub Actions CI passes run [48730649253](https://github.com/dinhhieu1st-debug/Game/actions/runs/48730649253) with tests, typecheck, syntax and audit. The locked Vitest tree was upgraded and audit reports zero vulnerabilities. Isolated staging remains absent. |
 | Match stake / virtual currency | NOT IMPLEMENTED | Account `coins` exists, but no authoritative room stake/escrow/settlement API. Master product policy permits entertainment-only non-monetary points and forbids deposits, withdrawals or cash conversion. |
 | Age/legal readiness | PARTIAL / NOT VERIFIED | Login and registration require an 18+ self-attestation in both UI and Worker routes; a persistent corner notice remains visible. This is not identity/age verification and does not establish legal compliance. Independent age-assurance and jurisdictional review remain open. |
 
