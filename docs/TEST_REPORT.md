@@ -124,3 +124,9 @@ Chromium Playwright was available through the local Python environment and used 
 
 - On the deployed Worker `351f45e6-d7dc-4bc3-848b-65b445044a2e` (source `fcfd71d`), a uniquely named temporary account registered and logged in; password change returned 200. The originating session remained valid, a second session was revoked (401), the old password was rejected (401), and the new password logged in (200).
 - The temporary account was removed from remote D1; a follow-up count query returned zero. No existing player account or room was used. This verifies the password-change path against production D1/Worker but is not a browser UI or multi-device acceptance run.
+
+## Production session-management smoke (2026-12-11)
+
+- Deployed Worker `82e59e9f-d9b6-4cc1-b5d1-84370abd0f40` (source `0f55542`) registered a unique temporary account and issued two login sessions. The authenticated listing returned both, marked only the calling session as current, and contained no session token/hash fields.
+- Revoking other sessions returned 200 with one revoked; the current session remained valid, the other returned 401, and repeating the revoke returned zero changes. The temporary account was deleted and a remote D1 count confirmed zero remaining.
+- Production `/api/health`, `/index.html`, versioned `/profile.js`, and `/profile.css` returned 200. Browser automation was unavailable (`agent.browsers.list()` returned no connected browser), so the rendered profile panel and its confirmation interaction remain unverified.

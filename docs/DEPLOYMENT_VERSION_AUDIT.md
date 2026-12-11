@@ -229,3 +229,9 @@ The public site and current source are checked as separate evidence. A successfu
 - Source commit `fcfd71d` is deployed to Worker `ame`, Version ID `351f45e6-d7dc-4bc3-848b-65b445044a2e`; CI run `48746670142` passed.
 - Production account smoke passed for password update, retained current session, revoked second session, old-password rejection and new-password login. The unique temporary account was deleted and remote D1 confirmed no matching user remained.
 - The production Worker and static assets still require separate authenticated browser/multi-device acceptance; release remains partial.
+
+## Account session management — 2026-12-11
+
+- Source commit `0f55542` is deployed to Worker `ame`, Version ID `82e59e9f-d9b6-4cc1-b5d1-84370abd0f40`; CI run `48755834433` passed.
+- Production smoke listed two sessions without exposing token identifiers, marked the current session, revoked only the other session, confirmed the current session remained valid and repeated revocation was a no-op. The temporary test account was deleted and remotely verified absent.
+- `/api/health`, `/index.html`, the versioned `profile.js`, and `profile.css` returned HTTP 200. Browser UI acceptance remains open because no browser instance was available.
