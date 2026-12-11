@@ -69,6 +69,7 @@ export function expireDisconnectedMembers<T extends RoomLifecycleState>(state: T
 
 export type RoomLifecycleState = {
   status: RoomStatus;
+  roomState?: string;
   owner: string | null;
   players: RoomMember[];
   members?: RoomMember[];
@@ -114,9 +115,14 @@ export function leaveRoom<T extends RoomLifecycleState>(state: T, userId: string
 }
 
 export function roomCanStart(state: RoomLifecycleState, maxPlayers: number) {
-  const members = state.members ?? state.players;
   return state.status === 'waiting'
-    && state.players.length >= 2
+    && (!state.roomState || state.roomState === 'READY')
+    && roomPlayersReady(state, maxPlayers);
+}
+
+export function roomPlayersReady(state: RoomLifecycleState, maxPlayers: number) {
+  const members = state.members ?? state.players;
+  return state.players.length >= 2
     && state.players.length <= maxPlayers
     && new Set(state.players.map(player => player.id)).size === state.players.length
     && members.length === state.players.length

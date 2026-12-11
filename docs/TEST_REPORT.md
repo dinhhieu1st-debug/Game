@@ -101,7 +101,7 @@ Chromium Playwright was available through the local Python environment and used 
 - Interactive authenticated browser acceptance and real existing-room migration remain open.
 # Current verification — 2026-12-11
 
-- `npm test`: 12 files, 124 tests passed.
+- `npm test`: 12 files, 126 tests passed.
 - `npm run typecheck`: passed, including new room state model types.
 - `node --check worker.js`, `node --check app.js`, and `git diff --check`: passed.
 - `npm audit --audit-level=moderate`: zero vulnerabilities.
@@ -111,5 +111,6 @@ Chromium Playwright was available through the local Python environment and used 
 - RoomState/MatchState/MemberState projections persist and appear in room views; tests cover lifecycle mapping, legacy migration and expiry preservation. The legacy status-based transition engine remains active, so independent authoritative state machines are still incomplete.
 - Registration and login now require an explicit `ageConfirmed: true` assertion in the Worker as well as a required UI checkbox; regression tests reject missing/false assertions. This is self-attestation only, not age/identity verification. `docs/RELEASE_READINESS.md` records that limitation.
 - Durable Object alarm scheduling retries transient failures up to three times, and each room request reconciles the persisted room deadline with the actual alarm. Failure-injection verifies that a room whose snapshot is stored while all initial alarm writes fail gets its expiry alarm restored on the next request. Cloudflare production alarm delivery and prolonged platform outages remain unverified.
+- Durable Object persistence now validates allowed RoomState/MatchState/MemberState transitions; illegal skipped game phases and reactivation of kicked members are rejected before writing. Room start checks persisted `roomState=READY` plus the full connected/ready roster. Compatibility `status` remains the route/action driver; complete state-machine migration is still open.
 - Commit `870f40d` deployed as Worker version `5b1b13a3-3c0d-4680-886c-4296b95c8061`; GitHub Actions run `48715150357` passed. Production `/`, `/app.js`, `/api/health` returned 200, CSP was present, and `/worker.js` returned 404. No production room was accessed or modified.
 

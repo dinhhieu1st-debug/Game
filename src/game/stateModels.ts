@@ -1,4 +1,4 @@
-import { roomCanStart } from './roomLifecycle';
+import { roomPlayersReady } from './roomLifecycle';
 
 export type RoomState = 'WAITING' | 'READY' | 'IN_GAME' | 'POST_GAME' | 'CLOSED' | 'EXPIRED';
 export type MatchState = 'CREATED' | 'DEALING' | 'PLAYING' | 'PAUSED' | 'FINISHED' | 'ABORTED';
@@ -20,9 +20,52 @@ export type RoomModelState = {
   [key: string]: unknown;
 };
 
+const roomTransitions: Record<RoomState, readonly RoomState[]> = {
+  WAITING: ['WAITING', 'READY', 'IN_GAME', 'CLOSED', 'EXPIRED'],
+  READY: ['READY', 'WAITING', 'IN_GAME', 'CLOSED', 'EXPIRED'],
+  IN_GAME: ['IN_GAME', 'POST_GAME', 'CLOSED'],
+  POST_GAME: ['POST_GAME', 'WAITING', 'CLOSED', 'EXPIRED'],
+  CLOSED: ['CLOSED', 'EXPIRED'],
+  EXPIRED: ['EXPIRED'],
+};
+const matchTransitions: Record<MatchState, readonly MatchState[]> = {
+  CREATED: ['CREATED', 'DEALING', 'ABORTED'],
+  DEALING: ['CREATED', 'DEALING', 'PLAYING', 'FINISHED', 'ABORTED'],
+  PLAYING: ['PLAYING', 'FINISHED', 'ABORTED'],
+  PAUSED: ['PAUSED', 'DEALING', 'PLAYING', 'FINISHED', 'ABORTED'],
+  FINISHED: ['FINISHED', 'DEALING', 'ABORTED'],
+  ABORTED: ['ABORTED', 'DEALING'],
+};
+const memberTransitions: Record<MemberState, readonly MemberState[]> = {
+  JOINED: ['JOINED', 'READY', 'DISCONNECTED', 'LEFT', 'FORFEITED', 'KICKED'],
+  READY: ['READY', 'JOINED', 'DISCONNECTED', 'LEFT', 'FORFEITED', 'KICKED'],
+  DISCONNECTED: ['DISCONNECTED', 'JOINED', 'READY', 'LEFT', 'FORFEITED', 'KICKED'],
+  LEFT: ['LEFT', 'JOINED', 'READY'],
+  FORFEITED: ['FORFEITED', 'LEFT', 'JOINED'],
+  KICKED: ['KICKED'],
+};
+
+export function assertRoomStateTransition(previous: RoomModelState, next: RoomModelState): void {
+  if (!previous.roomState || !previous.matchState) return; // Legacy snapshots are initialized by migration.
+  const projected = applyRoomStateModels(structuredClone(next));
+  if (!roomTransitions[previous.roomState].includes(projected.roomState!)) {
+    throw new Error(`Invalid room state transition: ${previous.roomState} -> ${projected.roomState}`);
+  }
+  if (!matchTransitions[previous.matchState].includes(projected.matchState!)) {
+    throw new Error(`Invalid match state transition: ${previous.matchState} -> ${projected.matchState}`);
+  }
+  const ids = new Set([...Object.keys(previous.memberStates || {}), ...Object.keys(projected.memberStates || {})]);
+  for (const id of ids) {
+    const from = previous.memberStates?.[id], to = projected.memberStates?.[id];
+    if (from && to && !memberTransitions[from].includes(to)) {
+      throw new Error(`Invalid member state transition for ${id}: ${from} -> ${to}`);
+    }
+  }
+}
+
 export function applyRoomStateModels<T extends RoomModelState>(state: T): T {
   const members = state.members ?? state.players;
-  const allReady = roomCanStart(state as never, Number(state.maxPlayers ?? state.players.length));
+  const allReady = roomPlayersReady(state as never, Number(state.maxPlayers ?? state.players.length));
   if (state.expiredAt || state.status === 'expired') state.roomState = 'EXPIRED';
   else if (state.status === 'closed') state.roomState = 'CLOSED';
   else if (state.status === 'finished') state.roomState = 'POST_GAME';

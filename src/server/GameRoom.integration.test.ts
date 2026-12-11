@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import worker, { checkRateLimit, GameRoom, RoomLobby, isSameOriginRequest } from '../../worker';
+import { applyRoomStateModels } from '../game/stateModels';
 
 class MemoryStorage {
   values = new Map<string, unknown>();
@@ -311,6 +312,7 @@ describe('GameRoom lifecycle integration', () => {
     state.members[0] = { ...state.members[0], connected: false, reconnectUntil: Date.now() - 1 };
     state.players[1].connected = true;
     state.members[1].connected = true;
+    applyRoomStateModels(state);
     await storage.put('state', state);
 
     expect((await room.fetch(request('/state', 'a', 'GET'))).status).toBe(403);
@@ -330,6 +332,8 @@ describe('GameRoom lifecycle integration', () => {
     state.hands = { a: [{ value: '5', suit: '♠' }], b: [{ value: '4', suit: '♠' }] };
     state.players[1] = { ...state.players[1], connected: false, reconnectUntil: Date.now() - 1 };
     state.members[1] = { ...state.members[1], connected: false, reconnectUntil: Date.now() - 1 };
+    state.matchId = 'fixture-match';
+    applyRoomStateModels(state);
     await storage.put('state', state);
 
     expect((await room.fetch(request('/state', 'b', 'GET'))).status).toBe(403);
@@ -404,6 +408,7 @@ describe('GameRoom lifecycle integration', () => {
     const state = await storage.get('state') as any;
     state.status = 'closed';
     state.closedAt = Date.now() - 86_400_001;
+    applyRoomStateModels(state);
     await storage.put('state', state);
     await storage.put('r:ROOM01', state);
     await room.alarm();
@@ -451,6 +456,8 @@ describe('GameRoom lifecycle integration', () => {
       a: [{ value: '5', suit: '♠' }, { value: '6', suit: '♠' }],
       b: [{ value: '3', suit: '♠' }, { value: '4', suit: '♠' }],
     };
+    state.matchId = 'fixture-match';
+    applyRoomStateModels(state);
     await storage.put('state', state);
     const result = await read(await room.fetch(request('/leave', 'b', 'POST', {})));
     const after = await storage.get('state') as any;
@@ -476,6 +483,8 @@ describe('GameRoom lifecycle integration', () => {
     state.turn = 1;
     state.players[1].connected = true;
     state.members[1].connected = true;
+    state.matchId = 'fixture-match';
+    applyRoomStateModels(state);
     await storage.put('state', state);
 
     const response = await read(await room.fetch(request('/leave', 'a', 'POST', {})));
@@ -552,6 +561,8 @@ describe('GameRoom lifecycle integration', () => {
     state.turnDeadline = Date.now() + 10_000;
     state.table = null;
     state.pass = 0;
+    state.matchId = 'fixture-match';
+    applyRoomStateModels(state);
     await storage.put('state', state);
 
     const roomVersionBeforePlay = (await storage.get('state') as any).roomVersion;
@@ -590,6 +601,7 @@ describe('GameRoom lifecycle integration', () => {
     state.matchId = 'match-replay-1';
     state.turnDeadline = Date.now() + 10_000;
     state.table = null;
+    applyRoomStateModels(state);
     await storage.put('state', state);
 
     const action = () => new Request('https://room/play', { method: 'POST', headers: { 'x-uid': 'a', 'content-type': 'application/json', 'x-action-id': 'action-unique-0001', 'x-match-id': 'match-replay-1' }, body: JSON.stringify({ cards: [{ value: '3', suit: '♠' }] }) });
@@ -628,6 +640,7 @@ describe('GameRoom lifecycle integration', () => {
     state.currentTurnPlayerId = 'a';
     state.matchId = 'match-failed-write';
     state.turnDeadline = Date.now() + 10_000;
+    applyRoomStateModels(state);
     await storage.put('state', state);
     const action = new Request('https://room/play', { method: 'POST', headers: { 'x-uid': 'a', 'content-type': 'application/json', 'x-action-id': 'action-failed-0001', 'x-match-id': 'match-failed-write' }, body: JSON.stringify({ cards: [{ value: '3', suit: '♠' }] }) });
 
@@ -654,6 +667,7 @@ describe('GameRoom lifecycle integration', () => {
     state.currentTurnPlayerId = 'a';
     state.samVotes = {};
     state.samDeadline = Date.now() + 10_000;
+    applyRoomStateModels(state);
     await storage.put('state', state);
     const decision = () => new Request('https://room/sam-decision', { method: 'POST', headers: { 'x-uid': 'a', 'content-type': 'application/json', 'x-action-id': 'sam-decision-0001', 'x-match-id': 'match-sam-replay' }, body: JSON.stringify({ choice: 'call' }) });
 

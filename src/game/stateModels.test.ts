@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { applyRoomStateModels } from './stateModels';
+import { applyRoomStateModels, assertRoomStateTransition } from './stateModels';
+import { roomCanStart } from './roomLifecycle';
 
 function state(status = 'waiting') {
   const players = [
@@ -10,6 +11,32 @@ function state(status = 'waiting') {
 }
 
 describe('separate persisted room, match and member states', () => {
+  it('allows valid readiness, dealing, play and post-game transitions', () => {
+    const waiting = applyRoomStateModels(state());
+    const ready = state();
+    ready.players.forEach(player => { player.ready = true; });
+    ready.members!.forEach(member => { member.ready = true; });
+    assertRoomStateTransition(waiting, ready);
+    const dealing = { ...ready, status: 'starting', matchId: 'match-1' };
+    assertRoomStateTransition(applyRoomStateModels(ready), dealing);
+    const playing = { ...dealing, status: 'playing' };
+    assertRoomStateTransition(applyRoomStateModels(dealing), playing);
+    const finished = { ...playing, status: 'finished', results: [{ id: 'a' }] };
+    assertRoomStateTransition(applyRoomStateModels(playing), finished);
+  });
+
+  it('rejects impossible room, match and terminal member transitions', () => {
+    const waiting = applyRoomStateModels(state());
+    const skippedDealing = { ...state('playing'), matchId: 'match-1' };
+    expect(() => assertRoomStateTransition(waiting, skippedDealing)).toThrow('Invalid match state transition: CREATED -> PLAYING');
+
+    const kicked = state();
+    kicked.kickedIds = ['a'];
+    const kickedState = applyRoomStateModels(kicked);
+    const rejoined = state();
+    expect(() => assertRoomStateTransition(kickedState, rejoined)).toThrow('Invalid member state transition for a: KICKED -> JOINED');
+  });
+
   it('projects the legacy waiting status into explicit room and match states', () => {
     const room = applyRoomStateModels(state());
     expect(room.roomState).toBe('WAITING');
@@ -25,6 +52,8 @@ describe('separate persisted room, match and member states', () => {
     expect(normalized.roomState).toBe('READY');
     expect(normalized.matchState).toBe('CREATED');
     expect(normalized.players.map(player => player.memberState)).toEqual(['READY', 'READY']);
+    expect(roomCanStart(normalized as never, 2)).toBe(true);
+    expect(roomCanStart({ ...normalized, roomState: 'WAITING' } as never, 2)).toBe(false);
   });
 
   it('separates room in-game state from match dealing and playing substates', () => {
