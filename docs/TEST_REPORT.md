@@ -4,6 +4,8 @@ Date: 2026-12-10. Branch: `feature/full-product-completion`.
 
 ## Automated evidence
 
+- Latest suite for the account-session-management change: 134 tests passed in 12 files; strict typecheck, Worker/profile syntax checks, dependency audit (zero vulnerabilities), and diff check passed. Wrangler dry-run validated packaging and bindings.
+
 - Current `npm test`: 99 tests passed in 11 files. Historical P0-phase coverage is retained below; tests added later cover reconnect grace, D1 projection failure/retry, public room action authorization, admin room-close audit outcomes, room invitation block enforcement and its claim race, CSP headers, auth/session and profile routes. Browser E2E evidence is documented separately below and is not included in this Vitest count.
 - `npm run typecheck`: passed, including new room state model types.
 - `node --check worker.js` and `node --check app.js`: passed.

@@ -51,6 +51,29 @@ function presentProfile(profile) {
 }
 
 export async function profileRoutes(req, env, url, getUser) {
+  if (url.pathname === '/api/account/sessions' && req.method === 'GET') {
+    const user = await getUser();
+    if (!user) return reply({ error: 'Chưa đăng nhập.' }, 401);
+    const sessionHash = await currentSessionHash(req);
+    if (!sessionHash) return reply({ error: 'Phiên đăng nhập không hợp lệ.' }, 401);
+    const sessions = await env.DB.prepare('SELECT created_at AS createdAt,expires_at AS expiresAt,token_hash=? AS isCurrent FROM sessions WHERE user_id=? AND expires_at>CURRENT_TIMESTAMP ORDER BY created_at DESC').bind(sessionHash, user.id).all();
+    return reply({ sessions: (sessions.results || []).map(session => ({ createdAt: session.createdAt, expiresAt: session.expiresAt, current: !!session.isCurrent })) });
+  }
+
+  if (url.pathname === '/api/account/sessions/revoke-others' && req.method === 'POST') {
+    const user = await getUser();
+    if (!user) return reply({ error: 'Chưa đăng nhập.' }, 401);
+    const sessionHash = await currentSessionHash(req);
+    if (!sessionHash) return reply({ error: 'Phiên đăng nhập không hợp lệ.' }, 401);
+    if (env.AUTH_NAME_LIMITER) {
+      try {
+        if (!(await env.AUTH_NAME_LIMITER.limit({ key: `session-revoke:${user.id}` })).success) return reply({ error: 'Bạn thao tác quá nhanh. Hãy thử lại sau.' }, 429);
+      } catch { return reply({ error: 'Dịch vụ bảo vệ tài khoản tạm thời không khả dụng.' }, 503); }
+    }
+    const result = await env.DB.prepare('DELETE FROM sessions WHERE user_id=? AND token_hash<>?').bind(user.id, sessionHash).run();
+    return reply({ ok: true, revokedCount: result.meta?.changes || 0 });
+  }
+
   if (url.pathname === '/api/account/password' && req.method === 'PUT') {
     const user = await getUser();
     if (!user) return reply({ error: 'Chưa đăng nhập.' }, 401);

@@ -42,10 +42,22 @@ class AuthDb {
       }
       return null;
     };
+    statement.all = async () => {
+      if (sql.startsWith('SELECT created_at AS createdAt,expires_at AS expiresAt,token_hash=? AS isCurrent FROM sessions')) {
+        const [currentHash, userId] = statement.params;
+        return { results: [...this.sessions.entries()].filter(([, session]) => session.user_id === userId).map(([hash, session]) => ({ createdAt: session.created_at, expiresAt: session.expires_at, isCurrent: hash === currentHash ? 1 : 0 })) };
+      }
+      return { results: [] };
+    };
     statement.run = async () => {
       const p = statement.params;
-      if (sql.startsWith('INSERT INTO sessions(')) this.sessions.set(p[0], { user_id: p[1], expires_at: p[2] });
+      if (sql.startsWith('INSERT INTO sessions(')) this.sessions.set(p[0], { user_id: p[1], expires_at: p[2], created_at: new Date().toISOString() });
       else if (sql.startsWith('DELETE FROM sessions WHERE token_hash=')) this.sessions.delete(p[0]);
+      else if (sql.startsWith('DELETE FROM sessions WHERE user_id=? AND token_hash<>?')) {
+        let changes = 0;
+        for (const [hash, session] of this.sessions) if (session.user_id === p[0] && hash !== p[1]) { this.sessions.delete(hash); changes++; }
+        return { meta: { changes } };
+      }
       else if (sql.startsWith('UPDATE users SET password_hash=? WHERE id=? AND password_hash=?')) {
         const user = this.users.get(p[1]);
         if (user?.password_hash === p[2]) { user.password_hash = p[0]; return { meta: { changes: 1 } }; }
@@ -172,6 +184,48 @@ describe('authentication and cross-device session flow', () => {
     expect((await worker.fetch(request('/api/me', { cookie: otherCookie }), { DB: db })).status).toBe(401);
     expect((await worker.fetch(request('/api/login', { method: 'POST', body: { username: 'passwordowner', password: 'correct-horse-42' } }), { DB: db })).status).toBe(401);
     expect((await worker.fetch(request('/api/login', { method: 'POST', body: { username: 'passwordowner', password: 'new-strong-password-9' } }), { DB: db })).status).toBe(200);
+  });
+
+  it('lists only the signed-in account sessions and revokes other sessions idempotently', async () => {
+    const db = new AuthDb();
+    const registered = await worker.fetch(request('/api/register', { method: 'POST', body: { username: 'sessionowner', password: 'correct-horse-42' } }), { DB: db });
+    const currentCookie = registered.headers.get('set-cookie').split(';')[0];
+    const second = await worker.fetch(request('/api/login', { method: 'POST', body: { username: 'sessionowner', password: 'correct-horse-42' } }), { DB: db });
+    const secondCookie = second.headers.get('set-cookie').split(';')[0];
+
+    const listed = await worker.fetch(request('/api/account/sessions', { cookie: currentCookie }), { DB: db });
+    expect(listed.status).toBe(200);
+    const sessions = await listed.json();
+    expect(sessions.sessions).toHaveLength(2);
+    expect(sessions.sessions.filter(session => session.current)).toHaveLength(1);
+    expect(JSON.stringify(sessions)).not.toContain('sam_session');
+    expect(JSON.stringify(sessions)).not.toContain('token_hash');
+
+    const revoked = await worker.fetch(request('/api/account/sessions/revoke-others', { method: 'POST', cookie: currentCookie }), { DB: db });
+    expect(revoked.status).toBe(200);
+    expect(await revoked.json()).toMatchObject({ ok: true, revokedCount: 1 });
+    expect((await worker.fetch(request('/api/me', { cookie: currentCookie }), { DB: db })).status).toBe(200);
+    expect((await worker.fetch(request('/api/me', { cookie: secondCookie }), { DB: db })).status).toBe(401);
+
+    const repeated = await worker.fetch(request('/api/account/sessions/revoke-others', { method: 'POST', cookie: currentCookie }), { DB: db });
+    expect(await repeated.json()).toMatchObject({ ok: true, revokedCount: 0 });
+  });
+
+  it('requires authentication for session listing and revocation', async () => {
+    const db = new AuthDb();
+    expect((await worker.fetch(request('/api/account/sessions'), { DB: db })).status).toBe(401);
+    expect((await worker.fetch(request('/api/account/sessions/revoke-others', { method: 'POST' }), { DB: db })).status).toBe(401);
+    expect(db.sessions.size).toBe(0);
+  });
+
+  it('rate limits session revocation before deleting any sessions', async () => {
+    const db = new AuthDb();
+    const registered = await worker.fetch(request('/api/register', { method: 'POST', body: { username: 'sessionlimit', password: 'correct-horse-42' } }), { DB: db });
+    const cookie = registered.headers.get('set-cookie').split(';')[0];
+    await worker.fetch(request('/api/login', { method: 'POST', body: { username: 'sessionlimit', password: 'correct-horse-42' } }), { DB: db });
+    const limited = await worker.fetch(request('/api/account/sessions/revoke-others', { method: 'POST', cookie }), { DB: db, AUTH_NAME_LIMITER: { limit: async ({ key }) => { expect(key).toBe('session-revoke:1'); return { success: false }; } } });
+    expect(limited.status).toBe(429);
+    expect(db.sessions.size).toBe(2);
   });
 
   it('rejects an incorrect current password without revoking existing sessions', async () => {

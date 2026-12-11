@@ -9,7 +9,7 @@ function ensurePasswordSettings() {
   if (!profile || document.querySelector('#passwordChangeForm')) return;
   const section = document.createElement('section');
   section.className = 'account-security';
-  section.innerHTML = '<p class="section-kicker">BẢO MẬT TÀI KHOẢN</p><h3>Đổi mật khẩu</h3><p class="muted">Đổi mật khẩu sẽ đăng xuất tài khoản khỏi các thiết bị khác.</p><form id="passwordChangeForm"><label for="currentPassword">Mật khẩu hiện tại</label><input id="currentPassword" type="password" autocomplete="current-password" minlength="8" maxlength="128" required><label for="newPassword">Mật khẩu mới</label><input id="newPassword" type="password" autocomplete="new-password" minlength="8" maxlength="128" required><label for="confirmNewPassword">Nhập lại mật khẩu mới</label><input id="confirmNewPassword" type="password" autocomplete="new-password" minlength="8" maxlength="128" required><button class="secondary" type="submit">Cập nhật mật khẩu</button><span id="passwordChangeMessage" role="status" aria-live="polite"></span></form>';
+  section.innerHTML = '<p class="section-kicker">BẢO MẬT TÀI KHOẢN</p><h3>Đổi mật khẩu</h3><p class="muted">Đổi mật khẩu sẽ đăng xuất tài khoản khỏi các thiết bị khác.</p><form id="passwordChangeForm"><label for="currentPassword">Mật khẩu hiện tại</label><input id="currentPassword" type="password" autocomplete="current-password" minlength="8" maxlength="128" required><label for="newPassword">Mật khẩu mới</label><input id="newPassword" type="password" autocomplete="new-password" minlength="8" maxlength="128" required><label for="confirmNewPassword">Nhập lại mật khẩu mới</label><input id="confirmNewPassword" type="password" autocomplete="new-password" minlength="8" maxlength="128" required><button class="secondary" type="submit">Cập nhật mật khẩu</button><span id="passwordChangeMessage" role="status" aria-live="polite"></span></form><hr><h3>Phiên đăng nhập</h3><p class="muted">Xem các phiên còn hiệu lực và đăng xuất các phiên khác. Thời điểm chỉ cho biết lúc đăng nhập, không xác định chính xác thiết bị.</p><div id="accountSessions" class="room-list" aria-live="polite"><p class="muted">Đang tải phiên đăng nhập…</p></div><button id="revokeOtherSessions" class="secondary" type="button">Đăng xuất các phiên khác</button><span id="sessionsMessage" role="status" aria-live="polite"></span>';
   document.querySelector('#profileForm')?.after(section);
 }
 ensurePasswordSettings();
@@ -32,6 +32,7 @@ async function loadProfile() {
   document.querySelector('#profileWinRate').textContent = `${profile.winRate}%`;
   document.querySelector('#profilePoints').textContent = profile.stylePoints;
   document.querySelector('#profileStreak').textContent = profile.bestStreak;
+  await refreshAccountSessions();
   const historyResponse = await fetch('/api/history', { credentials: 'same-origin' });
   const historyData = await historyResponse.json();
   if (!historyResponse.ok) throw new Error(historyData.error || 'Không tải được lịch sử trận.');
@@ -77,6 +78,42 @@ async function loadProfile() {
   }
 }
 window.refreshProfile = () => loadProfile().catch(error => notify(error.message));
+
+async function refreshAccountSessions() {
+  const list = document.querySelector('#accountSessions');
+  if (!list) return;
+  const response = await fetch('/api/account/sessions', { credentials: 'same-origin' });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error || 'Không tải được phiên đăng nhập.');
+  const revokeButton = document.querySelector('#revokeOtherSessions');
+  if (revokeButton) revokeButton.disabled = data.sessions.length < 2;
+  list.replaceChildren();
+  if (!data.sessions.length) {
+    const empty = document.createElement('p'); empty.className = 'muted'; empty.textContent = 'Không có phiên đang hoạt động.'; list.append(empty); return;
+  }
+  for (const session of data.sessions) {
+    const row = document.createElement('div'); row.className = 'room-row';
+    const icon = document.createElement('span'); icon.className = 'room-icon'; icon.textContent = session.current ? '✓' : '•';
+    const details = document.createElement('div');
+    const title = document.createElement('b'); title.textContent = session.current ? 'Phiên hiện tại' : 'Phiên đăng nhập khác';
+    const date = document.createElement('small'); date.textContent = `Đăng nhập ${new Date(session.createdAt.endsWith('Z') ? session.createdAt : `${session.createdAt}Z`).toLocaleString('vi-VN')} · hết hạn ${new Date(session.expiresAt).toLocaleDateString('vi-VN')}`;
+    details.append(title, date); row.append(icon, details); list.append(row);
+  }
+}
+
+document.querySelector('#revokeOtherSessions')?.addEventListener('click', async event => {
+  const button = event.currentTarget;
+  const message = document.querySelector('#sessionsMessage');
+  if (!confirm('Đăng xuất tài khoản khỏi tất cả phiên khác? Phiên hiện tại vẫn được giữ.')) return;
+  button.disabled = true; message.textContent = '';
+  try {
+    const response = await fetch('/api/account/sessions/revoke-others', { method: 'POST', credentials: 'same-origin' });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || 'Không thể đăng xuất các phiên khác.');
+    message.textContent = `Đã đăng xuất ${data.revokedCount} phiên khác.`;
+    await refreshAccountSessions();
+  } catch (error) { message.textContent = error.message; button.disabled = false; }
+});
 
 document.querySelector('#profileForm')?.addEventListener('submit', async event => {
   event.preventDefault();
