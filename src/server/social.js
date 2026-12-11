@@ -165,7 +165,8 @@ export async function socialRoutes(req, env, url, getUser) {
 
   if (path === '/api/notifications' && req.method === 'GET') {
     const rows=(await env.DB.prepare('SELECT id,kind,payload,is_read AS isRead,created_at AS createdAt FROM notifications WHERE user_id=? ORDER BY created_at DESC LIMIT 50').bind(user.id).all()).results;
-    return reply({ notifications: rows.map(row=>({...row,payload:JSON.parse(row.payload||'{}')})),unread:rows.filter(row=>!row.isRead).length });
+    const count=await env.DB.prepare('SELECT COUNT(*) AS unread FROM notifications WHERE user_id=? AND is_read=0').bind(user.id).first();
+    return reply({ notifications: rows.map(row=>({...row,payload:JSON.parse(row.payload||'{}')})),unread:Number(count?.unread||0) });
   }
   if (path === '/api/notifications/read-all' && req.method === 'POST') {
     await env.DB.prepare('UPDATE notifications SET is_read=1 WHERE user_id=? AND is_read=0').bind(user.id).run();

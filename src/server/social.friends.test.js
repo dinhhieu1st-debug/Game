@@ -16,6 +16,7 @@ class SocialDb {
     const statement = { sql, params: [], bind: (...params) => { statement.params = params; return statement; } };
     statement.first = async () => {
       const p = statement.params;
+      if (sql === 'SELECT COUNT(*) AS unread FROM notifications WHERE user_id=? AND is_read=0') return { unread: this.notifications.filter(row => row.user_id === p[0] && !row.is_read).length };
       if (sql === 'SELECT id FROM users WHERE id=?') return [1,2].includes(p[0]) ? { id: p[0] } : null;
       if (sql.includes('FROM sessions s JOIN users u')) return { id: 1, username: 'alice', coins: 1000, display_name: 'Alice', expires_at: new Date(Date.now() + 60_000).toISOString() };
       if (sql.includes('FROM blocked_users')) return this.blocked.has(`${p[0]}:${p[1]}`) || this.blocked.has(`${p[2]}:${p[3]}`) ? { found: 1 } : null;
@@ -83,7 +84,7 @@ class SocialDb {
         return { results: hidden ? [] : [{ id: 2, username: 'bob', coins: 1000 }] };
       }
       if (sql.startsWith('SELECT id,kind,payload,is_read AS isRead,created_at AS createdAt FROM notifications')) {
-        const rows = this.notifications.filter(row => row.user_id === p[0]).map(row => ({ id: row.id, kind: row.kind, payload: JSON.stringify(row.payload), isRead: row.is_read || 0, createdAt: 'test-time' }));
+        const rows = this.notifications.filter(row => row.user_id === p[0]).slice(0, 50).map(row => ({ id: row.id, kind: row.kind, payload: JSON.stringify(row.payload), isRead: row.is_read || 0, createdAt: 'test-time' }));
         return { results: rows };
       }
       if (sql.includes('FROM friends f JOIN users')) return { results: [...this.friends].filter(edge => Number(edge.split(':')[0]) === p[0]).map(edge => ({ id: Number(edge.split(':')[1]), username: edge.split(':')[1] === '1' ? 'alice' : 'bob', displayName: '', xp: 0 })) };
@@ -280,6 +281,15 @@ describe('friend request API', () => {
     const ownReadAll = await makeRoute(db, 2)('/api/notifications/read-all');
     expect(ownReadAll.status).toBe(200);
     expect(db.notifications[1].is_read).toBe(1);
+  });
+
+  it('reports the total unread badge count even when the displayed inbox is capped', async () => {
+    const db = new SocialDb();
+    db.notifications = Array.from({ length: 55 }, (_, index) => ({ id: `note-${index}`, user_id: 1, kind: 'one', payload: {}, is_read: 0 }));
+    const response = await makeRoute(db, 1)('/api/notifications', 'GET');
+    const body = await response.json();
+    expect(body.notifications).toHaveLength(50);
+    expect(body.unread).toBe(55);
   });
 
   it('validates reports and stores only a report about another existing user', async () => {

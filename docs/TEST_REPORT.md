@@ -101,7 +101,7 @@ Chromium Playwright was available through the local Python environment and used 
 - Interactive authenticated browser acceptance and real existing-room migration remain open.
 # Current verification — 2026-12-11
 
-- `npm test`: 12 files, 126 tests passed.
+- `npm test`: 12 files, 127 tests passed.
 - `npm run typecheck`: passed, including new room state model types.
 - `node --check worker.js`, `node --check app.js`, and `git diff --check`: passed.
 - `npm audit --audit-level=moderate`: zero vulnerabilities.
@@ -112,5 +112,6 @@ Chromium Playwright was available through the local Python environment and used 
 - Registration and login now require an explicit `ageConfirmed: true` assertion in the Worker as well as a required UI checkbox; regression tests reject missing/false assertions. This is self-attestation only, not age/identity verification. `docs/RELEASE_READINESS.md` records that limitation.
 - Durable Object alarm scheduling retries transient failures up to three times, and each room request reconciles the persisted room deadline with the actual alarm. Failure-injection verifies that a room whose snapshot is stored while all initial alarm writes fail gets its expiry alarm restored on the next request. Cloudflare production alarm delivery and prolonged platform outages remain unverified.
 - Durable Object persistence now validates allowed RoomState/MatchState/MemberState transitions; illegal skipped game phases and reactivation of kicked members are rejected before writing. Room start checks persisted `roomState=READY` plus the full connected/ready roster. Compatibility `status` remains the route/action driver; complete state-machine migration is still open.
+- Notification inbox unread counts now include all unread rows even though only the latest 50 are displayed. Community UI renders the unread badge and a mark-all-read action using the existing owner-scoped API; route tests cover totals above 50. Browser interaction could not be checked because no browser runtime is available in this environment.
 - Commit `0ed9c54` deployed as Worker version `be3b6ad9-3834-45a7-9f5c-fa74b8ff1557`; GitHub Actions run `48730649253` passed. Production `/`, `/app.js`, `/api/health` returned 200, CSP was present, and `/worker.js` returned 404. No production room was accessed or modified.
 

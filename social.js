@@ -103,6 +103,16 @@ async function refreshFriends() {
   }
   if (noticeResponse.ok) {
     const noticeData = await noticeResponse.json(), list = document.querySelector('#notificationsList'); list.replaceChildren();
+    const card = list.closest('.community-card'), heading = card?.querySelector('h3');
+    if (heading) {
+      let badge = heading.querySelector('.notification-count');
+      if (!badge) { badge = document.createElement('span'); badge.className = 'notification-count'; badge.setAttribute('aria-label', 'Thông báo chưa đọc'); heading.append(badge); }
+      badge.textContent = noticeData.unread ? String(noticeData.unread) : '';
+      let markAll = card.querySelector('#markAllNotificationsRead');
+      if (!markAll) { markAll = document.createElement('button'); markAll.id = 'markAllNotificationsRead'; markAll.className = 'join-btn mark-all-notifications'; markAll.type = 'button'; markAll.textContent = 'Đánh dấu tất cả đã đọc'; heading.after(markAll); }
+      markAll.disabled = !noticeData.unread;
+      markAll.onclick = async () => { markAll.disabled = true; try { const response = await fetch('/api/notifications/read-all', { method: 'POST', credentials: 'same-origin' }); if (!response.ok) throw new Error('Không thể cập nhật thông báo.'); await refreshFriends(); } catch (error) { markAll.disabled = false; notify(error.message); } };
+    }
     if (!noticeData.notifications.length) list.innerHTML = '<p class="muted">Chưa có thông báo.</p>';
     for (const note of noticeData.notifications.slice(0,8)) {
       const row = document.createElement('div'); row.className = 'room-row';
