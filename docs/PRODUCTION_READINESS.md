@@ -2,14 +2,14 @@
 
 ## State
 
-**PARTIAL ? not ready for a broad commercial/public release.** The production Worker now supports match-scoped safe retries, public static hosting excludes repository internals, and room/match/member state projections migrate legacy room snapshots. Independent authoritative state transitions, production multi-device acceptance and operational readiness remain open.
+**PARTIAL — not ready for a broad commercial/public release.** Production requires 18+ self-attestation at login/registration and repairs missing room alarms from persisted state. Match-scoped safe retries, static asset exclusions and room/match/member state projections are deployed. Independent authoritative state transitions, production multi-device acceptance and operational readiness remain open.
 
 ## Current evidence
 
-- Latest deployed Worker Version ID: `4de5193d-3051-48df-9ba7-632e4f143126` (2026-12-11), source commit `1ee9f81`. Production `/`, `/app.js`, `/round.js` and `/api/health` returned HTTP 200. `/worker.js`, `/.github/workflows/ci.yml` and `/wrangler.jsonc` returned 404. No production room was accessed or mutated; legacy room migration is covered by local DO tests only.
+- Latest deployed Worker Version ID: `5b1b13a3-3c0d-4680-886c-4296b95c8061` (2026-12-11), source commit `870f40d`. Production `/`, `/app.js` and `/api/health` returned HTTP 200 with CSP; health returned `{"ok":true}` and `/worker.js` returned 404. Deployment `72b0f1c6-1413-4805-aa9a-a8a7e00d20dc` from `746abe2` had already deployed the 18+ attestation UI/API guard. No production room was accessed or mutated; alarm recovery is covered by local DO failure injection only.
 - Production `/` and cache-busted `/app.js` returned HTTP 200; CSP is present on page, asset and API responses; `/api/health` returned `{"ok":true}` and unauthenticated room routes returned 401.
 - The active-forfeit phase required no schema change. A separate audit then found the invitation table missing from migration history; D1 migration `0008_room_invitations.sql` was applied to production on 2026-12-10, and Wrangler now reports no pending migrations. Authenticated invitation API behavior has not yet been exercised end to end.
-- Latest local checks: 122 automated tests in 12 files, strict typecheck including state model projections, Worker/app/round syntax checks, `npm audit` with zero vulnerabilities, diff check and Wrangler dry-run. GitHub Actions passed for commit `1ee9f81`.
+- Latest local checks: 124 automated tests in 12 files, strict typecheck including state model projections, Worker/app syntax checks, `npm audit` with zero vulnerabilities, diff check and Wrangler dry-run. GitHub Actions run `48715150357` passed for commit `870f40d`.
 - Test scope and unverified flows are recorded in `TEST_REPORT.md` and `ROOM_LIFECYCLE_TEST_REPORT.md`.
 
 ## Durable Object / D1 projection retry — 2026-12-10
