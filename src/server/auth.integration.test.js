@@ -51,6 +51,7 @@ class AuthDb {
 }
 
 function request(path, { method = 'GET', body, cookie } = {}) {
+  if (body && ['/api/register', '/api/login'].includes(path) && !Object.hasOwn(body, 'ageConfirmed')) body = { ...body, ageConfirmed: true };
   const headers = { ...(body ? { 'content-type': 'application/json' } : {}), ...(['POST', 'PUT', 'PATCH', 'DELETE'].includes(method) ? { origin: 'https://game.test' } : {}), ...(cookie ? { cookie } : {}) };
   return new Request(`https://game.test${path}`, {
     method,
@@ -60,6 +61,16 @@ function request(path, { method = 'GET', body, cookie } = {}) {
 }
 
 describe('authentication and cross-device session flow', () => {
+  it('requires an explicit 18+ self-attestation for both registration and login', async () => {
+    const db = new AuthDb();
+    const register = await worker.fetch(request('/api/register', { method: 'POST', body: { username: 'younguser', password: 'correct-horse-42', ageConfirmed: false } }), { DB: db });
+    expect(register.status).toBe(400);
+    expect(db.users.size).toBe(0);
+    const withoutAttestation = await worker.fetch(request('/api/login', { method: 'POST', body: { username: 'nobody', password: 'correct-horse-42', ageConfirmed: false } }), { DB: db });
+    expect(withoutAttestation.status).toBe(400);
+    expect(db.sessions.size).toBe(0);
+  });
+
   it('requires an authenticated session before opening the global lobby socket', async () => {
     const response = await worker.fetch(request('/api/lobby/socket'), { DB: new AuthDb() });
     expect(response.status).toBe(401);

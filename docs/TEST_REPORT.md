@@ -101,7 +101,7 @@ Chromium Playwright was available through the local Python environment and used 
 - Interactive authenticated browser acceptance and real existing-room migration remain open.
 # Current verification — 2026-12-11
 
-- `npm test`: 12 files, 122 tests passed.
+- `npm test`: 12 files, 123 tests passed.
 - `npm run typecheck`: passed, including new room state model types.
 - `node --check worker.js`, `node --check app.js`, and `git diff --check`: passed.
 - `npm audit --audit-level=moderate`: zero vulnerabilities.
@@ -109,4 +109,5 @@ Chromium Playwright was available through the local Python environment and used 
 - Authenticated Worker routing test verifies actionId/matchId forwarding while the server derives the user ID from the session. UI retries action requests up to three attempts with the same actionId, matchId and body after network errors.
 - Production Worker `4de5193d-3051-48df-9ba7-632e4f143126` contains match-scoped replay and state-model projections. Production checks verified app assets return 200 and internal source/config paths return 404. Authenticated browser network-loss replay and existing-room migration acceptance remain open.
 - RoomState/MatchState/MemberState projections persist and appear in room views; tests cover lifecycle mapping, legacy migration and expiry preservation. The legacy status-based transition engine remains active, so independent authoritative state machines are still incomplete.
+- Registration and login now require an explicit `ageConfirmed: true` assertion in the Worker as well as a required UI checkbox; regression tests reject missing/false assertions. This is self-attestation only, not age/identity verification. `docs/RELEASE_READINESS.md` records that limitation.
 
