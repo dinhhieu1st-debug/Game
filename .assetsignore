@@ -1,14 +1,25 @@
-# Files used only for local development and tests
-/node_modules/**
-/.git/**
-/.wrangler/**
-/src/**
-/docs/**
-/migrations/**
-/package.json
-/package-lock.json
-/.gitignore
-/.assetsignore
-/wrangler.jsonc
-/schema.sql
-/README.md
+# Server code and repository internals must never be published as static assets.
+worker.js
+src/
+scripts/
+docs/
+migrations/
+.github/
+node_modules/
+.wrangler/
+.wrangler-dry-run/
+.git/
+.dev.vars*
+.env*
+.gitignore
+
+# Schemas, package manifests, and local tool configuration.
+*.sql
+wrangler.*
+package.json
+package-lock.json
+*.md
+vitest.config.*
+tsconfig.json
+*.test.*
+*.map
