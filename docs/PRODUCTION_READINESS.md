@@ -6,10 +6,10 @@
 
 ## Current evidence
 
-- Latest deployed Worker Version ID: `be3b6ad9-3834-45a7-9f5c-fa74b8ff1557` (2026-12-11), source commit `0ed9c54`. Production `/`, `/app.js` and `/api/health` returned HTTP 200 with CSP; health returned `{"ok":true}` and `/worker.js` returned 404. Earlier deployment `72b0f1c6-1413-4805-aa9a-a8a7e00d20dc` from `746abe2` deployed the 18+ attestation guard. No production room was accessed or mutated; alarm and transition failure recovery are covered by local DO tests only.
+- Latest deployed Worker Version ID: `0a032633-c4c5-43d6-879f-e2248ab5f804` (2026-12-11), source commit `ec04683`. Production `/`, `/social.js`, `/social.css` and `/api/health` returned HTTP 200; social assets contain the unread badge/read-all action and unauthenticated notifications returned 401. Earlier deployments include transition guards (`be3b6ad9…`) and the 18+ attestation guard (`72b0f1c6…`). No production account or room data was accessed or modified; alarm/transition failure recovery is covered by local DO tests only.
 - Production `/` and cache-busted `/app.js` returned HTTP 200; CSP is present on page, asset and API responses; `/api/health` returned `{"ok":true}` and unauthenticated room routes returned 401.
 - The active-forfeit phase required no schema change. A separate audit then found the invitation table missing from migration history; D1 migration `0008_room_invitations.sql` was applied to production on 2026-12-10, and Wrangler now reports no pending migrations. Authenticated invitation API behavior has not yet been exercised end to end.
-- Latest local checks: 126 automated tests in 12 files, strict typecheck including state transition guards, Worker/app syntax checks, `npm audit` with zero vulnerabilities, diff check and Wrangler dry-run. GitHub Actions run `48730649253` passed for commit `0ed9c54`.
+- Latest local checks: 127 automated tests in 12 files, strict typecheck including state transition guards, Worker/social syntax checks, `npm audit` with zero vulnerabilities, diff check and Wrangler dry-run. GitHub Actions run `48737851777` passed for commit `ec04683`.
 - Test scope and unverified flows are recorded in `TEST_REPORT.md` and `ROOM_LIFECYCLE_TEST_REPORT.md`.
 
 ## Durable Object / D1 projection retry — 2026-12-10
