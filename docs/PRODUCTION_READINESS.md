@@ -2,14 +2,14 @@
 
 ## State
 
-**PARTIAL ? not ready for a broad commercial/public release.** The latest production deployment includes match-scoped idempotent retries for play/pass/S?m decisions and excludes repository internals from public static assets. Production multi-device acceptance and broader operational readiness remain open.
+**PARTIAL ? not ready for a broad commercial/public release.** The production Worker now supports match-scoped safe retries, public static hosting excludes repository internals, and room/match/member state projections migrate legacy room snapshots. Independent authoritative state transitions, production multi-device acceptance and operational readiness remain open.
 
 ## Current evidence
 
-- Latest deployed Worker Version ID: `3da3a95f-b2a4-41b6-8f3a-f67d9b4709f5` (2026-12-11), source commit `9dcf11b` plus asset-exclusion configuration committed as `77ec6ed`. Production `/`, `/app.js`, `/round.js`, CSS/game engine and `/api/health` returned HTTP 200. `/worker.js`, `/.github/workflows/ci.yml`, `/wrangler.jsonc`, `/schema.sql`, `/docs/BUG_REGISTER.md` and `/src/server/admin.js` returned 404. No production room was accessed or mutated.
+- Latest deployed Worker Version ID: `4de5193d-3051-48df-9ba7-632e4f143126` (2026-12-11), source commit `1ee9f81`. Production `/`, `/app.js`, `/round.js` and `/api/health` returned HTTP 200. `/worker.js`, `/.github/workflows/ci.yml` and `/wrangler.jsonc` returned 404. No production room was accessed or mutated; legacy room migration is covered by local DO tests only.
 - Production `/` and cache-busted `/app.js` returned HTTP 200; CSP is present on page, asset and API responses; `/api/health` returned `{"ok":true}` and unauthenticated room routes returned 401.
 - The active-forfeit phase required no schema change. A separate audit then found the invitation table missing from migration history; D1 migration `0008_room_invitations.sql` was applied to production on 2026-12-10, and Wrangler now reports no pending migrations. Authenticated invitation API behavior has not yet been exercised end to end.
-- Latest local checks: 122 automated tests in 12 files, strict typecheck including state model projections, Worker/app/round syntax checks, `npm audit` with zero vulnerabilities, diff check and Wrangler dry-run. The newly added explicit state models are locally verified and not yet deployed.
+- Latest local checks: 122 automated tests in 12 files, strict typecheck including state model projections, Worker/app/round syntax checks, `npm audit` with zero vulnerabilities, diff check and Wrangler dry-run. GitHub Actions passed for commit `1ee9f81`.
 - Test scope and unverified flows are recorded in `TEST_REPORT.md` and `ROOM_LIFECYCLE_TEST_REPORT.md`.
 
 ## Durable Object / D1 projection retry — 2026-12-10
