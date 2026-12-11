@@ -1,5 +1,36 @@
 const levelName = xp => xp >= 5000 ? 'Huyền Thoại' : xp >= 2500 ? 'Đại Cao Thủ' : xp >= 1200 ? 'Kỳ Thủ' : xp >= 500 ? 'Cao Thủ' : xp >= 150 ? 'Học Bài' : 'Tân Thủ';
 const reply = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8' } });
+const passwordEncoder = new TextEncoder();
+const base64 = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes)));
+const unbase64 = value => Uint8Array.from(atob(value), character => character.charCodeAt(0));
+
+async function derivePassword(password, salt) {
+  const key = await crypto.subtle.importKey('raw', passwordEncoder.encode(password), 'PBKDF2', false, ['deriveBits']);
+  return new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', salt, iterations: 100000, hash: 'SHA-256' }, key, 256));
+}
+
+async function hashPassword(password) {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  return `pbkdf2$100000$${base64(salt)}$${base64(await derivePassword(password, salt))}`;
+}
+
+async function passwordMatches(password, stored) {
+  try {
+    const [scheme, iterations, encodedSalt, encodedHash] = String(stored).split('$');
+    if (scheme !== 'pbkdf2' || iterations !== '100000') return false;
+    const actual = await derivePassword(password, unbase64(encodedSalt));
+    const expected = unbase64(encodedHash);
+    if (actual.length !== expected.length) return false;
+    let difference = 0;
+    for (let index = 0; index < actual.length; index++) difference |= actual[index] ^ expected[index];
+    return difference === 0;
+  } catch { return false; }
+}
+
+async function currentSessionHash(request) {
+  const token = request.headers.get('Cookie')?.split(';').map(value => value.trim()).find(value => value.startsWith('sam_session='))?.slice(12);
+  return token ? base64(await crypto.subtle.digest('SHA-256', passwordEncoder.encode(token))) : null;
+}
 
 async function ensureProfile(env, userId, username) {
   const user = await env.DB.prepare('SELECT username FROM users WHERE id=?').bind(userId).first();
@@ -20,6 +51,35 @@ function presentProfile(profile) {
 }
 
 export async function profileRoutes(req, env, url, getUser) {
+  if (url.pathname === '/api/account/password' && req.method === 'PUT') {
+    const user = await getUser();
+    if (!user) return reply({ error: 'Chưa đăng nhập.' }, 401);
+    if (env.AUTH_NAME_LIMITER) {
+      try {
+        if (!(await env.AUTH_NAME_LIMITER.limit({ key: `password-change:${user.id}` })).success) return reply({ error: 'Bạn thao tác quá nhanh. Hãy thử lại sau.' }, 429);
+      } catch { return reply({ error: 'Dịch vụ bảo vệ tài khoản tạm thời không khả dụng.' }, 503); }
+    }
+    const sessionHash = await currentSessionHash(req);
+    if (!sessionHash) return reply({ error: 'Phiên đăng nhập không hợp lệ.' }, 401);
+    let data;
+    try { data = await req.json(); } catch { return reply({ error: 'Dữ liệu yêu cầu không hợp lệ.' }, 400); }
+    if (!data || typeof data !== 'object' || Array.isArray(data) || typeof data.currentPassword !== 'string' || typeof data.newPassword !== 'string') return reply({ error: 'Vui lòng nhập mật khẩu hiện tại và mật khẩu mới.' }, 400);
+    const currentPassword = data.currentPassword;
+    const newPassword = data.newPassword;
+    if (!currentPassword.length || currentPassword.length > 128) return reply({ error: 'Mật khẩu hiện tại cần từ 1 đến 128 ký tự.' }, 400);
+    if (newPassword.length < 8 || newPassword.length > 128) return reply({ error: 'Mật khẩu mới cần từ 8 đến 128 ký tự.' }, 400);
+    if (currentPassword === newPassword) return reply({ error: 'Mật khẩu mới phải khác mật khẩu hiện tại.' }, 400);
+    const account = await env.DB.prepare('SELECT password_hash FROM users WHERE id=?').bind(user.id).first();
+    if (!account || !await passwordMatches(currentPassword, account.password_hash)) return reply({ error: 'Mật khẩu hiện tại chưa đúng.' }, 401);
+    const newHash = await hashPassword(newPassword);
+    const [changed] = await env.DB.batch([
+      env.DB.prepare('UPDATE users SET password_hash=? WHERE id=? AND password_hash=?').bind(newHash, user.id, account.password_hash),
+      env.DB.prepare('DELETE FROM sessions WHERE user_id=? AND token_hash<>? AND EXISTS (SELECT 1 FROM users WHERE id=? AND password_hash=?)').bind(user.id, sessionHash, user.id, newHash),
+    ]);
+    if (!changed?.meta?.changes) return reply({ error: 'Mật khẩu vừa được thay đổi ở nơi khác. Hãy tải lại và thử lại.' }, 409);
+    return reply({ ok: true, revokedOtherSessions: true });
+  }
+
   if (url.pathname === '/api/profile' && ['GET', 'PATCH'].includes(req.method)) {
     const user = await getUser();
     if (!user) return reply({ error: 'Chưa đăng nhập.' }, 401);

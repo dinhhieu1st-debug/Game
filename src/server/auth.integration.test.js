@@ -18,6 +18,7 @@ class AuthDb {
   users = new Map();
   sessions = new Map();
   nextId = 1;
+  failBatchAfterFirst = false;
 
   prepare(sql) {
     const statement = { sql, params: [], bind: (...params) => { statement.params = params; return statement; } };
@@ -33,6 +34,7 @@ class AuthDb {
       if (sql.startsWith('SELECT id,username,coins,password_hash FROM users WHERE username=?')) {
         return [...this.users.values()].find(user => user.username.toLocaleLowerCase() === String(p[0]).toLocaleLowerCase()) || null;
       }
+      if (sql === 'SELECT password_hash FROM users WHERE id=?') return this.users.get(p[0]) ? { password_hash: this.users.get(p[0]).password_hash } : null;
       if (sql.includes('FROM sessions s JOIN users u ON u.id=s.user_id')) {
         const session = this.sessions.get(p[0]);
         const user = session && this.users.get(session.user_id);
@@ -44,9 +46,23 @@ class AuthDb {
       const p = statement.params;
       if (sql.startsWith('INSERT INTO sessions(')) this.sessions.set(p[0], { user_id: p[1], expires_at: p[2] });
       else if (sql.startsWith('DELETE FROM sessions WHERE token_hash=')) this.sessions.delete(p[0]);
+      else if (sql.startsWith('UPDATE users SET password_hash=? WHERE id=? AND password_hash=?')) {
+        const user = this.users.get(p[1]);
+        if (user?.password_hash === p[2]) { user.password_hash = p[0]; return { meta: { changes: 1 } }; }
+        return { meta: { changes: 0 } };
+      } else if (sql.startsWith('DELETE FROM sessions WHERE user_id=? AND token_hash<>?')) {
+        const userId = p[0], currentHash = p[1], newHash = p[3];
+        if (this.users.get(p[2])?.password_hash === newHash) for (const [hash, session] of this.sessions) if (session.user_id === userId && hash !== currentHash) this.sessions.delete(hash);
+      }
       return { meta: { changes: 1 } };
     };
     return statement;
+  }
+
+  async batch(statements) {
+    const users = structuredClone(this.users), sessions = structuredClone(this.sessions), results = [];
+    try { for (const statement of statements) { results.push(await statement.run()); if (this.failBatchAfterFirst && results.length === 1) { this.failBatchAfterFirst = false; throw new Error('simulated batch failure'); } } return results; }
+    catch (error) { this.users = users; this.sessions = sessions; throw error; }
   }
 }
 
@@ -140,6 +156,61 @@ describe('authentication and cross-device session flow', () => {
     expect((await worker.fetch(request('/api/me', { cookie: deviceCookie }), { DB: db })).status).toBe(401);
     expect(db.sessions.size).toBe(1);
     expect(rawCookie).not.toBe(deviceCookie);
+  });
+
+  it('changes password atomically, keeps the current session and revokes other devices', async () => {
+    const db = new AuthDb();
+    const registered = await worker.fetch(request('/api/register', { method: 'POST', body: { username: 'passwordowner', password: 'correct-horse-42' } }), { DB: db });
+    const currentCookie = registered.headers.get('set-cookie').split(';')[0];
+    const otherLogin = await worker.fetch(request('/api/login', { method: 'POST', body: { username: 'passwordowner', password: 'correct-horse-42' } }), { DB: db });
+    const otherCookie = otherLogin.headers.get('set-cookie').split(';')[0];
+
+    const changed = await worker.fetch(request('/api/account/password', { method: 'PUT', cookie: currentCookie, body: { currentPassword: 'correct-horse-42', newPassword: 'new-strong-password-9' } }), { DB: db });
+    expect(changed.status).toBe(200);
+    expect(await changed.json()).toMatchObject({ ok: true, revokedOtherSessions: true });
+    expect((await worker.fetch(request('/api/me', { cookie: currentCookie }), { DB: db })).status).toBe(200);
+    expect((await worker.fetch(request('/api/me', { cookie: otherCookie }), { DB: db })).status).toBe(401);
+    expect((await worker.fetch(request('/api/login', { method: 'POST', body: { username: 'passwordowner', password: 'correct-horse-42' } }), { DB: db })).status).toBe(401);
+    expect((await worker.fetch(request('/api/login', { method: 'POST', body: { username: 'passwordowner', password: 'new-strong-password-9' } }), { DB: db })).status).toBe(200);
+  });
+
+  it('rejects an incorrect current password without revoking existing sessions', async () => {
+    const db = new AuthDb();
+    const registered = await worker.fetch(request('/api/register', { method: 'POST', body: { username: 'passwordwrong', password: 'correct-horse-42' } }), { DB: db });
+    const cookie = registered.headers.get('set-cookie').split(';')[0];
+    const previousHash = db.users.get(1).password_hash;
+    const response = await worker.fetch(request('/api/account/password', { method: 'PUT', cookie, body: { currentPassword: 'incorrect-current', newPassword: 'new-strong-password-9' } }), { DB: db });
+    expect(response.status).toBe(401);
+    expect(db.users.get(1).password_hash).toBe(previousHash);
+    expect(db.sessions.size).toBe(1);
+  });
+
+  it('validates password-change payload sizes before hashing or database mutation', async () => {
+    const db = new AuthDb();
+    const registered = await worker.fetch(request('/api/register', { method: 'POST', body: { username: 'passwordlimits', password: 'correct-horse-42' } }), { DB: db });
+    const cookie = registered.headers.get('set-cookie').split(';')[0];
+    const previousHash = db.users.get(1).password_hash;
+    const missing = await worker.fetch(request('/api/account/password', { method: 'PUT', cookie, body: { currentPassword: 'correct-horse-42', newPassword: 'short' } }), { DB: db });
+    expect(missing.status).toBe(400);
+    const oversized = await worker.fetch(request('/api/account/password', { method: 'PUT', cookie, body: { currentPassword: 'x'.repeat(129), newPassword: 'new-strong-password-9' } }), { DB: db });
+    expect(oversized.status).toBe(400);
+    expect(db.users.get(1).password_hash).toBe(previousHash);
+    expect(db.sessions.size).toBe(1);
+  });
+
+  it('rolls back a password change if the session-revocation batch fails', async () => {
+    const db = new AuthDb();
+    const registered = await worker.fetch(request('/api/register', { method: 'POST', body: { username: 'passwordatomic', password: 'correct-horse-42' } }), { DB: db });
+    const cookie = registered.headers.get('set-cookie').split(';')[0];
+    await worker.fetch(request('/api/login', { method: 'POST', body: { username: 'passwordatomic', password: 'correct-horse-42' } }), { DB: db });
+    const previousHash = db.users.get(1).password_hash;
+    db.failBatchAfterFirst = true;
+
+    const response = await worker.fetch(request('/api/account/password', { method: 'PUT', cookie, body: { currentPassword: 'correct-horse-42', newPassword: 'new-strong-password-9' } }), { DB: db });
+    expect(response.status).toBe(500);
+    expect(db.users.get(1).password_hash).toBe(previousHash);
+    expect(db.sessions.size).toBe(2);
+    expect((await worker.fetch(request('/api/me', { cookie }), { DB: db })).status).toBe(200);
   });
 
   it('rejects cross-origin auth mutations before accessing the account store', async () => {

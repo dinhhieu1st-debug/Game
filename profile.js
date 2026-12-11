@@ -4,6 +4,16 @@ const achievementNames = {
   'first-win': 'Chiến thắng đầu tiên',
 };
 
+function ensurePasswordSettings() {
+  const profile = document.querySelector('#profileView');
+  if (!profile || document.querySelector('#passwordChangeForm')) return;
+  const section = document.createElement('section');
+  section.className = 'account-security';
+  section.innerHTML = '<p class="section-kicker">BẢO MẬT TÀI KHOẢN</p><h3>Đổi mật khẩu</h3><p class="muted">Đổi mật khẩu sẽ đăng xuất tài khoản khỏi các thiết bị khác.</p><form id="passwordChangeForm"><label for="currentPassword">Mật khẩu hiện tại</label><input id="currentPassword" type="password" autocomplete="current-password" minlength="8" maxlength="128" required><label for="newPassword">Mật khẩu mới</label><input id="newPassword" type="password" autocomplete="new-password" minlength="8" maxlength="128" required><label for="confirmNewPassword">Nhập lại mật khẩu mới</label><input id="confirmNewPassword" type="password" autocomplete="new-password" minlength="8" maxlength="128" required><button class="secondary" type="submit">Cập nhật mật khẩu</button><span id="passwordChangeMessage" role="status" aria-live="polite"></span></form>';
+  document.querySelector('#profileForm')?.after(section);
+}
+ensurePasswordSettings();
+
 async function loadProfile() {
   const response = await fetch('/api/profile', { credentials: 'same-origin' });
   const data = await response.json();
@@ -78,6 +88,25 @@ document.querySelector('#profileForm')?.addEventListener('submit', async event =
     message.textContent = 'Đã lưu hồ sơ.';
     await loadProfile();
   } catch (error) { message.textContent = error.message; }
+});
+
+document.querySelector('#passwordChangeForm')?.addEventListener('submit', async event => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const message = document.querySelector('#passwordChangeMessage');
+  const button = form.querySelector('button[type="submit"]');
+  const newPassword = document.querySelector('#newPassword').value;
+  if (newPassword !== document.querySelector('#confirmNewPassword').value) { message.textContent = 'Mật khẩu nhập lại chưa khớp.'; return; }
+  button.disabled = true;
+  message.textContent = '';
+  try {
+    const response = await fetch('/api/account/password', { method: 'PUT', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ currentPassword: document.querySelector('#currentPassword').value, newPassword }) });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || 'Không đổi được mật khẩu.');
+    form.reset();
+    message.textContent = 'Đã đổi mật khẩu. Các thiết bị khác đã đăng xuất.';
+  } catch (error) { message.textContent = error.message; }
+  finally { button.disabled = false; }
 });
 
 async function refreshLeaderboard() {

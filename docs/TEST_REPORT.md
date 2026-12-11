@@ -101,7 +101,7 @@ Chromium Playwright was available through the local Python environment and used 
 - Interactive authenticated browser acceptance and real existing-room migration remain open.
 # Current verification — 2026-12-11
 
-- `npm test`: 12 files, 127 tests passed.
+- `npm test`: 12 files, 131 tests passed.
 - `npm run typecheck`: passed, including new room state model types.
 - `node --check worker.js`, `node --check app.js`, and `git diff --check`: passed.
 - `npm audit --audit-level=moderate`: zero vulnerabilities.
@@ -113,5 +113,6 @@ Chromium Playwright was available through the local Python environment and used 
 - Durable Object alarm scheduling retries transient failures up to three times, and each room request reconciles the persisted room deadline with the actual alarm. Failure-injection verifies that a room whose snapshot is stored while all initial alarm writes fail gets its expiry alarm restored on the next request. Cloudflare production alarm delivery and prolonged platform outages remain unverified.
 - Durable Object persistence now validates allowed RoomState/MatchState/MemberState transitions; illegal skipped game phases and reactivation of kicked members are rejected before writing. Room start checks persisted `roomState=READY` plus the full connected/ready roster. Compatibility `status` remains the route/action driver; complete state-machine migration is still open.
 - Notification inbox unread counts now include all unread rows even though only the latest 50 are displayed. Community UI renders the unread badge and a mark-all-read action using the existing owner-scoped API; route tests cover totals above 50. Browser interaction could not be checked because no browser runtime is available in this environment.
+- Authenticated password change now verifies the current PBKDF2 hash, validates bounded input, updates the password and revokes other sessions in one conditional D1 batch while preserving the current session. Route tests cover success across two sessions, incorrect current password, invalid lengths and full rollback if the batch fails. The profile UI exposes current/new/confirm fields; password reset/recovery still needs a verified recovery channel.
 - Commit `ec04683` deployed as Worker version `0a032633-c4c5-43d6-879f-e2248ab5f804`; GitHub Actions run `48737851777` passed. Production `/`, `/social.js`, `/social.css`, and `/api/health` returned 200; the notification assets contain the unread/read-all controls, and anonymous notifications returned 401. No production account or room data was accessed or modified.
 

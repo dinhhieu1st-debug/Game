@@ -32,7 +32,7 @@ The master prompt explicitly asks for staged work. Do not mark later phases comp
 ## P2 — user systems
 
 - [ ] Verify profile/history/social/invitation/notification/reward/admin APIs with owner and non-owner accounts.
-- [x] Add server-side idempotency for mission claims, store purchases, and completed-round profile accounting; route and retry tests added. Broader account actions, password recovery and achievements still need review.
+- [x] Add server-side idempotency for mission claims, store purchases, and completed-round profile accounting; route and retry tests added. Authenticated password change now uses a guarded batch that revokes other sessions; password recovery, session management UI and achievements still need review.
 - [ ] Add chat only with moderation, mute, report and retention policy.
 
 ## P3 — experience
