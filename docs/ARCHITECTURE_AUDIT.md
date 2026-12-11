@@ -26,14 +26,14 @@ The Worker serves static assets and authenticates room actions from the HTTP-onl
 
 ## Gaps and risks
 
-- Room and match lifecycle still share a `status` field; explicit room/match/member state machines are not complete.
-- DO room state is authoritative and its snapshot/index plus a pending D1-projection marker are stored before the D1 upsert. Transient D1 failure leaves a durable, capped exponential retry deadline (5 seconds to 5 minutes) handled by the room alarm and the next room request. Local D1-outage and DO-storage-before-D1 failure injection pass; cross-service atomicity is impossible, so production alarm-delivery/reconciliation and the narrow crash window around alarm scheduling remain open.
+- Room and match lifecycle still share a compatibility `status` field; explicit room/match/member state machines are not yet authoritative.
+- DO room state is authoritative and its snapshot/index plus a pending D1-projection marker are stored before the D1 upsert. Transient D1 failure leaves a durable, capped exponential retry deadline (5 seconds to 5 minutes) handled by the room alarm and the next room request. Failure injection covers D1 outage, DO storage failure before D1, and an alarm write failing after the state commit; alarm scheduling retries and each room request reconciles the alarm against the persisted deadline. Cross-service atomicity, live Cloudflare alarm delivery and prolonged outage recovery remain open.
 - Room membership and match participants are now separate state in each room: active leave removes membership and marks forfeiture without splicing match seats. Timeout actions continue through the normal game validators; real-client acceptance remains open.
-- Server WebSocket reconnect grace is implemented at 60 seconds with unit/DO policy coverage; authenticated browser/network-fault acceptance remains open. Explicit action idempotency keys and broader multi-tab policy remain incomplete.
-- Account login has no verified rate-limit policy. Response security headers/CSP and CSRF posture need a dedicated security pass.
+- Server WebSocket reconnect grace is implemented at 60 seconds with unit/DO policy coverage; authenticated browser/network-fault acceptance remains open. Match-scoped action idempotency is implemented; broader multi-tab policy remains incomplete.
+- Account login uses configured Cloudflare rate-limit bindings, with local threshold and fail-closed tests; production/distributed behavior remains unverified. Response security headers/CSP and same-origin mutation guard exist; browser CSP review and penetration testing remain open.
 - Room directory queries D1 while membership/status changes in a Durable Object. Local projection retry/failure-injection tests now cover stale-index recovery; live D1/DO outage and alarm reconciliation remain unverified.
 - Client rule helpers duplicate part of server validation; use server responses as authority and add parity tests before broad rule changes.
-- Current repo has no browser E2E, CI workflow, isolated staging configuration, or measured load test.
+- CI is non-deploying and tests/typecheck/audit/syntax; local Chromium E2E evidence exists for selected two-to-five client flows. A maintained CI browser suite, isolated staging configuration, physical device checks and measured load test remain open.
 
 ## Target direction
 

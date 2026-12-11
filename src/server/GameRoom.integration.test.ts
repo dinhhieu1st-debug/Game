@@ -6,14 +6,16 @@ class MemoryStorage {
   values = new Map<string, unknown>();
   alarmAt: number | null = null;
   failPut = false;
+  failAlarmAttempts = 0;
   async get(key: string) { const value = this.values.get(key); return value === undefined ? undefined : structuredClone(value); }
+  async getAlarm() { return this.alarmAt; }
   async put(key: string | Record<string, unknown>, value?: unknown) {
     if (this.failPut) throw new Error('simulated DO storage failure');
     for (const [entryKey, entryValue] of typeof key === 'string' ? [[key, value] as [string, unknown]] : Object.entries(key)) this.values.set(entryKey, structuredClone(entryValue));
   }
   async delete(key: string | string[]) { return Array.isArray(key) ? key.reduce((count, item) => count + Number(this.values.delete(item)), 0) : this.values.delete(key); }
-  async setAlarm(time: number) { this.alarmAt = time; }
-  async deleteAlarm() { this.alarmAt = null; }
+  async setAlarm(time: number) { if (this.failAlarmAttempts > 0) { this.failAlarmAttempts--; throw new Error('simulated DO alarm failure'); } this.alarmAt = time; }
+  async deleteAlarm() { if (this.failAlarmAttempts > 0) { this.failAlarmAttempts--; throw new Error('simulated DO alarm failure'); } this.alarmAt = null; }
 }
 
 function makeRoom(env: Record<string, unknown> = {}) {
@@ -44,6 +46,20 @@ async function createAndJoin(room: GameRoom, maxPlayers = 4) {
 }
 
 describe('GameRoom lifecycle integration', () => {
+  it('retries transient alarm writes and repairs an alarm missed after state persistence', async () => {
+    const { room, storage } = makeRoom();
+    storage.failAlarmAttempts = 3;
+    await expect(room.fetch(request('/r-create', 'a', 'POST', { roomId: 'ALARM1', name: 'Alarm retry', gameType: 'sam', maxPlayers: 4 }))).rejects.toThrow('simulated DO alarm failure');
+    const state = await storage.get('state') as any;
+    expect(state).toMatchObject({ roomId: 'ALARM1', status: 'waiting' });
+    expect(storage.alarmAt).toBeNull();
+
+    storage.failAlarmAttempts = 0;
+    const snapshot = await room.fetch(request('/state', 'a', 'GET'));
+    expect(snapshot.status).toBe(200);
+    expect(storage.alarmAt).toBe(state.roomExpiresAt);
+  });
+
   it('publishes public lobby changes only when the waiting-room directory projection changes', async () => {
     const directory = fakeDirectoryDb();
     const publications: string[] = [];
