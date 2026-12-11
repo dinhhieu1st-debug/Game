@@ -6,10 +6,10 @@
 
 ## Current evidence
 
-- Latest deployed Worker Version ID: `0a032633-c4c5-43d6-879f-e2248ab5f804` (2026-12-11), source commit `ec04683`. Production `/`, `/social.js`, `/social.css` and `/api/health` returned HTTP 200; social assets contain the unread badge/read-all action and unauthenticated notifications returned 401. Earlier deployments include transition guards (`be3b6ad9…`) and the 18+ attestation guard (`72b0f1c6…`). No production account or room data was accessed or modified; alarm/transition failure recovery is covered by local DO tests only.
+- Latest deployed Worker Version ID: `351f45e6-d7dc-4bc3-848b-65b445044a2e` (2026-12-11), source commit `fcfd71d`. Production password-change smoke passed using a unique temporary account: registration/login 201/200, password update 200, current session retained, second session revoked, old password rejected, and new password accepted. The temporary account and its cascaded records were deleted; a remote D1 query confirmed zero remaining rows for its unique username. Earlier deployments include notification controls (`0a032633…`), transition guards (`be3b6ad9…`) and 18+ self-attestation (`72b0f1c6…`). Alarm/transition recovery remains covered by local DO tests only.
 - Production `/` and cache-busted `/app.js` returned HTTP 200; CSP is present on page, asset and API responses; `/api/health` returned `{"ok":true}` and unauthenticated room routes returned 401.
 - The active-forfeit phase required no schema change. A separate audit then found the invitation table missing from migration history; D1 migration `0008_room_invitations.sql` was applied to production on 2026-12-10, and Wrangler now reports no pending migrations. Authenticated invitation API behavior has not yet been exercised end to end.
-- Latest local checks: 131 automated tests in 12 files, strict typecheck including state transition guards, Worker/profile syntax checks, `npm audit` with zero vulnerabilities, diff check and Wrangler dry-run. Change-password production smoke is pending deployment; the current production version remains the notification-controls deployment until then.
+- Latest local checks: 131 automated tests in 12 files, strict typecheck including state transition guards, Worker/profile syntax checks, `npm audit` with zero vulnerabilities, diff check and Wrangler dry-run. Production password-change smoke passed as detailed above.
 - Test scope and unverified flows are recorded in `TEST_REPORT.md` and `ROOM_LIFECYCLE_TEST_REPORT.md`.
 
 ## Durable Object / D1 projection retry — 2026-12-10

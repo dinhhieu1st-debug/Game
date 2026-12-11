@@ -222,3 +222,10 @@ The public site and current source are checked as separate evidence. A successfu
 - Production smoke: versioned `/` and `/app.js?v=global-lobby-push-20261210` returned 200 and contain the lobby socket/version references; `/api/health` returned 200 with the expected healthy response and CSP. Unauthenticated `/api/lobby/socket` returned 401. An invalid raw upgrade request was rejected at the edge with 400; this is not treated as authentication evidence.
 - Local Edge E2E with two authenticated accounts observed a new public room in a second open lobby in 221ms; the next private room remained absent. Unit/integration suite: 104 tests passed; strict typecheck, JavaScript syntax checks, diff check and Wrangler dry-run passed.
 - No production account, room, or D1 data was mutated. Authenticated production WebSocket fan-out, reconnection under network faults, and capacity/load behavior remain unverified.
+
+
+## Password-change release — 2026-12-11
+
+- Source commit `fcfd71d` is deployed to Worker `ame`, Version ID `351f45e6-d7dc-4bc3-848b-65b445044a2e`; CI run `48746670142` passed.
+- Production account smoke passed for password update, retained current session, revoked second session, old-password rejection and new-password login. The unique temporary account was deleted and remote D1 confirmed no matching user remained.
+- The production Worker and static assets still require separate authenticated browser/multi-device acceptance; release remains partial.

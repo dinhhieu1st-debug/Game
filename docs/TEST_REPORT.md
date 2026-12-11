@@ -116,3 +116,9 @@ Chromium Playwright was available through the local Python environment and used 
 - Authenticated password change now verifies the current PBKDF2 hash, validates bounded input, updates the password and revokes other sessions in one conditional D1 batch while preserving the current session. Route tests cover success across two sessions, incorrect current password, invalid lengths and full rollback if the batch fails. The profile UI exposes current/new/confirm fields; password reset/recovery still needs a verified recovery channel.
 - Commit `ec04683` deployed as Worker version `0a032633-c4c5-43d6-879f-e2248ab5f804`; GitHub Actions run `48737851777` passed. Production `/`, `/social.js`, `/social.css`, and `/api/health` returned 200; the notification assets contain the unread/read-all controls, and anonymous notifications returned 401. No production account or room data was accessed or modified.
 
+
+
+## Production password-change smoke (2026-12-11)
+
+- On the deployed Worker `351f45e6-d7dc-4bc3-848b-65b445044a2e` (source `fcfd71d`), a uniquely named temporary account registered and logged in; password change returned 200. The originating session remained valid, a second session was revoked (401), the old password was rejected (401), and the new password logged in (200).
+- The temporary account was removed from remote D1; a follow-up count query returned zero. No existing player account or room was used. This verifies the password-change path against production D1/Worker but is not a browser UI or multi-device acceptance run.
