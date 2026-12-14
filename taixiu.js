@@ -224,8 +224,6 @@ async function txEnterGlobal() {
   finally { if (button) button.disabled = false; }
 }
 document.querySelector('#taixiuEnter').addEventListener('click', txEnterGlobal);
-document.querySelector('button.tab[data-view="taixiu"]')?.addEventListener('click', txEnterGlobal);
-document.querySelector('[data-mobile-view="taixiu"]')?.addEventListener('click', txEnterGlobal);
 document.querySelector('#taixiuLeave').addEventListener('click', async () => {
   if (!txRoomId) return;
   const hasAccepted = txSnapshot?.myBets?.some(bet => bet.status === 'ACCEPTED');
