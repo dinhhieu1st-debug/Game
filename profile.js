@@ -4,13 +4,68 @@ const achievementNames = {
   'first-win': 'Chiến thắng đầu tiên',
 };
 
+function ensureProfileLayouts() {
+  const profile = document.querySelector('#profileView');
+  if (!profile || profile.querySelector('#profileNavigation')) return;
+  const original = [...profile.children];
+  const historySection = profile.querySelector('#historyList')?.closest('.profile-columns section');
+  const navigation = document.createElement('nav');
+  navigation.className = 'profile-navigation';
+  navigation.id = 'profileNavigation';
+  navigation.setAttribute('aria-label', 'Các mục hồ sơ');
+  navigation.setAttribute('role', 'tablist');
+  const overview = document.createElement('div');
+  overview.className = 'profile-layout';
+  overview.id = 'profileOverview';
+  overview.setAttribute('role', 'tabpanel');
+  overview.setAttribute('aria-labelledby', 'profileTab-overview');
+  const history = document.createElement('section');
+  history.className = 'profile-layout hidden';
+  history.id = 'profileHistory';
+  history.setAttribute('role', 'tabpanel');
+  history.setAttribute('aria-labelledby', 'profileTab-history');
+  history.innerHTML = '<p class="section-kicker">HỒ SƠ · LỊCH SỬ</p><h2>Lịch sử trận đấu</h2><p class="muted">Các ván online đã hoàn thành gần đây.</p>';
+  const security = document.createElement('section');
+  security.className = 'profile-layout hidden';
+  security.id = 'profileSecurity';
+  security.setAttribute('role', 'tabpanel');
+  security.setAttribute('aria-labelledby', 'profileTab-security');
+  security.innerHTML = '<p class="section-kicker">TÀI KHOẢN NGƯỜI CHƠI</p><h2>Tài khoản &amp; bảo mật</h2><p class="muted">Quản lý mật khẩu và các phiên đăng nhập của bạn.</p>';
+  for (const [id, label, target] of [['overview', 'Tổng quan', 'profileOverview'], ['history', 'Lịch sử trận', 'profileHistory'], ['security', 'Tài khoản & bảo mật', 'profileSecurity']]) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.id = `profileTab-${id}`;
+    button.className = 'profile-navigation-item';
+    button.dataset.profileLayout = id;
+    button.setAttribute('role', 'tab');
+    button.setAttribute('aria-controls', target);
+    button.setAttribute('aria-selected', String(id === 'overview'));
+    button.textContent = label;
+    navigation.append(button);
+  }
+  historySection?.remove();
+  if (historySection?.querySelector('h3')) historySection.querySelector('h3').textContent = 'Các trận gần đây';
+  for (const child of original) overview.append(child);
+  if (historySection) history.append(historySection);
+  else history.insertAdjacentHTML('beforeend', '<section><h3>Các trận gần đây</h3><div id="historyList" class="room-list"><p class="muted">Chưa có trận online hoàn thành.</p></div></section>');
+  profile.replaceChildren(navigation, overview, history, security);
+  navigation.addEventListener('click', event => {
+    const button = event.target.closest('[data-profile-layout]');
+    if (!button) return;
+    const selected = button.dataset.profileLayout;
+    for (const item of navigation.querySelectorAll('[data-profile-layout]')) item.setAttribute('aria-selected', String(item === button));
+    for (const layout of profile.querySelectorAll('.profile-layout')) layout.classList.toggle('hidden', layout.id !== `profile${selected[0].toUpperCase()}${selected.slice(1)}`);
+  });
+}
+ensureProfileLayouts();
+
 function ensurePasswordSettings() {
   const profile = document.querySelector('#profileView');
   if (!profile || document.querySelector('#passwordChangeForm')) return;
   const section = document.createElement('section');
   section.className = 'account-security';
   section.innerHTML = '<p class="section-kicker">BẢO MẬT TÀI KHOẢN</p><h3>Đổi mật khẩu</h3><p class="muted">Đổi mật khẩu sẽ đăng xuất tài khoản khỏi các thiết bị khác.</p><form id="passwordChangeForm"><label for="currentPassword">Mật khẩu hiện tại</label><input id="currentPassword" type="password" autocomplete="current-password" minlength="8" maxlength="128" required><label for="newPassword">Mật khẩu mới</label><input id="newPassword" type="password" autocomplete="new-password" minlength="8" maxlength="128" required><label for="confirmNewPassword">Nhập lại mật khẩu mới</label><input id="confirmNewPassword" type="password" autocomplete="new-password" minlength="8" maxlength="128" required><button class="secondary" type="submit">Cập nhật mật khẩu</button><span id="passwordChangeMessage" role="status" aria-live="polite"></span></form><hr><h3>Phiên đăng nhập</h3><p class="muted">Xem các phiên còn hiệu lực và đăng xuất các phiên khác. Thời điểm chỉ cho biết lúc đăng nhập, không xác định chính xác thiết bị.</p><div id="accountSessions" class="room-list" aria-live="polite"><p class="muted">Đang tải phiên đăng nhập…</p></div><button id="revokeOtherSessions" class="secondary" type="button">Đăng xuất các phiên khác</button><span id="sessionsMessage" role="status" aria-live="polite"></span>';
-  document.querySelector('#profileForm')?.after(section);
+  document.querySelector('#profileSecurity')?.append(section);
 }
 ensurePasswordSettings();
 
