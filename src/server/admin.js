@@ -1,4 +1,6 @@
 const reply=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'content-type':'application/json; charset=utf-8'}});
+const encodeBase64=bytes=>btoa(String.fromCharCode(...new Uint8Array(bytes)));
+async function hashAdminPassword(password){const encoder=new TextEncoder(),salt=crypto.getRandomValues(new Uint8Array(16)),key=await crypto.subtle.importKey('raw',encoder.encode(password),'PBKDF2',false,['deriveBits']),bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt,iterations:100000,hash:'SHA-256'},key,256);return `pbkdf2$100000$${encodeBase64(salt)}$${encodeBase64(bits)}`}
 
 export async function adminRoutes(req,env,url,getUser){
   if(!url.pathname.startsWith('/api/admin/'))return null;
@@ -15,8 +17,44 @@ export async function adminRoutes(req,env,url,getUser){
     return reply({users:users.n,newUsers:newUsers.n,activeRooms:rooms.n,completedRounds:games.n,pendingReports:reports.n});
   }
   if(url.pathname==='/api/admin/users'&&req.method==='GET'){
-    const query=(url.searchParams.get('q')||'').trim();const rows=(await env.DB.prepare('SELECT u.id,u.username,u.created_at AS createdAt,u.is_suspended AS suspended,COALESCE(p.xp,0) AS xp,COALESCE(p.games_played,0) AS games FROM users u LEFT JOIN player_profiles p ON p.user_id=u.id WHERE (?=\'\' OR u.username LIKE ?) ORDER BY u.created_at DESC LIMIT 100').bind(query,'%'+query+'%').all()).results;
+    const query=(url.searchParams.get('q')||'').trim();const rows=(await env.DB.prepare("SELECT u.id,u.username,u.created_at AS createdAt,u.is_suspended AS suspended,u.coins,COALESCE(NULLIF(p.display_name,''),u.username) AS displayName,COALESCE(p.style_points,0) AS stylePoints,COALESCE(p.xp,0) AS xp,COALESCE(p.games_played,0) AS games FROM users u LEFT JOIN player_profiles p ON p.user_id=u.id WHERE (?='' OR u.username LIKE ? OR COALESCE(p.display_name,'') LIKE ?) ORDER BY u.created_at DESC LIMIT 100").bind(query,'%'+query+'%','%'+query+'%').all()).results;
     return reply({users:rows});
+  }
+  const accountAction=url.pathname.match(/^\/api\/admin\/users\/(\d+)\/(display-name|adjust|password)$/);
+  if(accountAction&&req.method==='POST'){
+    const targetId=Number(accountAction[1]),action=accountAction[2];let data;try{data=await req.json()}catch{return reply({error:'Invalid JSON body.'},400)}
+    const reason=String(data?.reason||'').trim();if(reason.length<10||reason.length>500)return reply({error:'A 10–500 character reason is required.'},400);
+    if(action==='display-name'){
+      const displayName=String(data.displayName||'').trim();if(displayName.length<2||displayName.length>20)return reply({error:'Display name must be 2–20 characters.'},400);
+      const result=await env.DB.batch([
+      env.DB.prepare("INSERT OR IGNORE INTO player_profiles(user_id,display_name) SELECT id,username FROM users WHERE id=?").bind(targetId),
+        env.DB.prepare('UPDATE player_profiles SET display_name=?,updated_at=CURRENT_TIMESTAMP WHERE user_id=? AND display_name<>?').bind(displayName,targetId,displayName),
+        env.DB.prepare("INSERT INTO admin_logs(admin_id,action,target_type,target_id,details) SELECT ?,?,?,?,? WHERE changes()=1").bind(user.id,'edit-display-name','user',String(targetId),JSON.stringify({displayName,reason})),
+      ]);
+      if(!result[1]?.meta?.changes){const target=await env.DB.prepare('SELECT id FROM users WHERE id=?').bind(targetId).first();return target?reply({error:'Display name is already set to that value.'},409):reply({error:'Account not found.'},404)}
+      return reply({ok:true,displayName});
+    }
+    if(action==='adjust'){
+      const currency=String(data.currency||''),delta=Number(data.delta);if(!['coins','style_points'].includes(currency)||!Number.isSafeInteger(delta)||delta===0||Math.abs(delta)>1000000)return reply({error:'Choose coins or style points and an integer adjustment between -1,000,000 and 1,000,000.'},400);
+      const maximum=1000000000,details=JSON.stringify({currency,delta,reason});let result;
+      if(currency==='coins')result=await env.DB.batch([
+        env.DB.prepare('UPDATE users SET coins=coins+? WHERE id=? AND coins+? BETWEEN 0 AND ?').bind(delta,targetId,delta,maximum),
+        env.DB.prepare("INSERT INTO admin_logs(admin_id,action,target_type,target_id,details) SELECT ?,?,?,?,? WHERE changes()=1").bind(user.id,'adjust-coins','user',String(targetId),details),
+      ]);
+      else result=await env.DB.batch([
+        env.DB.prepare('INSERT OR IGNORE INTO player_profiles(user_id,display_name) SELECT id,username FROM users WHERE id=?').bind(targetId),
+        env.DB.prepare(`UPDATE player_profiles SET style_points=style_points+?,updated_at=CURRENT_TIMESTAMP WHERE user_id=? AND style_points+? BETWEEN 0 AND ?`).bind(delta,targetId,delta,maximum),
+        env.DB.prepare("INSERT INTO admin_logs(admin_id,action,target_type,target_id,details) SELECT ?,?,?,?,? WHERE changes()=1").bind(user.id,'adjust-style-points','user',String(targetId),details),
+      ]);
+      const updateIndex=currency==='coins'?0:1;if(!result[updateIndex]?.meta?.changes){const target=await env.DB.prepare('SELECT id FROM users WHERE id=?').bind(targetId).first();return target?reply({error:'Adjustment would exceed balance limits or make the balance negative.'},409):reply({error:'Account not found.'},404)}
+      const balance=currency==='coins'?await env.DB.prepare('SELECT coins AS balance FROM users WHERE id=?').bind(targetId).first():await env.DB.prepare('SELECT style_points AS balance FROM player_profiles WHERE user_id=?').bind(targetId).first();return reply({ok:true,currency,delta,balance:balance?.balance});
+    }
+    const password=String(data.password||'');if(password.length<12||password.length>128)return reply({error:'Temporary password must be 12–128 characters.'},400);if(targetId===user.id)return reply({error:'Use account settings to change your own password.'},409);
+    const changed=await env.DB.prepare('UPDATE users SET password_hash=? WHERE id=?').bind(await hashAdminPassword(password),targetId).run();
+    if(!changed.meta?.changes)return reply({error:'Account not found.'},404);
+    await env.DB.prepare('INSERT INTO admin_logs(admin_id,action,target_type,target_id,details) VALUES(?,?,?,?,?)').bind(user.id,'reset-password','user',String(targetId),JSON.stringify({reason,sessionRevocation:true})).run();
+    const revoked=await env.DB.prepare('DELETE FROM sessions WHERE user_id=?').bind(targetId).run();
+    return reply({ok:true,sessionsRevoked:revoked.meta?.changes||0});
   }
   if(url.pathname==='/api/admin/rooms'&&req.method==='GET'){
     const rooms=(await env.DB.prepare('SELECT room_id AS roomId,name,game_type AS gameType,owner_id AS ownerId,max_players AS maxPlayers,player_count AS playerCount,status,updated_at AS updatedAt FROM rooms ORDER BY updated_at DESC LIMIT 100').all()).results;
