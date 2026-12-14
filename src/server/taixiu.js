@@ -71,6 +71,21 @@ export async function taiXiuRoutes(req, env, url, getUser) {
     return forwardRoom(proxyReq, env, roomId, '/bet', user);
   }
 
+  const openBowlAdmin = path.match(/^\/api\/tai-xiu\/admin\/rooms\/([a-f0-9-]{36})\/open-bowl$/i);
+  if (openBowlAdmin && req.method === 'POST') {
+    const roomId = openBowlAdmin[1];
+    if (roomId !== GLOBAL_ROOM_ID) return reply({ error: 'Tài Xỉu chỉ có một bàn chung toàn server.' }, 404);
+    if (!(await isAdmin(env, user.id))) return reply({ error: 'Không có quyền quản trị Tài Xỉu.' }, 403);
+    let body; try { body = await req.json(); } catch { return reply({ error: 'Cần ghi lý do mở bát.' }, 400); }
+    const reason = String(body.reason || '').trim();
+    if (reason.length < 10) return reply({ error: 'Lý do can thiệp cần tối thiểu 10 ký tự.' }, 400);
+    const proxyReq = new Request(req.url, { method: 'POST', headers: req.headers, body: JSON.stringify({ reason }) });
+    const response = await forwardRoom(proxyReq, env, roomId, '/admin-open-bowl', user, true);
+    if (response.ok) await env.DB.prepare(`INSERT INTO tai_xiu_audit_logs(id,actor_id,action,entity_type,entity_id,old_value,new_value)
+      VALUES(?,?,'ADMIN_OPEN_BOWL','tai_xiu_round',?,?,?)`).bind(crypto.randomUUID(), user.id, roomId, JSON.stringify({ bowlOpen: false }), JSON.stringify({ bowlOpen: true, reason: reason.slice(0, 300) })).run();
+    return response;
+  }
+
   const adminMatch = path.match(/^\/api\/tai-xiu\/admin(?:\/rooms(?:\/([a-f0-9-]{36}))?)?$/i);
   if (adminMatch) {
     if (!(await isAdmin(env, user.id))) return reply({ error: 'Không có quyền quản trị Tài Xỉu.' }, 403);
@@ -78,13 +93,15 @@ export async function taiXiuRoutes(req, env, url, getUser) {
       const [rooms, metrics, rounds, bets, transactions, audit] = await Promise.all([
         env.DB.prepare(`SELECT r.room_id AS roomId,r.room_name AS roomName,r.room_status AS status,r.owner_id AS ownerId,
           r.player_count AS playerCount,r.max_players AS maxPlayers,r.min_bet AS minBet,r.max_bet AS maxBet,r.total_bet_limit AS totalBetLimit,
-          r.betting_duration AS bettingDuration,r.result_duration AS resultDuration,r.current_round_id AS roundId,r.updated_at AS updatedAt
-          FROM tai_xiu_rooms r WHERE r.room_id=?`).bind(GLOBAL_ROOM_ID).all(),
+          r.betting_duration AS bettingDuration,r.result_duration AS resultDuration,r.current_round_id AS roundId,r.updated_at AS updatedAt,
+          rd.phase AS currentRoundPhase FROM tai_xiu_rooms r LEFT JOIN tai_xiu_rounds rd ON rd.id=r.current_round_id WHERE r.room_id=?`).bind(GLOBAL_ROOM_ID).all(),
         env.DB.prepare(`SELECT (SELECT COUNT(*) FROM tai_xiu_rooms WHERE room_id=? AND room_status IN ('WAITING','ACTIVE','PAUSED')) AS activeRooms,
           (SELECT COUNT(*) FROM tai_xiu_room_members WHERE room_id=? AND membership_status='JOINED' AND connection_status='ONLINE') AS onlinePlayers,
           (SELECT COUNT(*) FROM tai_xiu_rounds WHERE room_id=?) AS rounds,
           (SELECT COUNT(*) FROM tai_xiu_bets WHERE room_id=?) AS bets`).bind(GLOBAL_ROOM_ID, GLOBAL_ROOM_ID, GLOBAL_ROOM_ID, GLOBAL_ROOM_ID).first(),
-        env.DB.prepare(`SELECT id,room_id AS roomId,round_number AS roundNumber,status,total,outcome,settled_at AS settledAt
+        env.DB.prepare(`SELECT id,room_id AS roomId,round_number AS roundNumber,status,
+          CASE WHEN status='FINISHED' THEN total ELSE NULL END AS total,
+          CASE WHEN status='FINISHED' THEN outcome ELSE NULL END AS outcome,settled_at AS settledAt
           FROM tai_xiu_rounds WHERE room_id=? ORDER BY started_at DESC LIMIT 50`).bind(GLOBAL_ROOM_ID).all(),
         env.DB.prepare(`SELECT id,user_id AS userId,room_id AS roomId,round_id AS roundId,bet_type AS betType,bet_amount AS amount,status,created_at AS createdAt
           FROM tai_xiu_bets WHERE room_id=? ORDER BY created_at DESC,id DESC LIMIT 50`).bind(GLOBAL_ROOM_ID).all(),
@@ -100,7 +117,7 @@ export async function taiXiuRoutes(req, env, url, getUser) {
       if (roomId !== GLOBAL_ROOM_ID) return reply({ error: 'Tài Xỉu chỉ có một bàn chung toàn server.' }, 404);
       if (!(await env.DB.prepare('SELECT 1 AS found FROM tai_xiu_rooms WHERE room_id=?').bind(roomId).first())) return reply({ error: 'Không tìm thấy phòng.' }, 404);
       let body; try { body = await req.json(); } catch { return reply({ error: 'Cấu hình không hợp lệ.' }, 400); }
-      if (!['PAUSED', 'ACTIVE', 'CLOSED'].includes(body.status)) return reply({ error: 'Trạng thái phòng không hợp lệ.' }, 400);
+      if (!['PAUSED', 'ACTIVE'].includes(body.status)) return reply({ error: 'Bàn chung không thể đóng; chỉ có thể tạm dừng hoặc tiếp tục.' }, 400);
       const auditId = crypto.randomUUID();
       const old = await env.DB.prepare('SELECT room_status FROM tai_xiu_rooms WHERE room_id=?').bind(roomId).first();
       const proxyReq = new Request(req.url, { method: 'POST', headers: req.headers, body: JSON.stringify(body) });
@@ -131,7 +148,7 @@ export async function taiXiuRoutes(req, env, url, getUser) {
     return reply({ transactions: transactions.results || [] });
   }
 
-  const roomPath = path.match(/^\/api\/tai-xiu\/rooms\/([a-f0-9-]{36})(?:\/(join|leave|start|bet|socket|snapshot|current-round|history|my-bets|close))?$/i);
+  const roomPath = path.match(/^\/api\/tai-xiu\/rooms\/([a-f0-9-]{36})(?:\/(join|leave|start|bet|open-bowl|socket|snapshot|current-round|history|my-bets|close))?$/i);
   if (roomPath) {
     const roomId = roomPath[1];
     if (roomId !== GLOBAL_ROOM_ID) return reply({ error: 'Tài Xỉu chỉ có một bàn chung toàn server.' }, 404);
@@ -152,7 +169,7 @@ export async function taiXiuRoutes(req, env, url, getUser) {
         FROM tai_xiu_bets WHERE room_id=? AND user_id=? ORDER BY created_at DESC,id DESC LIMIT 100`).bind(roomId, user.id).all();
       return reply({ bets: history.results || [] });
     }
-    const methods = { join: 'POST', leave: 'POST', start: 'POST', bet: 'POST', close: 'POST', socket: 'GET', snapshot: 'GET', 'current-round': 'GET' };
+    const methods = { join: 'POST', leave: 'POST', start: 'POST', bet: 'POST', 'open-bowl': 'POST', close: 'POST', socket: 'GET', snapshot: 'GET', 'current-round': 'GET' };
     if (req.method !== methods[action]) return reply({ error: 'Phương thức không được hỗ trợ.' }, 405);
     return forwardRoom(req, env, roomId, action === 'current-round' ? '/snapshot' : `/${action}`, user);
   }
@@ -170,7 +187,10 @@ export async function taiXiuRoutes(req, env, url, getUser) {
   const roundMatch = path.match(/^\/api\/rounds\/([a-f0-9-]{36})$/i);
   if (roundMatch && req.method === 'GET') {
     const round = await env.DB.prepare(`SELECT id,room_id AS roomId,round_number AS roundNumber,status,phase,
-      server_seed_hash AS seedHash,server_seed AS revealedSeed,dice_1 AS die1,dice_2 AS die2,dice_3 AS die3,total,outcome,
+      server_seed_hash AS seedHash,CASE WHEN status='FINISHED' THEN server_seed ELSE NULL END AS revealedSeed,
+      CASE WHEN status='FINISHED' THEN dice_1 ELSE NULL END AS die1,CASE WHEN status='FINISHED' THEN dice_2 ELSE NULL END AS die2,
+      CASE WHEN status='FINISHED' THEN dice_3 ELSE NULL END AS die3,CASE WHEN status='FINISHED' THEN total ELSE NULL END AS total,
+      CASE WHEN status='FINISHED' THEN outcome ELSE NULL END AS outcome,
       started_at AS startedAt,generated_at AS generatedAt,settled_at AS settledAt FROM tai_xiu_rounds WHERE id=?`).bind(roundMatch[1]).first();
     return round ? reply({ round }) : reply({ error: 'Không tìm thấy phiên.' }, 404);
   }

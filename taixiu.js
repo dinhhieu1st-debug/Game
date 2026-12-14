@@ -12,7 +12,7 @@ let txLeaving = false;
 
 const txFormat = value => Number(value || 0).toLocaleString('vi-VN');
 const txOutcomeName = value => value === 'TAI' ? 'TÀI' : value === 'XIU' ? 'XỈU' : value === 'TRIPLE' ? 'BỘ BA' : value || '—';
-const txPhaseNames = { WAITING: 'Chuẩn bị phiên', BETTING: 'ĐANG MỞ CƯỢC', LOCKED: 'ĐANG KHÓA CƯỢC', ROLLING: 'ĐANG TUNG XÚC XẮC', SETTLING: 'ĐANG THANH TOÁN', FINISHED: 'PHIÊN ĐÃ KẾT THÚC', PAUSED: 'PHÒNG TẠM DỪNG', CLOSED: 'PHÒNG ĐÃ ĐÓNG' };
+const txPhaseNames = { WAITING: 'CHUẨN BỊ PHIÊN', BETTING: 'ĐANG MỞ CƯỢC', LOCKED: 'ĐANG KHÓA CƯỢC', ROLLING: 'ĐANG LẮC XÚC XẮC', RESULT: 'MỜI NẶN MỞ BÁT', SETTLING: 'ĐANG THANH TOÁN', FINISHED: 'PHIÊN ĐÃ KẾT THÚC', PAUSED: 'BÀN TẠM DỪNG', CLOSED: 'BÀN ĐÃ ĐÓNG' };
 const txApi = async (path, options = {}) => {
   const response = await fetch(path, { credentials: 'same-origin', ...options,
     ...(options.body ? { headers: { 'content-type': 'application/json', ...options.headers } } : {}) });
@@ -79,10 +79,15 @@ function txAcceptSnapshot(snapshot) {
     document.querySelector('#taixiuPhase').textContent = txPhaseNames[round.phase] || round.phase;
     document.querySelector('#taixiuBetWindow').textContent = round.phase === 'BETTING' ? 'Nhận cược' : 'Đã khóa';
     document.querySelector('#taixiuBetWindow').classList.toggle('is-open', round.phase === 'BETTING');
+    const bowl = document.querySelector('#taixiuBowl');
+    bowl.hidden = !(['ROLLING', 'RESULT'].includes(round.phase) && !round.bowlOpen);
+    bowl.disabled = round.phase !== 'RESULT' || !!round.bowlOpen;
+    bowl.querySelector('b').textContent = round.phase === 'ROLLING' ? 'ĐANG LẮC…' : 'NẶN MỞ BÁT';
+    bowl.classList.toggle('is-shaking', round.phase === 'ROLLING');
     const dice = document.querySelector('#taixiuDice');
-    if (round.dice?.length === 3 && round.phase !== 'ROLLING') {
+    if (round.dice?.length === 3 && (round.bowlOpen || round.phase === 'FINISHED')) {
       dice.replaceChildren(...round.dice.map(value => { const die = document.createElement('span'); die.textContent = txFaces[value - 1]; return die; }));
-      document.querySelector('#taixiuTotal').textContent = `Tổng: ${round.total}`;
+      document.querySelector('#taixiuTotal').textContent = `TỔNG: ${round.total}`;
       const result = document.querySelector('#taixiuResult');
       const outcome = round.outcome === 'TRIPLE' ? 'BỘ BA · TÀI/XỈU ĐỀU THUA' : txOutcomeName(round.outcome);
       result.textContent = outcome;
@@ -90,19 +95,24 @@ function txAcceptSnapshot(snapshot) {
       dice.classList.toggle('is-rolling', round.phase === 'ROLLING');
     } else if (round.phase === 'ROLLING') {
       dice.classList.add('is-rolling');
-      document.querySelector('#taixiuResult').textContent = 'Xúc xắc đang lăn…';
-      document.querySelector('#taixiuTotal').textContent = 'Tổng: —';
+      document.querySelector('#taixiuResult').textContent = 'XÚC XẮC ĐANG LẮC…';
+      document.querySelector('#taixiuTotal').textContent = 'TỔNG: —';
+    } else if (round.phase === 'RESULT' && !round.bowlOpen) {
+      dice.classList.remove('is-rolling');
+      document.querySelector('#taixiuResult').textContent = 'NẶN MỞ BÁT ĐỂ CÙNG XEM KẾT QUẢ';
+      document.querySelector('#taixiuTotal').textContent = 'TỔNG: ?';
     } else {
-    document.querySelector('#taixiuResult').textContent = 'CHỜ KẾT QUẢ TỪ MÁY CHỦ';
+      document.querySelector('#taixiuResult').textContent = 'CHỜ KẾT QUẢ TỪ MÁY CHỦ';
       dice.classList.remove('is-rolling');
     }
     document.querySelector('#taixiuVerify').disabled = round.phase !== 'FINISHED' || !round.revealedSeed;
   } else {
     document.querySelector('#taixiuRoundNumber').textContent = '—'; roundId.textContent = 'Chưa bắt đầu';
-    document.querySelector('#taixiuSeedHash').textContent = 'Commitment xuất hiện khi chủ phòng bắt đầu phiên.';
+    document.querySelector('#taixiuSeedHash').textContent = 'Cam kết phiên đang đồng bộ từ máy chủ.';
     document.querySelector('#taixiuPhase').textContent = txPhaseNames[room.status] || room.status;
     document.querySelector('#taixiuBetWindow').textContent = 'Chưa mở';
-    document.querySelector('#taixiuResult').textContent = 'Chờ chủ phòng bắt đầu';
+    document.querySelector('#taixiuResult').textContent = 'CHỜ MÁY CHỦ MỞ PHIÊN';
+    document.querySelector('#taixiuBowl').hidden = true;
     document.querySelector('#taixiuTotal').textContent = 'Tổng: —';
     document.querySelector('#taixiuVerify').disabled = true;
   }
@@ -215,6 +225,14 @@ document.querySelector('#taixiuPlaceBets').addEventListener('click', async () =>
     txAcceptSnapshot(data.snapshot); txStatus(data.replayed ? 'Đã khôi phục xác nhận cược trước đó.' : 'Cược đã được máy chủ xác nhận.');
   } catch (error) { txStatus(error.message, true); txUpdateBetControls(); }
 });
+document.querySelector('#taixiuBowl').addEventListener('click', async () => {
+  if (!txRoomId || txSnapshot?.round?.phase !== 'RESULT') return;
+  const button = document.querySelector('#taixiuBowl'); button.disabled = true;
+  try {
+    const result = await txApi(`/api/tai-xiu/rooms/${txRoomId}/open-bowl`, { method: 'POST', body: '{}' });
+    txAcceptSnapshot(result.snapshot);
+  } catch (error) { txStatus(error.message, true); button.disabled = false; }
+});
 
 async function txVerifyRound() {
   const roundId = txSnapshot?.round?.roundId;
@@ -251,7 +269,12 @@ async function txLoadAdmin() {
       const pause = document.createElement('button'); pause.className = 'secondary'; pause.textContent = room.status === 'PAUSED' ? 'Tiếp tục' : 'Tạm dừng';
       pause.addEventListener('click', () => txAdminChange(room, room.status === 'PAUSED' ? 'ACTIVE' : 'PAUSED'));
       const configure = document.createElement('button'); configure.className = 'secondary'; configure.textContent = 'Cấu hình'; configure.addEventListener('click', () => txAdminConfigure(room));
-      row.append(title, configure, pause); roomsNode.append(row);
+      row.append(title, configure, pause);
+      if (room.currentRoundPhase === 'RESULT') {
+        const openBowl = document.createElement('button'); openBowl.className = 'primary'; openBowl.textContent = 'Mở bát';
+        openBowl.addEventListener('click', () => txAdminOpenBowl(room)); row.append(openBowl);
+      }
+      roomsNode.append(row);
     });
     txRenderAdminRows('#taixiuAdminRoundHistory', data.rounds, row => `#${row.roundNumber} · ${row.status} · ${row.outcome || 'chưa có kết quả'} · ${row.total ?? '—'} điểm`);
     txRenderAdminRows('#taixiuAdminBetHistory', data.bets, row => `${row.userId} · ${row.betType} ${txFormat(row.amount)} · ${row.status} · ${row.roundId.slice(0, 8)}`);
@@ -279,12 +302,20 @@ async function txAdminConfigure(room) {
   if (!Number.isFinite(minBet)) return;
   const maxBet = Number(window.prompt('Cược tối đa (tối đa 1000000):', String(room.maxBet ?? 1000000)));
   if (!Number.isFinite(maxBet)) return;
-  const maxPlayers = Number(window.prompt('Số người tối đa: 10, 25, 50 hoặc 100', String(room.maxPlayers)));
+  const maxPlayers = Number(window.prompt('Giới hạn người trong bàn chung (1–1.000.000):', String(room.maxPlayers)));
   if (!Number.isFinite(maxPlayers)) return;
   const reason = window.prompt('Lý do thay đổi cấu hình (ít nhất 10 ký tự):');
   if (reason === null || reason.trim().length < 10) return;
   try {
     await txApi(`/api/tai-xiu/admin/rooms/${room.roomId}`, { method: 'PATCH', body: JSON.stringify({ minBet, maxBet, maxPlayers, totalBetLimit: Math.max(room.totalBetLimit || 100000000, maxBet), bettingDuration: room.bettingDuration || 20000, resultDuration: room.resultDuration || 5000, reason: reason.trim() }) });
+    await txLoadAdmin();
+  } catch (error) { window.notify?.(error.message); }
+}
+async function txAdminOpenBowl(room) {
+  const reason = window.prompt('Lý do admin mở bát (tối thiểu 10 ký tự):');
+  if (reason === null || reason.trim().length < 10) return;
+  try {
+    await txApi(`/api/tai-xiu/admin/rooms/${room.roomId}/open-bowl`, { method: 'POST', body: JSON.stringify({ reason: reason.trim() }) });
     await txLoadAdmin();
   } catch (error) { window.notify?.(error.message); }
 }

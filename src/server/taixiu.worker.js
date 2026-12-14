@@ -21,17 +21,14 @@ async function call(path, options) { return exports.default.fetch(request(path, 
 
 describe('multiplayer Tài Xỉu room with D1 and Durable Objects', () => {
   it('synchronizes one room result, persists bets and settles each bet exactly once', async () => {
-    const ownerCookie = await register(`txowner${crypto.randomUUID().slice(0, 8)}`);
-    const guestCookie = await register(`txguest${crypto.randomUUID().slice(0, 8)}`);
+    const ownerName = `txowner${crypto.randomUUID().slice(0, 8)}`;
+    const guestName = `txguest${crypto.randomUUID().slice(0, 8)}`;
+    const ownerCookie = await register(ownerName);
+    const guestCookie = await register(guestName);
     const created = await call('/api/tai-xiu/rooms', { method: 'POST', cookie: ownerCookie, body: {} });
     expect(created.status, await created.clone().text()).toBe(200);
     const createdBody = await created.json();
     const roomId = createdBody.room.roomId;
-    const guestEntered = await call('/api/tai-xiu/rooms', { method: 'POST', cookie: guestCookie, body: {} });
-    expect(guestEntered.status, await guestEntered.clone().text()).toBe(200);
-    const guestBody = await guestEntered.json();
-    expect(guestBody.room.roomId).toBe(roomId);
-    expect(guestBody.snapshot.round.roundId).toBe(createdBody.snapshot.round.roundId);
     const roundId = createdBody.snapshot.round.roundId;
     const stub = env.TAIXIU.get(env.TAIXIU.idFromName(roomId));
 
@@ -44,12 +41,16 @@ describe('multiplayer Tài Xỉu room with D1 and Durable Objects', () => {
     });
 
     const ownerRequestId = crypto.randomUUID();
-    const guestRequestId = crypto.randomUUID();
-    const [ownerBet, guestBet] = await Promise.all([
-      call(`/api/tai-xiu/rooms/${roomId}/bet`, { method: 'POST', cookie: ownerCookie, body: { requestId: ownerRequestId, bets: [{ betType: 'TAI', amount: 1000 }] } }),
-      call(`/api/bets`, { method: 'POST', cookie: guestCookie, body: { roomId, requestId: guestRequestId, bets: [{ betType: 'XIU', amount: 1000 }] } }),
-    ]);
+    const ownerBet = await call(`/api/tai-xiu/rooms/${roomId}/bet`, { method: 'POST', cookie: ownerCookie, body: { requestId: ownerRequestId, bets: [{ betType: 'TAI', amount: 1000 }] } });
     expect(ownerBet.status, await ownerBet.clone().text()).toBe(200);
+    expect((await ownerBet.json()).snapshot.room.playerCount).toBe(1);
+    const guestEntered = await call('/api/tai-xiu/rooms', { method: 'POST', cookie: guestCookie, body: {} });
+    expect(guestEntered.status, await guestEntered.clone().text()).toBe(200);
+    const guestBody = await guestEntered.json();
+    expect(guestBody.room.roomId).toBe(roomId);
+    expect(guestBody.snapshot.round.roundId).toBe(roundId);
+    const guestRequestId = crypto.randomUUID();
+    const guestBet = await call(`/api/bets`, { method: 'POST', cookie: guestCookie, body: { roomId, requestId: guestRequestId, bets: [{ betType: 'XIU', amount: 1000 }] } });
     expect(guestBet.status, await guestBet.clone().text()).toBe(200);
     const duplicate = await call(`/api/tai-xiu/rooms/${roomId}/bet`, { method: 'POST', cookie: ownerCookie, body: { requestId: ownerRequestId, bets: [{ betType: 'TAI', amount: 1000 }] } });
     expect((await duplicate.json()).replayed).toBe(true);
@@ -67,6 +68,23 @@ describe('multiplayer Tài Xỉu room with D1 and Durable Objects', () => {
       await env.DB.prepare(`UPDATE tai_xiu_rounds SET status='ROLLING',phase='ROLLING',phase_started_at=?,phase_ends_at=?,
         dice_1=?,dice_2=?,dice_3=?,total=?,outcome=? WHERE id=?`)
         .bind(room.phaseStartedAt, room.phaseEndsAt, ...resultDice, resultTotal, resultOutcome, roundId).run();
+      await state.storage.setAlarm(room.phaseEndsAt);
+    });
+    expect(await runDurableObjectAlarm(stub)).toBe(true);
+    const hiddenResult = await call(`/api/tai-xiu/rooms/${roomId}/snapshot`, { cookie: ownerCookie }).then(response => response.json());
+    expect(hiddenResult.round.phase).toBe('RESULT');
+    expect(hiddenResult.round.dice).toBeNull();
+    await env.DB.prepare("INSERT INTO admin_roles(user_id,role) SELECT id,'admin' FROM users WHERE username=?").bind(ownerName).run();
+    const adminOpened = await call(`/api/tai-xiu/admin/rooms/${roomId}/open-bowl`, { method: 'POST', cookie: ownerCookie, body: { reason: 'Runtime test admin opens result bowl' } });
+    expect(adminOpened.status, await adminOpened.clone().text()).toBe(200);
+    expect((await adminOpened.json()).snapshot.round.dice).toEqual(resultDice);
+    const playerOpened = await call(`/api/tai-xiu/rooms/${roomId}/open-bowl`, { method: 'POST', cookie: guestCookie, body: {} });
+    expect(playerOpened.status, await playerOpened.clone().text()).toBe(200);
+    expect((await playerOpened.json()).snapshot.round.bowlOpen).toBe(true);
+    await runInDurableObject(stub, async (_instance, state) => {
+      const room = await state.storage.get('room'); room.phaseEndsAt = Date.now() - 1;
+      await state.storage.put('room', room);
+      await env.DB.prepare('UPDATE tai_xiu_rounds SET phase_ends_at=? WHERE id=?').bind(room.phaseEndsAt, roundId).run();
       await state.storage.setAlarm(room.phaseEndsAt);
     });
     expect(await runDurableObjectAlarm(stub)).toBe(true);

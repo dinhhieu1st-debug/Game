@@ -66,7 +66,10 @@ export class TaiXiuRoom {
         roundId: state.roundId, roundNumber: state.roundNumber, phase: state.phase,
         serverTime: Date.now(), phaseStartedAt: state.phaseStartedAt, phaseEndsAt: state.phaseEndsAt,
         remainingTime: Math.max(0, state.phaseEndsAt - Date.now()), seedHash: state.seedHash,
-        dice: state.dice || null, total: state.total ?? null, outcome: state.outcome || null,
+        dice: state.bowlOpen || state.phase === 'FINISHED' ? state.dice || null : null,
+        total: state.bowlOpen || state.phase === 'FINISHED' ? state.total ?? null : null,
+        outcome: state.bowlOpen || state.phase === 'FINISHED' ? state.outcome || null : null,
+        bowlOpen: !!state.bowlOpen,
         revealedSeed: state.phase === 'FINISHED' ? state.serverSeed : null,
       } : null,
       myBets: bets.results || [],
@@ -111,6 +114,7 @@ export class TaiXiuRoom {
     state.dice = null;
     state.total = null;
     state.outcome = null;
+    state.bowlOpen = false;
     await this.env.DB.prepare("UPDATE tai_xiu_rooms SET room_status='ACTIVE',current_round_id=?,updated_at=CURRENT_TIMESTAMP WHERE room_id=?").bind(roundId, state.roomId).run();
     await this.save(state);
     await this.ctx.storage.setAlarm(state.phaseEndsAt);
@@ -189,7 +193,12 @@ export class TaiXiuRoom {
       await this.save(state); await this.ctx.storage.setAlarm(state.phaseEndsAt); await this.broadcast(state, 'round:result');
       return;
     }
-    if (state.phase === 'ROLLING' || state.phase === 'SETTLING') return this.settleRound(state);
+    if (state.phase === 'ROLLING') return this.setPhase(state, 'RESULT', state.resultDuration || RESULT_MS);
+    if (state.phase === 'RESULT') {
+      if (!state.bowlOpen) { state.bowlOpen = true; await this.save(state); await this.broadcast(state, 'bowl:auto_opened'); }
+      return this.settleRound(state);
+    }
+    if (state.phase === 'SETTLING') return this.settleRound(state);
     if (state.phase === 'FINISHED') return this.startRound(state);
     await this.ctx.storage.deleteAlarm();
   }
@@ -283,6 +292,12 @@ export class TaiXiuRoom {
         await this.save(state); await this.broadcast(state, 'bet:accepted');
         return json({ accepted: true, snapshot: await this.snapshot(state, userId) });
       }
+      if (url.pathname === '/open-bowl' && request.method === 'POST') {
+        if (!(await this.env.DB.prepare("SELECT 1 AS joined FROM tai_xiu_room_members WHERE room_id=? AND user_id=? AND membership_status='JOINED'").bind(state.roomId, userId).first())) return json({ error: 'Bạn không ở bàn Tài Xỉu chung.' }, 403);
+        if (state.phase !== 'RESULT') return json({ error: 'Chỉ có thể nặn mở bát khi máy chủ đã cho phép mở.' }, 409);
+        if (!state.bowlOpen) { state.bowlOpen = true; await this.save(state); await this.broadcast(state, 'bowl:opened'); }
+        return json({ opened: true, snapshot: await this.snapshot(state, userId) });
+      }
       if (url.pathname === '/close' && request.method === 'POST') {
         return json({ error: 'Bàn Tài Xỉu toàn server không thể bị đóng bởi người chơi.' }, 403);
       }
@@ -291,15 +306,27 @@ export class TaiXiuRoom {
         const body = await request.json();
         if (!['PAUSED', 'ACTIVE'].includes(body.status)) return json({ error: 'Bàn chung không thể bị đóng; có thể tạm dừng bảo trì.' }, 400);
         if (!String(body.reason || '').trim() || String(body.reason).trim().length < 10) return json({ error: 'Cần ghi lý do quản trị tối thiểu 10 ký tự.' }, 400);
-        if ((body.status === 'PAUSED' || body.status === 'CLOSED') && state.phase !== 'WAITING' && state.phase !== 'FINISHED') return json({ error: 'Chỉ tạm dừng hoặc đóng phòng giữa các phiên.' }, 409);
+        if (body.status === 'PAUSED' && state.status !== 'PAUSED') state.pausedAt = Date.now();
+        if (body.status === 'ACTIVE' && state.status === 'PAUSED' && state.pausedAt) {
+          const pausedDuration = Date.now() - state.pausedAt;
+          state.phaseStartedAt += pausedDuration; state.phaseEndsAt += pausedDuration;
+          if (state.roundId) await this.env.DB.prepare('UPDATE tai_xiu_rounds SET phase_started_at=?,phase_ends_at=? WHERE id=?').bind(state.phaseStartedAt, state.phaseEndsAt, state.roundId).run();
+          delete state.pausedAt;
+        }
         const effectiveStatus = body.status === 'ACTIVE' && !state.roundId ? 'WAITING' : body.status;
         state.status = effectiveStatus;
         await this.env.DB.prepare('UPDATE tai_xiu_rooms SET room_status=?,updated_at=CURRENT_TIMESTAMP WHERE room_id=?').bind(effectiveStatus, state.roomId).run();
         await this.save(state);
-        if (effectiveStatus === 'CLOSED' || effectiveStatus === 'PAUSED') await this.ctx.storage.deleteAlarm();
-        else if (state.roundId && state.phaseEndsAt > Date.now()) await this.ctx.storage.setAlarm(state.phaseEndsAt);
+        if (effectiveStatus === 'PAUSED') await this.ctx.storage.deleteAlarm();
+        else if (state.roundId) await this.ctx.storage.setAlarm(Math.max(Date.now() + 250, state.phaseEndsAt));
         await this.broadcast(state, 'room:updated');
         return json(await this.snapshot(state, userId));
+      }
+      if (url.pathname === '/admin-open-bowl' && request.method === 'POST') {
+        if (request.headers.get('x-tx-admin') !== 'true') return json({ error: 'Không có quyền quản trị.' }, 403);
+        if (state.phase !== 'RESULT') return json({ error: 'Chỉ mở bát trong giai đoạn kết quả.' }, 409);
+        if (!state.bowlOpen) { state.bowlOpen = true; await this.save(state); await this.broadcast(state, 'admin:bowl_opened'); }
+        return json({ opened: true, snapshot: await this.snapshot(state, userId) });
       }
       if (url.pathname === '/admin-config' && request.method === 'POST') {
         if (request.headers.get('x-tx-admin') !== 'true') return json({ error: 'Không có quyền quản trị.' }, 403);
@@ -311,7 +338,7 @@ export class TaiXiuRoom {
           totalBetLimit: Number(body.totalBetLimit), bettingDuration: Number(body.bettingDuration), resultDuration: Number(body.resultDuration),
         };
         const memberCount = await this.env.DB.prepare("SELECT COUNT(*) AS count FROM tai_xiu_room_members WHERE room_id=? AND membership_status='JOINED'").bind(state.roomId).first();
-        if (![10, 25, 50, 100].includes(config.maxPlayers) || config.maxPlayers < memberCount.count
+        if (!Number.isSafeInteger(config.maxPlayers) || config.maxPlayers < 1 || config.maxPlayers > 1000000
           || !Number.isSafeInteger(config.minBet) || config.minBet < 1000 || config.minBet > 1000000
           || !Number.isSafeInteger(config.maxBet) || config.maxBet < config.minBet || config.maxBet > 1000000
           || !Number.isSafeInteger(config.totalBetLimit) || config.totalBetLimit < config.maxBet || config.totalBetLimit > 1000000000
