@@ -81,3 +81,10 @@ See `RELEASE_READINESS.md` and `IMPLEMENTATION_ROADMAP.md`. Do not characterize 
 - GitHub Actions CI run `49186692012` passed; local suite has 143 passing tests, with typecheck, Worker syntax, diff check and Wrangler dry-run also passing.
 - Production `/api/health` returned 200 and `/worker.js` returned 404. No production room was created or mutated for this check.
 - This deployment gates join/rematch/Sâm/play/pass on persisted phases alongside compatibility status. Full state-machine migration and production gameplay acceptance remain open.
+
+## Room-directory pagination production deployment (2026-12-14)
+
+- Source commit `47a63c0` deployed as Worker Version `551c3211-256f-4c09-8ed2-e2c453607798`.
+- GitHub Actions CI run `49187691101` passed. Production `/`, `/app.js`, and `/premium.css` returned 200; the HTML and JavaScript responses contain the pagination control and loader. `/api/health` returned 200, unauthenticated `/api/rooms` returned 401, and `/worker.js` returned 404.
+- D1 migration `0010_public_room_cursor_index.sql` is applied; Wrangler reports no pending migrations. The remote index was confirmed by `PRAGMA index_list('rooms')`.
+- No authenticated production room was created or changed. The in-app browser runtime reported no available browser, so visible interaction and authenticated production pagination remain unverified.
