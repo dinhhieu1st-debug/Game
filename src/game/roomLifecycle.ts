@@ -24,6 +24,7 @@ export function markRoomMemberDisconnected<T extends RoomLifecycleState>(state: 
       ...state,
       players: state.players.map(player => player.id === userId ? { ...player, connected: false, reconnectUntil } : player),
       members: members.map(candidate => candidate.id === userId ? { ...candidate, connected: false, reconnectUntil } : candidate),
+      memberStates: { ...(state.memberStates || {}), [userId]: 'DISCONNECTED' },
       events: [...state.events, { type: 'member-disconnected', playerId: userId, reconnectUntil }],
     },
   };
@@ -44,6 +45,7 @@ export function restoreRoomMemberConnection<T extends RoomLifecycleState>(state:
       ...state,
       players: state.players.map(restore),
       members: members.map(restore),
+      memberStates: { ...(state.memberStates || {}), [userId]: members.find(member => member.id === userId)?.ready ? 'READY' : 'JOINED' },
       events: wasRecovering ? [...state.events, { type: 'member-reconnected', playerId: userId }] : state.events,
     },
   };
@@ -70,6 +72,8 @@ export function expireDisconnectedMembers<T extends RoomLifecycleState>(state: T
 export type RoomLifecycleState = {
   status: RoomStatus;
   roomState?: string;
+  matchState?: string;
+  memberStates?: Record<string, string>;
   owner: string | null;
   players: RoomMember[];
   members?: RoomMember[];
@@ -81,7 +85,7 @@ export function setRoomMemberReady<T extends RoomLifecycleState>(state: T, userI
   if (state.status !== 'waiting') return { ok: false as const, error: 'Room is not waiting.' };
   const members = state.members ?? state.players;
   if (!members.some(member => member.id === userId)) return { ok: false as const, error: 'You are not a room member.' };
-  return { ok: true as const, state: { ...state, players: state.players.map(player => player.id === userId ? { ...player, ready } : player), members: members.map(member => member.id === userId ? { ...member, ready } : member) } };
+  return { ok: true as const, state: { ...state, players: state.players.map(player => player.id === userId ? { ...player, ready } : player), members: members.map(member => member.id === userId ? { ...member, ready } : member), memberStates: { ...(state.memberStates || {}), [userId]: ready ? 'READY' : 'JOINED' } } };
 }
 
 export function leaveRoom<T extends RoomLifecycleState>(state: T, userId: string) {
@@ -107,6 +111,7 @@ export function leaveRoom<T extends RoomLifecycleState>(state: T, userId: string
       ...state,
       players,
       members: remainingMembers,
+      memberStates: { ...(state.memberStates || {}), [userId]: active ? 'FORFEITED' : 'LEFT' },
       owner: wasOwner ? successor?.id ?? null : state.owner,
       status: !active && state.status === 'waiting' && remainingMembers.length === 0 ? 'closed' as const : state.status,
       events,
@@ -171,6 +176,7 @@ export function kickWaitingMember<T extends RoomLifecycleState>(state: T, ownerI
       players: state.players.filter(player => player.id !== targetId),
       members: (state.members ?? state.players).filter(member => member.id !== targetId),
       kickedIds: [...new Set([...(state.kickedIds as string[] || []), targetId])],
+      memberStates: { ...(state.memberStates || {}), [targetId]: 'KICKED' },
       events: [...state.events, { type: 'member-kicked', by: ownerId, playerId: targetId }],
     },
   };

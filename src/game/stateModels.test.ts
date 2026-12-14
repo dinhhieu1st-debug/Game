@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyRoomStateModels, assertRoomStateTransition } from './stateModels';
+import { applyRoomStateModels, assertRoomStateTransition, reconcileRoomStateModels } from './stateModels';
 import { roomCanStart } from './roomLifecycle';
 
 function state(status = 'waiting') {
@@ -17,12 +17,27 @@ describe('separate persisted room, match and member states', () => {
     ready.players.forEach(player => { player.ready = true; });
     ready.members!.forEach(member => { member.ready = true; });
     assertRoomStateTransition(waiting, ready);
-    const dealing = { ...ready, status: 'starting', matchId: 'match-1' };
-    assertRoomStateTransition(applyRoomStateModels(ready), dealing);
-    const playing = { ...dealing, status: 'playing' };
-    assertRoomStateTransition(applyRoomStateModels(dealing), playing);
-    const finished = { ...playing, status: 'finished', results: [{ id: 'a' }] };
-    assertRoomStateTransition(applyRoomStateModels(playing), finished);
+    const dealing = applyRoomStateModels({ ...ready, status: 'starting', matchId: 'match-1' });
+    assertRoomStateTransition(applyRoomStateModels({ ...ready }), dealing);
+    const revertedStart = { ...dealing, status: 'waiting' };
+    expect(() => assertRoomStateTransition(dealing, revertedStart)).not.toThrow();
+    const playing = applyRoomStateModels({ ...dealing, status: 'playing' });
+    assertRoomStateTransition(dealing, playing);
+    const finished = applyRoomStateModels({ ...playing, status: 'finished', results: [{ id: 'a' }] });
+    assertRoomStateTransition(playing, finished);
+  });
+
+  it('validates explicit model transitions even when compatibility status has not changed', () => {
+    const waiting = applyRoomStateModels(state());
+    const ready = state();
+    ready.players.forEach(player => { player.ready = true; });
+    ready.members!.forEach(member => { member.ready = true; });
+    const previous = reconcileRoomStateModels(waiting, ready);
+    const dealing = { ...previous, roomState: 'IN_GAME' as const, matchState: 'DEALING' as const, startingAt: Date.now() };
+    const reconciled = reconcileRoomStateModels(previous, dealing);
+    expect(reconciled).toMatchObject({ status: 'starting', roomState: 'IN_GAME', matchState: 'DEALING' });
+    expect(() => assertRoomStateTransition(previous, { ...dealing, matchState: 'PLAYING' })).toThrow('Invalid match state transition: CREATED -> PLAYING');
+    expect(() => assertRoomStateTransition(previous, { ...dealing, roomState: 'POST_GAME' })).toThrow('Invalid room state transition: READY -> POST_GAME');
   });
 
   it('rejects impossible room, match and terminal member transitions', () => {
@@ -57,6 +72,8 @@ describe('separate persisted room, match and member states', () => {
   });
 
   it('separates room in-game state from match dealing and playing substates', () => {
+    const starting = { ...state('starting'), matchId: 'match-starting' };
+    expect(applyRoomStateModels(starting)).toMatchObject({ roomState: 'IN_GAME', matchState: 'DEALING' });
     const dealing = { ...state('sam-check'), matchId: 'match-1' };
     expect(applyRoomStateModels(dealing)).toMatchObject({ roomState: 'IN_GAME', matchState: 'DEALING' });
     const playing = { ...state('playing'), matchId: 'match-1' };

@@ -18,6 +18,7 @@ describe('room lifecycle policies', () => {
     expect(disconnected.ok).toBe(true);
     if (!disconnected.ok) return;
     expect(disconnected.state.players[0]).toMatchObject({ connected: false, reconnectUntil: 61_000 });
+    expect(disconnected.state.memberStates).toMatchObject({ a: 'DISCONNECTED' });
     const repeated = markRoomMemberDisconnected(disconnected.state, 'a', 20_000);
     expect(repeated.ok).toBe(false);
     const restored = restoreRoomMemberConnection(disconnected.state, 'a');
@@ -25,6 +26,7 @@ describe('room lifecycle policies', () => {
     if (!restored.ok) return;
     expect(restored.state.players[0]).toMatchObject({ connected: true });
     expect(restored.state.players[0]).not.toHaveProperty('reconnectUntil');
+    expect(restored.state.memberStates).toMatchObject({ a: 'JOINED' });
     expect(restored.state.events.at(-1)).toMatchObject({ type: 'member-reconnected', playerId: 'a' });
   });
 
@@ -58,6 +60,7 @@ describe('room lifecycle policies', () => {
     const result = kickWaitingMember(state, 'a', 'b');
     expect(result.ok && result.state.players.map(player => player.id)).toEqual(['a', 'c']);
     expect(result.ok && result.state.kickedIds).toContain('b');
+    expect(result.ok && result.state.memberStates).toMatchObject({ b: 'KICKED' });
     expect(kickWaitingMember({ ...state, status: 'playing' }, 'a', 'b').ok).toBe(false);
   });
 
@@ -84,6 +87,7 @@ describe('room lifecycle policies', () => {
     expect(ready.ok).toBe(true);
     if (!ready.ok) return;
     expect(ready.state.players[1].ready).toBe(true);
+    expect(ready.state.memberStates).toMatchObject({ b: 'READY' });
     expect(state.players[1].ready).toBe(false);
     expect(setRoomMemberReady(state, 'missing', true).ok).toBe(false);
     expect(setRoomMemberReady({ ...state, status: 'playing' }, 'b', true).ok).toBe(false);
@@ -135,6 +139,7 @@ describe('room lifecycle policies', () => {
       { type: 'forfeit', playerId: 'a', name: 'Owner', policy: 'game-timeout-actions' },
       { type: 'host-transfer', from: 'a', to: 'b', name: 'Player B' },
     ]);
+    expect(result.state.memberStates).toMatchObject({ a: 'FORFEITED' });
   });
 
   it('starts only when every distinct player is connected and ready', () => {

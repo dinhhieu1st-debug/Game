@@ -275,6 +275,40 @@ describe('GameRoom lifecycle integration', () => {
     expect(unchanged.hands).toEqual({});
   });
 
+  it('persists explicit room and match transitions and mirrors the legacy phase', async () => {
+    const { room, storage } = makeRoom();
+    await createAndJoin(room, 2);
+    const state = await storage.get('state') as any;
+    for (const player of state.players) { player.connected = true; player.ready = true; }
+    for (const member of state.members) { member.connected = true; member.ready = true; }
+    await room.save(state);
+    const ready = await storage.get('state') as any;
+    expect(ready).toMatchObject({ status: 'waiting', roomState: 'READY', matchState: 'CREATED' });
+
+    ready.roomState = 'IN_GAME';
+    ready.matchState = 'DEALING';
+    ready.startingAt = Date.now();
+    await room.save(ready);
+    const persisted = await storage.get('state') as any;
+    expect(persisted).toMatchObject({ status: 'starting', roomState: 'IN_GAME', matchState: 'DEALING' });
+  });
+
+  it('rolls an abandoned dealing phase back to a ready room on its start alarm', async () => {
+    const { room, storage } = makeRoom();
+    await createAndJoin(room, 2);
+    const state = await storage.get('state') as any;
+    for (const player of state.players) { player.connected = true; player.ready = true; }
+    for (const member of state.members) { member.connected = true; member.ready = true; }
+    state.status = 'starting';
+    state.startingAt = Date.now() - 30_001;
+    await room.save(state);
+
+    await room.alarm();
+    const recovered = await storage.get('state') as any;
+    expect(recovered).toMatchObject({ status: 'waiting', roomState: 'READY', matchState: 'CREATED' });
+    expect(recovered.matchId).toBeUndefined();
+  });
+
   it('does not mark a player disconnected when an older tab closes after a replacement socket is live', async () => {
     const { room, storage, sockets } = makeRoom();
     await createAndJoin(room);
@@ -417,6 +451,7 @@ describe('GameRoom lifecycle integration', () => {
 
     const kicked = await read(await room.fetch(request('/kick', 'b', 'POST', { playerId: 'a' })));
     expect(kicked.body.room.players.map((player: any) => player.id)).toEqual(['b']);
+    expect((await storage.get('state') as any).memberStates).toMatchObject({ a: 'KICKED' });
     expect(JSON.parse(messages.at(-1)!)).toMatchObject({ type: 'room-removed', reason: 'kicked' });
     expect(closeCode).toBe(4003);
     expect((await room.fetch(request('/join', 'a', 'POST', {}))).status).toBe(403);
