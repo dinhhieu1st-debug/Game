@@ -235,3 +235,8 @@ The public site and current source are checked as separate evidence. A successfu
 - Source commit `0f55542` is deployed to Worker `ame`, Version ID `82e59e9f-d9b6-4cc1-b5d1-84370abd0f40`; CI run `48755834433` passed.
 - Production smoke listed two sessions without exposing token identifiers, marked the current session, revoked only the other session, confirmed the current session remained valid and repeated revocation was a no-op. The temporary test account was deleted and remotely verified absent.
 - `/api/health`, `/index.html`, the versioned `profile.js`, and `profile.css` returned HTTP 200. Browser UI acceptance remains open because no browser instance was available.
+
+## Persisted room-start state gate — 2026-12-14
+
+- Source commit `3c554fb` deployed to Worker `ame`, Version ID `793faff1-8b70-4a62-b45f-37935c5431c4`; CI run `49183902406` passed.
+- Production `/` and `/api/health` returned 200, unauthenticated `/api/rooms` returned 401, and `/worker.js` returned 404. The start-state mismatch rejection is verified by the local GameRoom DO integration test; no synthetic production room was created.

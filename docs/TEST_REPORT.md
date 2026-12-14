@@ -5,6 +5,7 @@ Date: 2026-12-10. Branch: `feature/full-product-completion`.
 ## Automated evidence
 
 - Latest state-model/start-gate change: 136 tests passed in 12 files; strict typecheck, Worker syntax and diff checks passed. A new GameRoom integration case persists `matchState=DEALING` with legacy `status=waiting` and verifies start returns 409 without dealing cards or creating a match.
+- Commit `3c554fb` deployed as Worker version `793faff1-8b70-4a62-b45f-37935c5431c4`; CI run `49183902406` passed. Production `/` and `/api/health` returned 200, unauthenticated `/api/rooms` returned 401, and `/worker.js` returned 404. State mismatch behavior was verified in the local DO integration harness; production state was not modified to manufacture that condition.
 - Latest suite for the account-session-management change: 134 tests passed in 12 files; strict typecheck, Worker/profile syntax checks, dependency audit (zero vulnerabilities), and diff check passed. Wrangler dry-run validated packaging and bindings.
 
 - Current `npm test`: 99 tests passed in 11 files. Historical P0-phase coverage is retained below; tests added later cover reconnect grace, D1 projection failure/retry, public room action authorization, admin room-close audit outcomes, room invitation block enforcement and its claim race, CSP headers, auth/session and profile routes. Browser E2E evidence is documented separately below and is not included in this Vitest count.
