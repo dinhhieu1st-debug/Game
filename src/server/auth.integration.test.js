@@ -17,6 +17,8 @@ beforeAll(() => {
 class AuthDb {
   users = new Map();
   sessions = new Map();
+  invitations = new Map();
+  notifications = [];
   nextId = 1;
   failBatchAfterFirst = false;
 
@@ -33,6 +35,23 @@ class AuthDb {
       }
       if (sql.startsWith('SELECT id,username,coins,password_hash FROM users WHERE username=?')) {
         return [...this.users.values()].find(user => user.username.toLocaleLowerCase() === String(p[0]).toLocaleLowerCase()) || null;
+      }
+      if (sql.startsWith('SELECT id FROM users WHERE id=?')) return this.users.has(p[0]) ? { id: p[0] } : null;
+      if (sql.startsWith('SELECT 1 AS found FROM blocked_users')) return null;
+      if (sql.startsWith('SELECT id FROM invitations WHERE from_user=?')) {
+        return [...this.invitations.values()].find(invite => invite.from_user === p[0] && invite.to_user === p[1] && invite.room_id === p[2] && invite.status === 'pending') || null;
+      }
+      if (sql.startsWith('SELECT id,from_user,to_user,room_id,status FROM invitations WHERE id=?')) {
+        const invite = this.invitations.get(p[0]);
+        return invite?.to_user === p[1] ? structuredClone(invite) : null;
+      }
+      if (sql.startsWith('SELECT id FROM invitations WHERE id=?')) {
+        const invite = this.invitations.get(p[0]);
+        return invite && String(invite.to_user) === String(p[1]) && invite.room_id === p[2] && invite.status === 'accepted' ? { id: invite.id } : null;
+      }
+      if (sql.startsWith('SELECT status FROM invitations WHERE id=?')) {
+        const invite = this.invitations.get(p[0]);
+        return invite?.to_user === p[1] ? { status: invite.status } : null;
       }
       if (sql === 'SELECT password_hash FROM users WHERE id=?') return this.users.get(p[0]) ? { password_hash: this.users.get(p[0]).password_hash } : null;
       if (sql.includes('FROM sessions s JOIN users u ON u.id=s.user_id')) {
@@ -65,6 +84,20 @@ class AuthDb {
       } else if (sql.startsWith('DELETE FROM sessions WHERE user_id=? AND token_hash<>?')) {
         const userId = p[0], currentHash = p[1], newHash = p[3];
         if (this.users.get(p[2])?.password_hash === newHash) for (const [hash, session] of this.sessions) if (session.user_id === userId && hash !== currentHash) this.sessions.delete(hash);
+      }
+      else if (sql.startsWith('INSERT INTO invitations(')) {
+        const [id, from_user, to_user, room_id] = p;
+        this.invitations.set(id, { id, from_user, to_user, room_id, status: 'pending' });
+      } else if (sql.startsWith("UPDATE invitations SET status='accepted'")) {
+        const invite = this.invitations.get(p[0]);
+        if (invite?.to_user === p[1] && invite.status === 'pending') { invite.status = 'accepted'; return { meta: { changes: 1 } }; }
+        return { meta: { changes: 0 } };
+      } else if (sql.startsWith("UPDATE invitations SET status='pending'")) {
+        const invite = this.invitations.get(p[0]);
+        if (invite?.to_user === p[1] && invite.status === 'accepted') { invite.status = 'pending'; return { meta: { changes: 1 } }; }
+        return { meta: { changes: 0 } };
+      } else if (sql.startsWith('INSERT INTO notifications(')) {
+        this.notifications.push({ id: p[0], user_id: p[1], kind: p[2], payload: p[3] });
       }
       return { meta: { changes: 1 } };
     };
@@ -376,6 +409,34 @@ describe('authentication and cross-device session flow', () => {
     expect(leaver.forfeited).toBe(true);
     expect(finalState.players).toHaveLength(2);
     expect(finalState.members).toHaveLength(1);
+  });
+
+  it('requires and consumes an accepted invitation to enter a private room', async () => {
+    const db = new AuthDb();
+    const ownerRegister = await worker.fetch(request('/api/register', { method: 'POST', body: { username: 'privatehost', password: 'correct-horse-42' } }), { DB: db });
+    const guestRegister = await worker.fetch(request('/api/register', { method: 'POST', body: { username: 'privateguest', password: 'correct-horse-42' } }), { DB: db });
+    const ownerCookie = ownerRegister.headers.get('set-cookie').split(';')[0];
+    const guestCookie = guestRegister.headers.get('set-cookie').split(';')[0];
+    const storage = new RoomStorage();
+    const ctx = { storage, getWebSockets: () => [], acceptWebSocket: () => undefined };
+    const room = new GameRoom(ctx, { DB: db });
+    let roomId;
+    const ROOMS = { idFromName: id => { roomId = id; return id; }, get: () => ({ fetch: req => room.fetch(req) }) };
+    const env = { DB: db, ROOMS };
+
+    const created = await worker.fetch(request('/api/rooms', { method: 'POST', body: { gameType: 'sam', maxPlayers: 4, visibility: 'private' }, cookie: ownerCookie }), env);
+    expect(created.status).toBe(200);
+    const denied = await worker.fetch(request(`/api/rooms/${roomId}/join`, { method: 'POST', body: {}, cookie: guestCookie }), env);
+    expect(denied.status).toBe(403);
+
+    const sent = await worker.fetch(request('/api/invitations', { method: 'POST', body: { targetUserId: 2, roomId }, cookie: ownerCookie }), env);
+    expect(sent.status).toBe(201);
+    const { id: invitationId } = await sent.json();
+    const accepted = await worker.fetch(request(`/api/invitations/${invitationId}/accept`, { method: 'POST', cookie: guestCookie }), env);
+    expect(accepted.status, await accepted.clone().text()).toBe(200);
+    expect(db.invitations.get(invitationId)).toMatchObject({ to_user: 2, room_id: roomId, status: 'accepted' });
+    expect((await storage.get('state')).members.map(member => member.id)).toEqual(['1', '2']);
+    expect(db.notifications).toHaveLength(1);
   });
 
   it('forwards idempotency metadata but strips caller-controlled internal timeout/admin headers', async () => {

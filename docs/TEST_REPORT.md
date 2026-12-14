@@ -177,3 +177,8 @@ Chromium Playwright was available through the local Python environment and used 
 - Added a Worker integration test with two separately registered accounts and a real `GameRoom` backed by deterministic in-memory DO storage. Both clients enter through public authenticated routes: owner creates, guest joins by code, both ready, owner starts, the opening-card owner plays, the next player passes, and a player leaves during the active match.
 - The test verifies the active departure preserves the match roster/seat with forfeited state and removes that user's active room membership. This exercises the Worker session identity forwarding and DO actions together; it does not simulate actual WebSockets, network reconnect, close/host-transfer routes, or lifecycle races.
 - Full suite: 146 tests across 12 files passed. Typecheck, Worker syntax and diff check passed. This test-only change does not alter the deployed Worker.
+
+## Authenticated private-room invitation route (2026-12-14)
+
+- Added a Worker integration test with two independent accounts, a private `GameRoom`, and D1-like invitation/notification storage. Direct join by the recipient returns 403; the host creates an invitation, the recipient accepts it through the social API, and the accepted invitation authorizes the DO join. The test checks the invitation is bound to the recipient and room and that exactly one notification is stored.
+- Full suite: 147 tests across 12 files passed. Typecheck, Worker syntax and diff check passed. This test-only change does not alter the deployed Worker; production D1 integration and browser interaction remain open.
