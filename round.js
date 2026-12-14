@@ -48,6 +48,7 @@ function renderRoundSummary(room) {
     panel.dataset.balanceRound = room.roundId;
     fetch('/api/me', { credentials: 'same-origin' }).then(response => response.ok ? response.json() : null).then(data => {
       if (!data?.user || panel.dataset.balanceRound !== room.roundId) return;
+      window.showCoinBalance?.(data.user.coins);
       const balance = document.createElement('p');
       balance.className = 'round-wallet';
       balance.textContent = `Số dư sau ván: ${data.user.coins} xu ảo`;
