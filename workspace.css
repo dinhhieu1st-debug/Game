@@ -175,6 +175,20 @@ body {
 .mission-progress { background: #0e171a; }
 .mission-progress span { background: linear-gradient(90deg,#4caa9b,#9ce0cf); }
 .collection-balance { border-color: #35494f; border-radius: 9px; color: #c4d1d1; background: #172329; }
+.home-welcome { max-width: 760px; }
+.home-actions { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 15px; margin: 34px 0 28px; }
+.home-action { display: grid; grid-template-columns: 48px minmax(0,1fr) 22px; align-items: center; gap: 15px; min-height: 112px; padding: 20px; border: 1px solid #34494b; border-radius: 13px; color: #eaf0ef; background: linear-gradient(140deg,#1a302f,#17252a); text-align: left; cursor: pointer; transition: transform 160ms ease,border-color 160ms ease,background 160ms ease; }
+.home-action:hover { transform: translateY(-2px); border-color: #70bcae; background: linear-gradient(140deg,#21413d,#1a2c30); }
+.home-action-icon { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 12px; color: #09251f; background: linear-gradient(145deg,#9ce2d1,#58b59e); font-size: 21px; }
+.home-action b,.home-action small { display: block; }
+.home-action b { color: #edf4f1; font-size: 16px; }
+.home-action small { margin-top: 5px; color: #9fadae; font-size: 12px; }
+.home-action-arrow { color: #83d8c5; font-size: 22px; text-align: right; }
+.home-note { display: flex; align-items: center; gap: 11px; padding-top: 19px; border-top: 1px solid #30434a; color: #9caaad; font-size: 12px; }
+.home-note .presence-dot { width: 7px; height: 7px; }
+#onlineView > div:first-child { max-width: 760px; }
+#onlineView .room-actions { margin-top: 24px; }
+#onlineView .room-list { gap: 10px; }
 .table {
   grid-row: 2;
   min-height: min(790px,calc(100dvh - 140px));
@@ -244,6 +258,8 @@ body[data-view="table"] .table { animation: workspace-enter 280ms ease-out both;
   .tabs { display:none; }
   .view-panel,.table,.round-summary,.bottom-panel { order:1; width:100%; }
   .view-panel { min-height:initial; padding:26px 22px; }
+  .home-actions { grid-template-columns:1fr; margin:26px 0 22px; }
+  .home-action { min-height:88px; }
   .table { min-height:min(740px,calc(100dvh - 105px)); }
   .bottom-panel { order:2; }
   .round-summary { order:2; }
