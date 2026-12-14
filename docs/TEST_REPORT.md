@@ -146,3 +146,8 @@ Chromium Playwright was available through the local Python environment and used 
 - Join, next-round, Sâm decision, play and pass now require their compatibility phase and, when present, an allowed persisted RoomState/MatchState. Legacy snapshots without models keep the status fallback.
 - Regression tests present contradictory persisted phases and verify join/play are rejected without adding a member or removing a card; lifecycle tests cover PLAYING, DEALING, POST_GAME and legacy fallback.
 - Full suite: 143 tests across 12 files passed. Strict typecheck, Worker syntax, diff check and Wrangler dry-run passed. Local evidence only; production state fault injection is not performed.
+
+## Internal room-header trust boundary (2026-12-14)
+
+- Extended the authenticated room-router regression to send forged `x-timeout-auto` and `x-admin` headers alongside valid action metadata. The Durable Object receives the session-derived user ID and allowlisted action/match IDs, while both internal headers are absent.
+- Auth integration suite: 17 tests passed; diff check passed. This verifies the existing production code boundary; test-only change, so no Worker deployment was required.
