@@ -151,3 +151,9 @@ Chromium Playwright was available through the local Python environment and used 
 
 - Extended the authenticated room-router regression to send forged `x-timeout-auto` and `x-admin` headers alongside valid action metadata. The Durable Object receives the session-derived user ID and allowlisted action/match IDs, while both internal headers are absent.
 - Auth integration suite: 17 tests passed; diff check passed. This verifies the existing production code boundary; test-only change, so no Worker deployment was required.
+
+## CI action runtime maintenance (2026-12-14)
+
+- Updated `actions/checkout` and `actions/setup-node` to their Node 24 runtime majors while keeping the project runtime at Node 22.
+- GitHub Actions run `49186950113` passed all audit, test, typecheck and syntax steps. Run log contains no Node 20 deprecation warning.
+- Official action documentation confirms the current majors use Node 24: [checkout](https://github.com/actions/checkout), [setup-node](https://github.com/actions/setup-node).
