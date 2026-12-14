@@ -96,3 +96,9 @@ See `RELEASE_READINESS.md` and `IMPLEMENTATION_ROADMAP.md`. Do not characterize 
 - Production `/api/health`, `/`, `/app.js`, and `/premium.css` returned 200. `/worker.js` returned 404. The working tree was clean after deployment.
 - Local injected-failure tests verify a generic 500 and structured logs without request token or exception text. Production log delivery, retention and alerting were not verified; no live failure was induced.
 - D1 Time Travel info returned a bookmark. Retention tier and restore rehearsal remain unknown/unverified; no production restore was attempted.
+
+## Workerd test and static-asset exclusion deployment (2026-12-14)
+
+- Source commit `9d7ff81` deployed as Worker Version `3ed012c4-1301-4b3c-b7c2-02dfa9107045` to `https://ame.dinhhieu1st.workers.dev` after CI run `49191132640` passed Node tests, local workerd integration, typecheck, audit and syntax checks.
+- Production `/api/health`, `/`, `/app.js`, and `/premium.css` returned 200. `/worker.js`, `/vitest.workers.config.js`, `/src/server/worker.runtime.workers.js`, and `/.github/workflows/ci.yml` returned 404.
+- Deployment contains the `.assetsignore` safeguard. The new workerd test suite itself runs only against local simulated D1/DO bindings; no production account, room, or D1 data was changed.
