@@ -48,8 +48,8 @@ async function txOpenBowl() {
   const bowl = document.querySelector('#taixiuBowl'); bowl.disabled = true;
   try {
     const result = await txApi(`/api/tai-xiu/rooms/${txRoomId}/open-bowl`, { method: 'POST', body: '{}' });
-    txResetBowlDrag(); txAcceptSnapshot(result.snapshot);
-  } catch (error) { txStatus(error.message, true); bowl.disabled = false; }
+    txAcceptSnapshot(result.snapshot);
+  } catch (error) { txResetBowlDrag(); bowl.classList.remove('is-opening'); txStatus(error.message, true); bowl.disabled = false; }
   finally { txBowlPending = false; }
 }
 
@@ -101,20 +101,34 @@ function txAcceptSnapshot(snapshot) {
     document.querySelector('#taixiuBetWindow').textContent = round.phase === 'BETTING' ? 'Nhận cược' : 'Đã khóa';
     document.querySelector('#taixiuBetWindow').classList.toggle('is-open', round.phase === 'BETTING');
     const bowl = document.querySelector('#taixiuBowl');
-    bowl.hidden = !(['ROLLING', 'RESULT'].includes(round.phase) && !round.bowlOpen);
+    bowl.hidden = !(['ROLLING', 'RESULT'].includes(round.phase) && !round.bowlOpen || round.phase === 'SETTLING' && round.bowlOpen);
     bowl.disabled = round.phase !== 'RESULT' || !!round.bowlOpen || txBowlPending;
     bowl.querySelector('b').textContent = round.phase === 'ROLLING' ? 'ĐANG LẮC…' : 'KÉO NẮP ĐỂ MỞ';
     bowl.classList.toggle('is-shaking', round.phase === 'ROLLING');
-    if (round.bowlOpen || round.phase !== 'RESULT') txResetBowlDrag();
+    bowl.classList.toggle('is-opening', !!round.bowlOpen && round.phase === 'SETTLING');
+    if (!round.bowlOpen && round.phase !== 'RESULT') txResetBowlDrag();
     const dice = document.querySelector('#taixiuDice');
-    if (round.dice?.length === 3 && (round.bowlOpen || round.phase === 'FINISHED')) {
+    if (!round.dice?.length) {
+      dice.replaceChildren(...[1, 1, 1].map(value => { const die = document.createElement('span'); die.textContent = txFaces[value - 1]; return die; }));
+      dice.classList.remove('is-rolling');
+      document.querySelector('#taixiuResult').classList.remove('is-win', 'is-loss');
+    }
+    const resultVisible = round.bowlOpen || round.phase === 'FINISHED';
+    if (round.dice?.length === 3) {
       dice.replaceChildren(...round.dice.map(value => { const die = document.createElement('span'); die.textContent = txFaces[value - 1]; return die; }));
-      document.querySelector('#taixiuTotal').textContent = `TỔNG: ${round.total}`;
-      const result = document.querySelector('#taixiuResult');
-      const outcome = round.outcome === 'TRIPLE' ? 'BỘ BA · TÀI/XỈU ĐỀU THUA' : txOutcomeName(round.outcome);
-      result.textContent = outcome;
-      result.classList.toggle('is-win', false); result.classList.toggle('is-loss', round.outcome === 'TRIPLE');
       dice.classList.toggle('is-rolling', round.phase === 'ROLLING');
+      if (resultVisible) {
+        document.querySelector('#taixiuTotal').textContent = `TỔNG: ${round.total}`;
+        const result = document.querySelector('#taixiuResult');
+        result.textContent = round.outcome === 'TRIPLE' ? 'BỘ BA · TÀI/XỈU ĐỀU THUA' : txOutcomeName(round.outcome);
+        result.classList.toggle('is-win', false); result.classList.toggle('is-loss', round.outcome === 'TRIPLE');
+      } else if (round.phase === 'ROLLING') {
+        document.querySelector('#taixiuResult').textContent = 'XÚC XẮC ĐANG LẮC…';
+        document.querySelector('#taixiuTotal').textContent = 'TỔNG: —';
+      } else {
+        document.querySelector('#taixiuResult').textContent = 'KÉO NẮP BÁT ĐỂ CÙNG XEM KẾT QUẢ';
+        document.querySelector('#taixiuTotal').textContent = 'TỔNG: ?';
+      }
     } else if (round.phase === 'ROLLING') {
       dice.classList.add('is-rolling');
       document.querySelector('#taixiuResult').textContent = 'XÚC XẮC ĐANG LẮC…';
@@ -261,8 +275,8 @@ txBowl.addEventListener('pointermove', event => {
 txBowl.addEventListener('pointerup', event => {
   if (!txBowlPointer || txBowlPointer.id !== event.pointerId) return;
   const distance = Math.hypot(txBowlPointer.dx, txBowlPointer.dy);
-  txResetBowlDrag();
-  if (distance >= 52) txOpenBowl();
+  if (distance >= 52) { txBowlPointer = null; txBowl.classList.add('is-opening'); txOpenBowl(); }
+  else txResetBowlDrag();
 });
 txBowl.addEventListener('pointercancel', txResetBowlDrag);
 txBowl.addEventListener('click', event => { if (event.detail === 0) txOpenBowl(); });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { classifyDice, fairDice } from './TaiXiuRoom.js';
+import { classifyDice, fairDice, TaiXiuRoom } from './TaiXiuRoom.js';
 import { taiXiuRoutes } from './taixiu.js';
 
 describe('Tài Xỉu rules and fairness', () => {
@@ -20,6 +20,24 @@ describe('Tài Xỉu rules and fairness', () => {
     expect(first.every(face => face >= 1 && face <= 6)).toBe(true);
     expect(await fairDice(seed, 'round-a')).toEqual(first);
     expect(await fairDice(seed, 'round-b')).not.toEqual(first);
+  });
+
+  it('keeps the revealed dice visible under the lifted bowl before paying and closing the round', async () => {
+    const alarms = [];
+    const room = new TaiXiuRoom({ storage: { put: async () => {}, setAlarm: async time => alarms.push(time) } }, {
+      DB: { prepare: () => ({ bind: () => ({ run: async () => ({ success: true }) }) }) },
+    });
+    let broadcasts = 0;
+    room.broadcast = async () => { broadcasts++; };
+    room.settleRound = async () => { throw new Error('payout must wait for the reveal animation alarm'); };
+    const state = { roomId: 'global', roundId: 'round-1', phase: 'RESULT', phaseEndsAt: Date.now() - 1, dice: [2, 4, 6], bowlOpen: false };
+
+    expect(await room.openBowl(state)).toBe(true);
+    expect(state).toMatchObject({ phase: 'SETTLING', bowlOpen: true, dice: [2, 4, 6] });
+    expect(state.phaseEndsAt).toBeGreaterThan(Date.now());
+    expect(alarms).toHaveLength(1);
+    expect(broadcasts).toBe(1);
+    expect(await room.openBowl(state)).toBe(false);
   });
 
   it('protects every Tài Xỉu API behind the account session', async () => {

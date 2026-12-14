@@ -4,6 +4,7 @@ const BET_MS = 20_000;
 const LOCK_MS = 2_000;
 const ROLL_MS = 3_000;
 const RESULT_MS = 5_000;
+const REVEAL_MS = 1_800;
 
 const bytesToHex = bytes => [...new Uint8Array(bytes)].map(value => value.toString(16).padStart(2, '0')).join('');
 async function sha256Hex(value) {
@@ -66,7 +67,7 @@ export class TaiXiuRoom {
         roundId: state.roundId, roundNumber: state.roundNumber, phase: state.phase,
         serverTime: Date.now(), phaseStartedAt: state.phaseStartedAt, phaseEndsAt: state.phaseEndsAt,
         remainingTime: Math.max(0, state.phaseEndsAt - Date.now()), seedHash: state.seedHash,
-        dice: state.bowlOpen || state.phase === 'FINISHED' ? state.dice || null : null,
+        dice: ['ROLLING', 'RESULT', 'SETTLING', 'FINISHED'].includes(state.phase) ? state.dice || null : null,
         total: state.bowlOpen || state.phase === 'FINISHED' ? state.total ?? null : null,
         outcome: state.bowlOpen || state.phase === 'FINISHED' ? state.outcome || null : null,
         bowlOpen: !!state.bowlOpen,
@@ -136,10 +137,11 @@ export class TaiXiuRoom {
   async settleRound(state) {
     if (state.phase !== 'SETTLING') {
       const settlingAt = Date.now();
-      state.phase = 'SETTLING'; state.phaseStartedAt = settlingAt; state.phaseEndsAt = settlingAt + 5_000;
+      state.phase = 'SETTLING'; state.phaseStartedAt = settlingAt; state.phaseEndsAt = settlingAt + REVEAL_MS;
       await this.env.DB.prepare(`UPDATE tai_xiu_rounds SET status='SETTLING',phase='SETTLING',phase_started_at=?,phase_ends_at=? WHERE id=? AND status<>'FINISHED'`)
         .bind(settlingAt, state.phaseEndsAt, state.roundId).run();
       await this.save(state); await this.ctx.storage.setAlarm(state.phaseEndsAt); await this.broadcast(state, 'round:settling');
+      return;
     }
     const bets = (await this.env.DB.prepare(`SELECT id,user_id,bet_type,bet_amount FROM tai_xiu_bets
       WHERE round_id=? AND status='ACCEPTED' ORDER BY id`).bind(state.roundId).all()).results || [];
@@ -178,6 +180,21 @@ export class TaiXiuRoom {
     await this.broadcast(state, 'round:settled');
   }
 
+  async openBowl(state) {
+    if (state.phase !== 'RESULT' || !state.dice || state.bowlOpen) return false;
+    const openedAt = Date.now();
+    state.bowlOpen = true;
+    state.phase = 'SETTLING';
+    state.phaseStartedAt = openedAt;
+    state.phaseEndsAt = openedAt + REVEAL_MS;
+    await this.env.DB.prepare(`UPDATE tai_xiu_rounds SET status='SETTLING',phase='SETTLING',phase_started_at=?,phase_ends_at=? WHERE id=? AND status='RESULT'`)
+      .bind(openedAt, state.phaseEndsAt, state.roundId).run();
+    await this.save(state);
+    await this.ctx.storage.setAlarm(state.phaseEndsAt);
+    await this.broadcast(state, 'bowl:opened');
+    return true;
+  }
+
   async transition(state) {
     const now = Date.now();
     if (!state || state.status !== 'ACTIVE' || !state.roundId || now < state.phaseEndsAt) return;
@@ -194,10 +211,7 @@ export class TaiXiuRoom {
       return;
     }
     if (state.phase === 'ROLLING') return this.setPhase(state, 'RESULT', state.resultDuration || RESULT_MS);
-    if (state.phase === 'RESULT') {
-      if (!state.bowlOpen) { state.bowlOpen = true; await this.save(state); await this.broadcast(state, 'bowl:auto_opened'); }
-      return this.settleRound(state);
-    }
+    if (state.phase === 'RESULT') return this.ctx.storage.deleteAlarm();
     if (state.phase === 'SETTLING') return this.settleRound(state);
     if (state.phase === 'FINISHED') return this.startRound(state);
     await this.ctx.storage.deleteAlarm();
@@ -294,8 +308,7 @@ export class TaiXiuRoom {
       }
       if (url.pathname === '/open-bowl' && request.method === 'POST') {
         if (!(await this.env.DB.prepare("SELECT 1 AS joined FROM tai_xiu_room_members WHERE room_id=? AND user_id=? AND membership_status='JOINED'").bind(state.roomId, userId).first())) return json({ error: 'Bạn không ở bàn Tài Xỉu chung.' }, 403);
-        if (state.phase !== 'RESULT') return json({ error: 'Chỉ có thể kéo mở bát khi máy chủ đã cho phép mở.' }, 409);
-        if (!state.bowlOpen) { state.bowlOpen = true; await this.save(state); await this.broadcast(state, 'bowl:opened'); }
+        if (!(await this.openBowl(state))) return json({ error: 'Chưa thể mở bát trước khi xúc xắc sẵn sàng.' }, 409);
         return json({ opened: true, snapshot: await this.snapshot(state, userId) });
       }
       if (url.pathname === '/close' && request.method === 'POST') {
@@ -324,8 +337,7 @@ export class TaiXiuRoom {
       }
       if (url.pathname === '/admin-open-bowl' && request.method === 'POST') {
         if (request.headers.get('x-tx-admin') !== 'true') return json({ error: 'Không có quyền quản trị.' }, 403);
-        if (state.phase !== 'RESULT') return json({ error: 'Chỉ mở bát trong giai đoạn kết quả.' }, 409);
-        if (!state.bowlOpen) { state.bowlOpen = true; await this.save(state); await this.broadcast(state, 'admin:bowl_opened'); }
+        if (!(await this.openBowl(state))) return json({ error: 'Chưa thể mở bát trước khi xúc xắc sẵn sàng.' }, 409);
         return json({ opened: true, snapshot: await this.snapshot(state, userId) });
       }
       if (url.pathname === '/admin-config' && request.method === 'POST') {
