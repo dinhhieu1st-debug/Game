@@ -48,8 +48,9 @@ export class TaiXiuRoom {
       FROM tai_xiu_room_members WHERE room_id=? AND membership_status='JOINED' ORDER BY joined_at LIMIT 100`).bind(roomId).all()).results || [];
   }
   async snapshot(state, userId) {
-    const [members, wallet, bets, totals, history] = await Promise.all([
+    const [members, memberCount, wallet, bets, totals, history] = await Promise.all([
       this.readMembers(state.roomId),
+      this.env.DB.prepare("SELECT COUNT(*) AS count FROM tai_xiu_room_members WHERE room_id=? AND membership_status='JOINED'").bind(state.roomId).first(),
       this.env.DB.prepare('SELECT coins FROM users WHERE id=?').bind(userId).first(),
       state.roundId ? this.env.DB.prepare(`SELECT id,bet_type AS betType,bet_amount AS amount,status FROM tai_xiu_bets
         WHERE round_id=? AND user_id=? ORDER BY created_at,id`).bind(state.roundId, userId).all() : { results: [] },
@@ -59,7 +60,7 @@ export class TaiXiuRoom {
         FROM tai_xiu_rounds WHERE room_id=? AND status='FINISHED' ORDER BY round_number DESC LIMIT 10`).bind(state.roomId).all(),
     ]);
     return {
-      room: { roomId: state.roomId, roomName: state.roomName, status: state.status, playerCount: members.length, maxPlayers: state.maxPlayers, minBet: state.minBet, maxBet: state.maxBet, totalBetLimit: state.totalBetLimit, bettingDuration: state.bettingDuration, resultDuration: state.resultDuration, ownerId: state.ownerId },
+      room: { roomId: state.roomId, roomName: state.roomName, status: state.status, playerCount: Number(memberCount?.count || 0), maxPlayers: state.maxPlayers, minBet: state.minBet, maxBet: state.maxBet, totalBetLimit: state.totalBetLimit, bettingDuration: state.bettingDuration, resultDuration: state.resultDuration, ownerId: state.ownerId },
       members,
       round: state.roundId ? {
         roundId: state.roundId, roundNumber: state.roundNumber, phase: state.phase,
@@ -201,10 +202,14 @@ export class TaiXiuRoom {
       if (url.pathname === '/initialize' && request.method === 'POST') {
         if (await this.state()) return json({ error: 'Phòng đã được khởi tạo.' }, 409);
         const room = await request.json();
-        const state = { ...room, status: 'WAITING', roundNumber: 0, roundId: null, phase: 'WAITING', sequence: 0 };
+        const state = { ...room, status: 'ACTIVE', roundNumber: 0, roundId: null, phase: 'WAITING', sequence: 0 };
+        await this.env.DB.prepare(`INSERT OR IGNORE INTO tai_xiu_rooms(room_id,room_name,owner_id,room_status,player_count,max_players,min_bet,max_bet,total_bet_limit,betting_duration,result_duration)
+          VALUES(?,?,?,'ACTIVE',0,?,1000,1000000,1000000000,20000,5000)`).bind(room.roomId, room.roomName, userId, room.maxPlayers).run();
         await this.env.DB.prepare(`INSERT INTO tai_xiu_room_members(room_id,user_id,nickname,connection_status,membership_status)
-          VALUES(?,?,?,'ONLINE','JOINED')`).bind(room.roomId, userId, nickname).run();
+          VALUES(?,?,?,'ONLINE','JOINED') ON CONFLICT(room_id,user_id) DO UPDATE SET nickname=excluded.nickname,connection_status='ONLINE',membership_status='JOINED',last_seen_at=CURRENT_TIMESTAMP`).bind(room.roomId, userId, nickname).run();
+        await this.env.DB.prepare("UPDATE tai_xiu_rooms SET player_count=(SELECT COUNT(*) FROM tai_xiu_room_members WHERE room_id=? AND membership_status='JOINED'),updated_at=CURRENT_TIMESTAMP WHERE room_id=?").bind(room.roomId, room.roomId).run();
         await this.save(state);
+        await this.startRound(state);
         return json({ snapshot: await this.snapshot(state, userId) });
       }
       let state = await this.state();
@@ -225,11 +230,9 @@ export class TaiXiuRoom {
       }
       if (url.pathname === '/join' && request.method === 'POST') {
         if (!userId) return json({ error: 'Chưa đăng nhập.' }, 401);
-        const count = await this.env.DB.prepare("SELECT COUNT(*) AS count FROM tai_xiu_room_members WHERE room_id=? AND membership_status='JOINED'").bind(state.roomId).first();
         const existing = await this.env.DB.prepare('SELECT membership_status FROM tai_xiu_room_members WHERE room_id=? AND user_id=?').bind(state.roomId, userId).first();
         if (existing?.membership_status === 'JOINED') return json(await this.snapshot(state, userId));
-        if (!['WAITING', 'ACTIVE'].includes(state.status)) return json({ error: 'Phòng đã đóng hoặc tạm dừng.' }, 409);
-        if (count.count >= state.maxPlayers) return json({ error: 'Phòng đã đủ người.' }, 409);
+        if (state.status !== 'ACTIVE') return json({ error: 'Bàn chung đang tạm bảo trì.' }, 409);
         await this.env.DB.prepare(`INSERT INTO tai_xiu_room_members(room_id,user_id,nickname,connection_status,membership_status)
           VALUES(?,?,?,'ONLINE','JOINED') ON CONFLICT(room_id,user_id) DO UPDATE SET nickname=excluded.nickname,connection_status='ONLINE',membership_status='JOINED',joined_at=CURRENT_TIMESTAMP,last_seen_at=CURRENT_TIMESTAMP`)
           .bind(state.roomId, userId, nickname).run();
@@ -240,29 +243,12 @@ export class TaiXiuRoom {
       if (url.pathname === '/leave' && request.method === 'POST') {
         await this.env.DB.prepare("UPDATE tai_xiu_room_members SET membership_status='LEFT',connection_status='OFFLINE',last_seen_at=CURRENT_TIMESTAMP WHERE room_id=? AND user_id=?").bind(state.roomId, userId).run();
         for (const socket of this.ctx.getWebSockets()) if (socket.deserializeAttachment()?.userId === userId) { try { socket.send(JSON.stringify({ type: 'room:removed', roomId: state.roomId })); socket.close(4003, 'left'); } catch {} }
-        if (String(state.ownerId) === userId) {
-          const successor = await this.env.DB.prepare("SELECT user_id AS userId FROM tai_xiu_room_members WHERE room_id=? AND membership_status='JOINED' ORDER BY joined_at,user_id LIMIT 1").bind(state.roomId).first();
-          if (successor) {
-            state.ownerId = String(successor.userId);
-            await this.env.DB.prepare('UPDATE tai_xiu_rooms SET owner_id=? WHERE room_id=?').bind(successor.userId, state.roomId).run();
-          } else if (state.phase === 'WAITING' || state.phase === 'FINISHED') {
-            state.status = 'CLOSED';
-            await this.env.DB.prepare("UPDATE tai_xiu_rooms SET room_status='CLOSED' WHERE room_id=?").bind(state.roomId).run();
-            await this.ctx.storage.deleteAlarm();
-          }
-        }
         await this.env.DB.prepare(`UPDATE tai_xiu_rooms SET player_count=(SELECT COUNT(*) FROM tai_xiu_room_members WHERE room_id=? AND membership_status='JOINED'),updated_at=CURRENT_TIMESTAMP WHERE room_id=?`).bind(state.roomId, state.roomId).run();
         await this.save(state); await this.broadcast(state, 'player:left');
         return json({ ok: true });
       }
       if (url.pathname === '/start' && request.method === 'POST') {
-        if (String(state.ownerId) !== userId) return json({ error: 'Chỉ chủ phòng mới có thể bắt đầu.' }, 403);
-        if (!(await this.env.DB.prepare("SELECT 1 AS joined FROM tai_xiu_room_members WHERE room_id=? AND user_id=? AND membership_status='JOINED'").bind(state.roomId, userId).first())) return json({ error: 'Bạn không còn ở trong phòng.' }, 403);
-        const count = await this.env.DB.prepare("SELECT COUNT(*) AS count FROM tai_xiu_room_members WHERE room_id=? AND membership_status='JOINED'").bind(state.roomId).first();
-        if (count.count < 2) return json({ error: 'Cần ít nhất hai người tham gia để bắt đầu.' }, 409);
-        if (state.status !== 'WAITING') return json({ error: 'Phòng không ở trạng thái chờ.' }, 409);
-        state.status = 'ACTIVE'; await this.startRound(state);
-        return json(await this.snapshot(state, userId));
+        return json({ error: 'Bàn chung tự chạy phiên, không cần chủ phòng bắt đầu.' }, 405);
       }
       if (url.pathname === '/bet' && request.method === 'POST') {
         if (!userId) return json({ error: 'Chưa đăng nhập.' }, 401);
@@ -298,18 +284,12 @@ export class TaiXiuRoom {
         return json({ accepted: true, snapshot: await this.snapshot(state, userId) });
       }
       if (url.pathname === '/close' && request.method === 'POST') {
-        if (String(state.ownerId) !== userId) return json({ error: 'Chỉ chủ phòng mới có thể đóng phòng.' }, 403);
-        if (!(await this.env.DB.prepare("SELECT 1 AS joined FROM tai_xiu_room_members WHERE room_id=? AND user_id=? AND membership_status='JOINED'").bind(state.roomId, userId).first())) return json({ error: 'Bạn không còn ở trong phòng.' }, 403);
-        if (state.phase !== 'WAITING' && state.phase !== 'FINISHED') return json({ error: 'Chỉ có thể đóng phòng giữa các phiên.' }, 409);
-        state.status = 'CLOSED'; state.phase = 'FINISHED'; state.phaseEndsAt = Date.now();
-        await this.env.DB.prepare("UPDATE tai_xiu_rooms SET room_status='CLOSED',updated_at=CURRENT_TIMESTAMP WHERE room_id=?").bind(state.roomId).run();
-        await this.save(state); await this.ctx.storage.deleteAlarm(); await this.broadcast(state, 'room:updated');
-        return json({ ok: true });
+        return json({ error: 'Bàn Tài Xỉu toàn server không thể bị đóng bởi người chơi.' }, 403);
       }
       if (url.pathname === '/admin' && request.method === 'POST') {
         if (request.headers.get('x-tx-admin') !== 'true') return json({ error: 'Không có quyền quản trị.' }, 403);
         const body = await request.json();
-        if (!['PAUSED', 'ACTIVE', 'CLOSED'].includes(body.status)) return json({ error: 'Trạng thái phòng không hợp lệ.' }, 400);
+        if (!['PAUSED', 'ACTIVE'].includes(body.status)) return json({ error: 'Bàn chung không thể bị đóng; có thể tạm dừng bảo trì.' }, 400);
         if (!String(body.reason || '').trim() || String(body.reason).trim().length < 10) return json({ error: 'Cần ghi lý do quản trị tối thiểu 10 ký tự.' }, 400);
         if ((body.status === 'PAUSED' || body.status === 'CLOSED') && state.phase !== 'WAITING' && state.phase !== 'FINISHED') return json({ error: 'Chỉ tạm dừng hoặc đóng phòng giữa các phiên.' }, 409);
         const effectiveStatus = body.status === 'ACTIVE' && !state.roundId ? 'WAITING' : body.status;

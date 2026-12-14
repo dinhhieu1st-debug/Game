@@ -23,16 +23,16 @@ describe('multiplayer Tài Xỉu room with D1 and Durable Objects', () => {
   it('synchronizes one room result, persists bets and settles each bet exactly once', async () => {
     const ownerCookie = await register(`txowner${crypto.randomUUID().slice(0, 8)}`);
     const guestCookie = await register(`txguest${crypto.randomUUID().slice(0, 8)}`);
-    const created = await call('/api/tai-xiu/rooms', { method: 'POST', cookie: ownerCookie, body: { roomName: 'Phòng kiểm thử', maxPlayers: 10 } });
-    expect(created.status, await created.clone().text()).toBe(201);
+    const created = await call('/api/tai-xiu/rooms', { method: 'POST', cookie: ownerCookie, body: {} });
+    expect(created.status, await created.clone().text()).toBe(200);
     const createdBody = await created.json();
     const roomId = createdBody.room.roomId;
-    const joined = await call(`/api/tai-xiu/rooms/${roomId}/join`, { method: 'POST', cookie: guestCookie, body: {} });
-    expect(joined.status, await joined.clone().text()).toBe(200);
-    const started = await call(`/api/tai-xiu/rooms/${roomId}/start`, { method: 'POST', cookie: ownerCookie, body: {} });
-    expect(started.status, await started.clone().text()).toBe(200);
-    const startState = await started.json();
-    const roundId = startState.round.roundId;
+    const guestEntered = await call('/api/tai-xiu/rooms', { method: 'POST', cookie: guestCookie, body: {} });
+    expect(guestEntered.status, await guestEntered.clone().text()).toBe(200);
+    const guestBody = await guestEntered.json();
+    expect(guestBody.room.roomId).toBe(roomId);
+    expect(guestBody.snapshot.round.roundId).toBe(createdBody.snapshot.round.roundId);
+    const roundId = createdBody.snapshot.round.roundId;
     const stub = env.TAIXIU.get(env.TAIXIU.idFromName(roomId));
 
     await runInDurableObject(stub, async (_instance, state) => {

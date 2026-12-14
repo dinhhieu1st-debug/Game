@@ -27,4 +27,9 @@ describe('Tài Xỉu rules and fairness', () => {
     const response = await taiXiuRoutes(new Request(`https://game.test${path}`), {}, new URL(`https://game.test${path}`), async () => null);
     expect(response.status).toBe(401);
   });
+
+  it('uses one fixed server-wide room id', async () => {
+    const { GLOBAL_ROOM_ID } = await import('./taixiu.js');
+    expect(GLOBAL_ROOM_ID).toBe('00000000-0000-4000-8000-000000000001');
+  });
 });

@@ -1,5 +1,6 @@
 const reply = (data, status = 200) => Response.json(data, { status });
 const roomIdPattern = /^[a-f0-9-]{36}$/i;
+const GLOBAL_ROOM_ID = '00000000-0000-4000-8000-000000000001';
 
 async function isAdmin(env, userId) {
   return !!(await env.DB.prepare('SELECT 1 AS allowed FROM admin_roles WHERE user_id=?').bind(userId).first());
@@ -33,44 +34,38 @@ export async function taiXiuRoutes(req, env, url, getUser) {
       (SELECT COUNT(*) FROM tai_xiu_room_members m WHERE m.room_id=r.room_id AND m.membership_status='JOINED') AS playerCount,
       rd.phase,rd.phase_ends_at AS phaseEndsAt
       FROM tai_xiu_rooms r LEFT JOIN tai_xiu_rounds rd ON rd.id=r.current_round_id
-      WHERE r.room_status IN ('WAITING','ACTIVE','PAUSED') ORDER BY r.updated_at DESC LIMIT 100`).all();
+      WHERE r.room_id=? AND r.room_status IN ('WAITING','ACTIVE','PAUSED') LIMIT 1`).bind(GLOBAL_ROOM_ID).all();
     return reply({ rooms: rows.results || [] });
   }
 
   if (path === '/api/tai-xiu/rooms' && req.method === 'POST') {
-    let body;
-    try { body = await req.json(); } catch { return reply({ error: 'Thông tin phòng không hợp lệ.' }, 400); }
-    const roomName = String(body.roomName || '').trim().slice(0, 40);
-    const maxPlayers = Number(body.maxPlayers || 10);
-    if (roomName.length < 3 || ![10, 25, 50, 100].includes(maxPlayers)) return reply({ error: 'Tên phòng cần 3–40 ký tự; số người tối đa phải là 10, 25, 50 hoặc 100.' }, 400);
-    const roomId = crypto.randomUUID();
-    const room = { roomId, roomName, ownerId: String(user.id), maxPlayers, minBet: 1000, maxBet: 1000000, totalBetLimit: 100000000, bettingDuration: 20000, resultDuration: 5000 };
-    const limiter = await env.ROOM_CREATE_LIMITER?.limit({ key: `taixiu:${user.id}` });
-    if (limiter && !limiter.success) return reply({ error: 'Bạn tạo phòng quá nhanh. Vui lòng thử lại sau.' }, 429);
-    await env.DB.prepare(`INSERT INTO tai_xiu_rooms(room_id,room_name,owner_id,room_status,player_count,max_players,min_bet,max_bet,total_bet_limit,betting_duration,result_duration)
-      VALUES(?,?,?,'WAITING',1,?,1000,1000000,100000000,20000,5000)`).bind(roomId, roomName, user.id, maxPlayers).run();
+    const roomId = GLOBAL_ROOM_ID;
+    const room = { roomId, roomName: 'Bàn Tài Xỉu Toàn Server', ownerId: '0', maxPlayers: 1000000, minBet: 1000, maxBet: 1000000, totalBetLimit: 1000000000, bettingDuration: 20000, resultDuration: 5000 };
+    const stub = env.TAIXIU.get(env.TAIXIU.idFromName(roomId));
     try {
       const initReq = new Request('https://tx-room.internal/initialize', { method: 'POST', headers: { 'content-type': 'application/json', 'x-tx-user-id': String(user.id), 'x-tx-nickname': String(user.display_name || user.username).slice(0, 30) }, body: JSON.stringify(room) });
-      const response = await env.TAIXIU.get(env.TAIXIU.idFromName(roomId)).fetch(initReq);
-      if (!response.ok) throw new Error('Room initialization failed');
-      return reply({ ...(await response.json()), room: { ...room, status: 'WAITING', playerCount: 1 } }, 201);
+      let response = await stub.fetch(initReq);
+      if (response.status === 409) response = await stub.fetch(new Request('https://tx-room.internal/join', { method: 'POST', headers: { 'x-tx-user-id': String(user.id), 'x-tx-nickname': String(user.display_name || user.username).slice(0, 30) } }));
+      if (!response.ok) return response;
+      const result = await response.json();
+      const snapshot = result.snapshot || result;
+      return reply({ snapshot, room: { ...room, ...snapshot.room, status: 'ACTIVE' } });
     } catch {
-      await env.DB.prepare('DELETE FROM tai_xiu_rooms WHERE room_id=?').bind(roomId).run();
-      return reply({ error: 'Chưa thể tạo phòng. Hãy thử lại.' }, 503);
+      return reply({ error: 'Chưa thể kết nối bàn chung. Hãy thử lại.' }, 503);
     }
   }
 
   if (path === '/api/tai-xiu/rooms/joined' && req.method === 'GET') {
     const rows = await env.DB.prepare(`SELECT r.room_id AS roomId,r.room_name AS roomName,r.room_status AS status
       FROM tai_xiu_room_members m JOIN tai_xiu_rooms r ON r.room_id=m.room_id
-      WHERE m.user_id=? AND m.membership_status='JOINED' AND r.room_status<>'CLOSED' ORDER BY m.last_seen_at DESC`).bind(user.id).all();
+      WHERE m.user_id=? AND m.room_id=? AND m.membership_status='JOINED' AND r.room_status<>'CLOSED' ORDER BY m.last_seen_at DESC`).bind(user.id, GLOBAL_ROOM_ID).all();
     return reply({ rooms: rows.results || [] });
   }
 
   if (path === '/api/bets' && req.method === 'POST') {
     let body; try { body = await req.json(); } catch { return reply({ error: 'Dữ liệu cược không hợp lệ.' }, 400); }
     const roomId = String(body.roomId || '');
-    if (!roomIdPattern.test(roomId)) return reply({ error: 'Mã phòng không hợp lệ.' }, 400);
+    if (roomId !== GLOBAL_ROOM_ID) return reply({ error: 'Tài Xỉu chỉ có một bàn chung toàn server.' }, 404);
     if (!(await env.DB.prepare('SELECT 1 AS found FROM tai_xiu_rooms WHERE room_id=?').bind(roomId).first())) return reply({ error: 'Không tìm thấy phòng.' }, 404);
     const proxyReq = new Request(req.url, { method: 'POST', headers: req.headers, body: JSON.stringify(body) });
     return forwardRoom(proxyReq, env, roomId, '/bet', user);
@@ -84,17 +79,17 @@ export async function taiXiuRoutes(req, env, url, getUser) {
         env.DB.prepare(`SELECT r.room_id AS roomId,r.room_name AS roomName,r.room_status AS status,r.owner_id AS ownerId,
           r.player_count AS playerCount,r.max_players AS maxPlayers,r.min_bet AS minBet,r.max_bet AS maxBet,r.total_bet_limit AS totalBetLimit,
           r.betting_duration AS bettingDuration,r.result_duration AS resultDuration,r.current_round_id AS roundId,r.updated_at AS updatedAt
-          FROM tai_xiu_rooms r ORDER BY r.updated_at DESC LIMIT 100`).all(),
-        env.DB.prepare(`SELECT (SELECT COUNT(*) FROM tai_xiu_rooms WHERE room_status IN ('WAITING','ACTIVE','PAUSED')) AS activeRooms,
-          (SELECT COUNT(*) FROM tai_xiu_room_members WHERE membership_status='JOINED' AND connection_status='ONLINE') AS onlinePlayers,
-          (SELECT COUNT(*) FROM tai_xiu_rounds) AS rounds,
-          (SELECT COUNT(*) FROM tai_xiu_bets) AS bets`).first(),
+          FROM tai_xiu_rooms r WHERE r.room_id=?`).bind(GLOBAL_ROOM_ID).all(),
+        env.DB.prepare(`SELECT (SELECT COUNT(*) FROM tai_xiu_rooms WHERE room_id=? AND room_status IN ('WAITING','ACTIVE','PAUSED')) AS activeRooms,
+          (SELECT COUNT(*) FROM tai_xiu_room_members WHERE room_id=? AND membership_status='JOINED' AND connection_status='ONLINE') AS onlinePlayers,
+          (SELECT COUNT(*) FROM tai_xiu_rounds WHERE room_id=?) AS rounds,
+          (SELECT COUNT(*) FROM tai_xiu_bets WHERE room_id=?) AS bets`).bind(GLOBAL_ROOM_ID, GLOBAL_ROOM_ID, GLOBAL_ROOM_ID, GLOBAL_ROOM_ID).first(),
         env.DB.prepare(`SELECT id,room_id AS roomId,round_number AS roundNumber,status,total,outcome,settled_at AS settledAt
-          FROM tai_xiu_rounds ORDER BY started_at DESC LIMIT 50`).all(),
+          FROM tai_xiu_rounds WHERE room_id=? ORDER BY started_at DESC LIMIT 50`).bind(GLOBAL_ROOM_ID).all(),
         env.DB.prepare(`SELECT id,user_id AS userId,room_id AS roomId,round_id AS roundId,bet_type AS betType,bet_amount AS amount,status,created_at AS createdAt
-          FROM tai_xiu_bets ORDER BY created_at DESC,id DESC LIMIT 50`).all(),
+          FROM tai_xiu_bets WHERE room_id=? ORDER BY created_at DESC,id DESC LIMIT 50`).bind(GLOBAL_ROOM_ID).all(),
         env.DB.prepare(`SELECT id,user_id AS userId,transaction_type AS transactionType,amount,balance_before AS balanceBefore,balance_after AS balanceAfter,reference_id AS referenceId,created_at AS createdAt
-          FROM tai_xiu_wallet_transactions ORDER BY created_at DESC,id DESC LIMIT 50`).all(),
+          FROM tai_xiu_wallet_transactions WHERE reference_id IN (SELECT id FROM tai_xiu_bets WHERE room_id=?) OR reference_id IN (SELECT id FROM tai_xiu_rounds WHERE room_id=?) ORDER BY created_at DESC,id DESC LIMIT 50`).bind(GLOBAL_ROOM_ID, GLOBAL_ROOM_ID).all(),
         env.DB.prepare(`SELECT id,actor_id AS actorId,action,entity_type AS entityType,entity_id AS entityId,old_value AS oldValue,new_value AS newValue,created_at AS createdAt
           FROM tai_xiu_audit_logs ORDER BY created_at DESC,id DESC LIMIT 50`).all(),
       ]);
@@ -102,6 +97,7 @@ export async function taiXiuRoutes(req, env, url, getUser) {
     }
     if (req.method === 'POST' && adminMatch[1]) {
       const roomId = adminMatch[1];
+      if (roomId !== GLOBAL_ROOM_ID) return reply({ error: 'Tài Xỉu chỉ có một bàn chung toàn server.' }, 404);
       if (!(await env.DB.prepare('SELECT 1 AS found FROM tai_xiu_rooms WHERE room_id=?').bind(roomId).first())) return reply({ error: 'Không tìm thấy phòng.' }, 404);
       let body; try { body = await req.json(); } catch { return reply({ error: 'Cấu hình không hợp lệ.' }, 400); }
       if (!['PAUSED', 'ACTIVE', 'CLOSED'].includes(body.status)) return reply({ error: 'Trạng thái phòng không hợp lệ.' }, 400);
@@ -115,6 +111,7 @@ export async function taiXiuRoutes(req, env, url, getUser) {
     }
     if (req.method === 'PATCH' && adminMatch[1]) {
       const roomId = adminMatch[1];
+      if (roomId !== GLOBAL_ROOM_ID) return reply({ error: 'Tài Xỉu chỉ có một bàn chung toàn server.' }, 404);
       if (!(await env.DB.prepare('SELECT 1 AS found FROM tai_xiu_rooms WHERE room_id=?').bind(roomId).first())) return reply({ error: 'Không tìm thấy phòng.' }, 404);
       let body; try { body = await req.json(); } catch { return reply({ error: 'Cấu hình không hợp lệ.' }, 400); }
       const proxyReq = new Request(req.url, { method: 'POST', headers: req.headers, body: JSON.stringify(body) });
@@ -137,6 +134,7 @@ export async function taiXiuRoutes(req, env, url, getUser) {
   const roomPath = path.match(/^\/api\/tai-xiu\/rooms\/([a-f0-9-]{36})(?:\/(join|leave|start|bet|socket|snapshot|current-round|history|my-bets|close))?$/i);
   if (roomPath) {
     const roomId = roomPath[1];
+    if (roomId !== GLOBAL_ROOM_ID) return reply({ error: 'Tài Xỉu chỉ có một bàn chung toàn server.' }, 404);
     const action = roomPath[2] || 'snapshot';
     const roomExists = await env.DB.prepare('SELECT 1 AS found FROM tai_xiu_rooms WHERE room_id=?').bind(roomId).first();
     if (!roomExists) return reply({ error: 'Không tìm thấy phòng Tài Xỉu.' }, 404);
@@ -193,4 +191,4 @@ export async function taiXiuRoutes(req, env, url, getUser) {
   return reply({ error: 'Không tìm thấy API Tài Xỉu.' }, 404);
 }
 
-export { roomIdPattern };
+export { GLOBAL_ROOM_ID, roomIdPattern };

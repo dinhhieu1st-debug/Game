@@ -6,12 +6,12 @@ let txReconnectTimer = null;
 let txReconnectAttempts = 0;
 let txSequence = 0;
 let txSide = null;
-let txSlip = { TAI: 0, XIU: 0 };
 let txCountdown = null;
 let txServerOffset = 0;
 let txLeaving = false;
 
 const txFormat = value => Number(value || 0).toLocaleString('vi-VN');
+const txOutcomeName = value => value === 'TAI' ? 'TÀI' : value === 'XIU' ? 'XỈU' : value === 'TRIPLE' ? 'BỘ BA' : value || '—';
 const txPhaseNames = { WAITING: 'Chuẩn bị phiên', BETTING: 'ĐANG MỞ CƯỢC', LOCKED: 'ĐANG KHÓA CƯỢC', ROLLING: 'ĐANG TUNG XÚC XẮC', SETTLING: 'ĐANG THANH TOÁN', FINISHED: 'PHIÊN ĐÃ KẾT THÚC', PAUSED: 'PHÒNG TẠM DỪNG', CLOSED: 'PHÒNG ĐÃ ĐÓNG' };
 const txApi = async (path, options = {}) => {
   const response = await fetch(path, { credentials: 'same-origin', ...options,
@@ -32,56 +32,6 @@ function txStatus(message, error = false) {
   node.classList.toggle('is-error', error);
 }
 
-function txRenderRooms(rooms, joined) {
-  const list = document.querySelector('#taixiuRoomList');
-  list.replaceChildren();
-  const active = new Map((joined || []).map(room => [room.roomId, room]));
-  if (!rooms.length) {
-    const empty = document.createElement('div');
-    empty.className = 'taixiu-empty';
-    empty.innerHTML = '<b>Chưa có phòng đang mở</b><span>Tạo phòng mới rồi mời bạn bè cùng vào bàn.</span>';
-    list.append(empty);
-    return;
-  }
-  for (const room of rooms) {
-    const row = document.createElement('article');
-    row.className = 'taixiu-room-card';
-    const icon = document.createElement('span'); icon.className = 'taixiu-room-icon'; icon.textContent = '⚄';
-    const details = document.createElement('span'); details.className = 'taixiu-room-details';
-    const name = document.createElement('b'); name.textContent = room.roomName;
-    const meta = document.createElement('small');
-    meta.textContent = `${room.playerCount}/${room.maxPlayers} người · ${room.phase ? txPhaseNames[room.phase] || room.phase : txPhaseNames[room.status] || room.status} · cược ${txFormat(room.minBet)}–${txFormat(room.maxBet)} xu`;
-    details.append(name, meta);
-    const button = document.createElement('button'); button.type = 'button'; button.className = 'primary';
-    button.textContent = active.has(room.roomId) ? 'Vào lại' : room.status === 'PAUSED' ? 'Tạm dừng' : 'Tham gia';
-    button.disabled = room.status === 'PAUSED' && !active.has(room.roomId);
-    button.addEventListener('click', () => txEnterRoom(room.roomId, !active.has(room.roomId)));
-    row.append(icon, details, button); list.append(row);
-  }
-}
-
-async function txLoadRooms() {
-  const list = document.querySelector('#taixiuRoomList');
-  try {
-    const [available, joined] = await Promise.all([
-      txApi('/api/tai-xiu/rooms'), txApi('/api/tai-xiu/rooms/joined'),
-    ]);
-    txRenderRooms(available.rooms || [], joined.rooms || []);
-  } catch (error) {
-    list.replaceChildren(); const message = document.createElement('p'); message.className = 'muted'; message.textContent = error.message; list.append(message);
-  }
-}
-
-async function txEnterRoom(roomId, join) {
-  try {
-    if (join) await txApi(`/api/tai-xiu/rooms/${roomId}/join`, { method: 'POST', body: '{}' });
-    txRoomId = roomId; txLeaving = false; txSequence = 0;
-    const snapshot = await txApi(`/api/tai-xiu/rooms/${roomId}/snapshot`);
-    txAcceptSnapshot(snapshot);
-    txConnectSocket();
-  } catch (error) { txStatus(error.message, true); window.notify?.(error.message); }
-}
-
 function txConnectSocket() {
   if (!txRoomId || txLeaving) return;
   clearTimeout(txReconnectTimer);
@@ -93,7 +43,7 @@ function txConnectSocket() {
     if (event.data === 'pong') return;
     try {
       const message = JSON.parse(event.data);
-      if (message.type === 'room:removed') { txRoomId = null; txSocket = null; txShowLobby(); txLoadRooms(); return; }
+      if (message.type === 'room:removed') { txRoomId = null; txSocket = null; txShowLobby(); return; }
       if (typeof message.sequence === 'number' && txSequence && message.sequence > txSequence + 1) socket.send('sync');
       if (typeof message.sequence === 'number' && message.sequence < txSequence) return;
       if (message.payload) txAcceptSnapshot(message.payload);
@@ -114,11 +64,9 @@ function txAcceptSnapshot(snapshot) {
   document.querySelector('#taixiuGame').classList.remove('hidden');
   const { room, round } = snapshot;
   document.querySelector('#taixiuRoomCode').textContent = room.roomId.slice(0, 8).toUpperCase();
-  document.querySelector('#taixiuRoomName').textContent = room.roomName;
+  document.querySelector('#taixiuLobbyStatus').textContent = '';
   document.querySelector('#taixiuBalance').textContent = `${txFormat(snapshot.coins)} xu`;
   window.showCoinBalance?.(snapshot.coins);
-  document.querySelector('#taixiuStart').classList.toggle('hidden', String(room.ownerId) !== String(me()?.id) || room.status !== 'WAITING');
-  document.querySelector('#taixiuStart').disabled = (snapshot.members?.length || 0) < 2;
   document.querySelector('#taixiuPlayerCount').textContent = String(room.playerCount);
   txRenderMembers(snapshot.members || []);
   txRenderBets(snapshot);
@@ -136,7 +84,7 @@ function txAcceptSnapshot(snapshot) {
       dice.replaceChildren(...round.dice.map(value => { const die = document.createElement('span'); die.textContent = txFaces[value - 1]; return die; }));
       document.querySelector('#taixiuTotal').textContent = `Tổng: ${round.total}`;
       const result = document.querySelector('#taixiuResult');
-      const outcome = round.outcome === 'TRIPLE' ? 'BỘ BA · TÀI/XỈU ĐỀU THUA' : round.outcome;
+      const outcome = round.outcome === 'TRIPLE' ? 'BỘ BA · TÀI/XỈU ĐỀU THUA' : txOutcomeName(round.outcome);
       result.textContent = outcome;
       result.classList.toggle('is-win', false); result.classList.toggle('is-loss', round.outcome === 'TRIPLE');
       dice.classList.toggle('is-rolling', round.phase === 'ROLLING');
@@ -145,7 +93,7 @@ function txAcceptSnapshot(snapshot) {
       document.querySelector('#taixiuResult').textContent = 'Xúc xắc đang lăn…';
       document.querySelector('#taixiuTotal').textContent = 'Tổng: —';
     } else {
-      document.querySelector('#taixiuResult').textContent = 'Chờ kết quả chính thức từ máy chủ';
+    document.querySelector('#taixiuResult').textContent = 'CHỜ KẾT QUẢ TỪ MÁY CHỦ';
       dice.classList.remove('is-rolling');
     }
     document.querySelector('#taixiuVerify').disabled = round.phase !== 'FINISHED' || !round.revealedSeed;
@@ -196,7 +144,7 @@ function txRenderHistory(rounds) {
     const item = document.createElement('div'); item.className = 'taixiu-history-item';
     const number = document.createElement('b'); number.textContent = `#${String(round.roundNumber).padStart(4, '0')}`;
     const dice = document.createElement('span'); dice.className = 'taixiu-history-dice'; dice.textContent = [round.die1, round.die2, round.die3].map(value => txFaces[value - 1]).join(' ');
-    const outcome = document.createElement('strong'); outcome.textContent = `${round.outcome || '—'} · ${round.total ?? '—'}`;
+    const outcome = document.createElement('strong'); outcome.textContent = `${txOutcomeName(round.outcome)} · ${round.total ?? '—'}`;
     item.append(number, dice, outcome); list.append(item);
   });
 }
@@ -217,13 +165,11 @@ function txUpdateBetControls() {
   const open = txSnapshot?.round?.phase === 'BETTING' && txSnapshot.round.phaseEndsAt > Date.now() + txServerOffset;
   document.querySelectorAll('[data-tx-side]').forEach(button => button.classList.toggle('is-selected', button.dataset.txSide === txSide));
   const amount = Number(document.querySelector('#taixiuAmount').value);
-  document.querySelector('#taixiuAddBet').disabled = !open || !txSide || !Number.isSafeInteger(amount) || amount < txSnapshot.room.minBet || amount > txSnapshot.room.maxBet;
-  const total = txSlip.TAI + txSlip.XIU;
-  document.querySelector('#taixiuSlipTotal').textContent = `${txFormat(total)} xu`;
-  const summary = Object.entries(txSlip).filter(([, value]) => value > 0).map(([side, value]) => `${side} ${txFormat(value)}`).join(' · ');
-  document.querySelector('#taixiuSlipSummary').textContent = summary || 'Chưa chọn cửa cược.';
-  document.querySelector('#taixiuPlaceBets').disabled = !open || total < txSnapshot.room.minBet;
-  document.querySelector('#taixiuPlaceBets').textContent = open ? `Xác nhận cược · ${txFormat(total)} xu` : 'Phiên đã khóa cược';
+  const valid = Number.isSafeInteger(amount) && amount >= (txSnapshot?.room?.minBet || 1000) && amount <= (txSnapshot?.room?.maxBet || 1000000);
+  document.querySelector('#taixiuSlipTotal').textContent = `${txFormat(valid ? amount : 0)} xu`;
+  document.querySelector('#taixiuSlipSummary').textContent = txSide ? `Cửa ${txSide === 'TAI' ? 'TÀI' : 'XỈU'} · ${txFormat(amount)} xu` : 'Chọn Tài hoặc Xỉu';
+  document.querySelector('#taixiuPlaceBets').disabled = !open || !txSide || !valid;
+  document.querySelector('#taixiuPlaceBets').textContent = open ? 'ĐẶT CƯỢC' : 'ĐANG ĐÓNG CƯỢC';
   document.querySelector('#taixiuBetWindow').textContent = open ? `Còn ${Math.max(0, Math.ceil((txSnapshot.round.phaseEndsAt - Date.now() - txServerOffset) / 1000))} giây` : 'Đã khóa';
 }
 
@@ -235,26 +181,19 @@ async function txRefresh() {
   } catch (error) { txStatus(error.message, true); }
 }
 
-document.querySelector('#taixiuRefresh').addEventListener('click', txLoadRooms);
-document.querySelector('button.tab[data-view="taixiu"]')?.addEventListener('click', txLoadRooms);
-document.querySelector('[data-mobile-view="taixiu"]')?.addEventListener('click', txLoadRooms);
-document.querySelector('#taixiuCreateOpen').addEventListener('click', () => document.querySelector('#taixiuCreateDialog').showModal());
-document.querySelector('#taixiuCreateCancel').addEventListener('click', () => document.querySelector('#taixiuCreateDialog').close());
-document.querySelector('#taixiuCreateForm').addEventListener('submit', async event => {
-  event.preventDefault();
-  const button = event.currentTarget.querySelector('[type="submit"]'); button.disabled = true;
+async function txEnterGlobal() {
+  if (txRoomId) { await txRefresh(); return; }
+  const button = document.querySelector('#taixiuEnter');
+  if (button) button.disabled = true;
   try {
-    const data = await txApi('/api/tai-xiu/rooms', { method: 'POST', body: JSON.stringify({ roomName: document.querySelector('#taixiuRoomNameInput').value, maxPlayers: Number(document.querySelector('#taixiuMaxPlayers').value) }) });
-    document.querySelector('#taixiuCreateDialog').close();
-    txRoomId = data.room.roomId; txAcceptSnapshot(data.snapshot); txConnectSocket();
-  } catch (error) { window.notify?.(error.message); }
-  finally { button.disabled = false; }
-});
-document.querySelector('#taixiuBack').addEventListener('click', () => { if (txSocket) txSocket.close(); txSocket = null; txRoomId = null; clearInterval(txCountdown); txShowLobby(); txLoadRooms(); });
-document.querySelector('#taixiuStart').addEventListener('click', async () => {
-  try { const data = await txApi(`/api/tai-xiu/rooms/${txRoomId}/start`, { method: 'POST', body: '{}' }); txAcceptSnapshot(data); }
-  catch (error) { window.notify?.(error.message); }
-});
+    const data = await txApi('/api/tai-xiu/rooms', { method: 'POST', body: '{}' });
+    txRoomId = data.room.roomId; txLeaving = false; txAcceptSnapshot(data.snapshot); txConnectSocket();
+  } catch (error) { document.querySelector('#taixiuLobbyStatus').textContent = error.message; window.notify?.(error.message); }
+  finally { if (button) button.disabled = false; }
+}
+document.querySelector('#taixiuEnter').addEventListener('click', txEnterGlobal);
+document.querySelector('button.tab[data-view="taixiu"]')?.addEventListener('click', txEnterGlobal);
+document.querySelector('[data-mobile-view="taixiu"]')?.addEventListener('click', txEnterGlobal);
 document.querySelector('#taixiuLeave').addEventListener('click', async () => {
   if (!txRoomId) return;
   const hasAccepted = txSnapshot?.myBets?.some(bet => bet.status === 'ACCEPTED');
@@ -262,23 +201,18 @@ document.querySelector('#taixiuLeave').addEventListener('click', async () => {
   const roomId = txRoomId; txLeaving = true; clearTimeout(txReconnectTimer);
   try { await txApi(`/api/tai-xiu/rooms/${roomId}/leave`, { method: 'POST', body: '{}' }); }
   catch (error) { txLeaving = false; window.notify?.(error.message); return; }
-  txSocket?.close(); txSocket = null; txRoomId = null; txSnapshot = null; txLeaving = false; clearInterval(txCountdown); txShowLobby(); txLoadRooms();
+  txSocket?.close(); txSocket = null; txRoomId = null; txSnapshot = null; txLeaving = false; clearInterval(txCountdown); txShowLobby();
 });
 document.querySelectorAll('[data-tx-side]').forEach(button => button.addEventListener('click', () => { txSide = button.dataset.txSide; txUpdateBetControls(); }));
-document.querySelectorAll('[data-tx-amount]').forEach(button => button.addEventListener('click', () => { document.querySelector('#taixiuAmount').value = button.dataset.txAmount; txUpdateBetControls(); }));
+  document.querySelectorAll('[data-tx-amount]').forEach(button => button.addEventListener('click', () => { document.querySelector('#taixiuAmount').value = button.dataset.txAmount; document.querySelectorAll('[data-tx-amount]').forEach(chip => chip.classList.toggle('is-selected', chip === button)); txUpdateBetControls(); }));
 document.querySelector('#taixiuAmount').addEventListener('input', txUpdateBetControls);
-document.querySelector('#taixiuAddBet').addEventListener('click', () => {
-  if (!txSide) return;
-  txSlip[txSide] += Number(document.querySelector('#taixiuAmount').value);
-  txUpdateBetControls();
-});
 document.querySelector('#taixiuPlaceBets').addEventListener('click', async () => {
-  const bets = Object.entries(txSlip).filter(([, amount]) => amount > 0).map(([betType, amount]) => ({ betType, amount }));
-  if (!bets.length) return;
+  const amount = Number(document.querySelector('#taixiuAmount').value);
+  if (!txSide || !Number.isSafeInteger(amount)) return;
   const button = document.querySelector('#taixiuPlaceBets'); button.disabled = true;
   try {
-    const data = await txApi(`/api/tai-xiu/rooms/${txRoomId}/bet`, { method: 'POST', body: JSON.stringify({ requestId: crypto.randomUUID(), bets }) });
-    txSlip = { TAI: 0, XIU: 0 }; txAcceptSnapshot(data.snapshot); txStatus(data.replayed ? 'Đã khôi phục xác nhận cược trước đó.' : 'Máy chủ đã xác nhận phiếu cược.');
+    const data = await txApi(`/api/tai-xiu/rooms/${txRoomId}/bet`, { method: 'POST', body: JSON.stringify({ requestId: crypto.randomUUID(), bets: [{ betType: txSide, amount }] }) });
+    txAcceptSnapshot(data.snapshot); txStatus(data.replayed ? 'Đã khôi phục xác nhận cược trước đó.' : 'Cược đã được máy chủ xác nhận.');
   } catch (error) { txStatus(error.message, true); txUpdateBetControls(); }
 });
 
@@ -317,9 +251,7 @@ async function txLoadAdmin() {
       const pause = document.createElement('button'); pause.className = 'secondary'; pause.textContent = room.status === 'PAUSED' ? 'Tiếp tục' : 'Tạm dừng';
       pause.addEventListener('click', () => txAdminChange(room, room.status === 'PAUSED' ? 'ACTIVE' : 'PAUSED'));
       const configure = document.createElement('button'); configure.className = 'secondary'; configure.textContent = 'Cấu hình'; configure.addEventListener('click', () => txAdminConfigure(room));
-      const close = document.createElement('button'); close.className = 'danger'; close.textContent = 'Đóng phòng'; close.disabled = room.status === 'CLOSED';
-      close.addEventListener('click', () => txAdminChange(room, 'CLOSED'));
-      row.append(title, configure, pause, close); roomsNode.append(row);
+      row.append(title, configure, pause); roomsNode.append(row);
     });
     txRenderAdminRows('#taixiuAdminRoundHistory', data.rounds, row => `#${row.roundNumber} · ${row.status} · ${row.outcome || 'chưa có kết quả'} · ${row.total ?? '—'} điểm`);
     txRenderAdminRows('#taixiuAdminBetHistory', data.bets, row => `${row.userId} · ${row.betType} ${txFormat(row.amount)} · ${row.status} · ${row.roundId.slice(0, 8)}`);
@@ -363,4 +295,6 @@ window.setInterval(() => {
   if (document.visibilityState === 'visible' && txRoomId && (!txSocket || txSocket.readyState !== WebSocket.OPEN)) txRefresh();
 }, 5000);
 
-txLoadRooms();
+const txViewObserver = new MutationObserver(() => { if (document.body.dataset.view === 'taixiu' && !txRoomId) txEnterGlobal(); });
+txViewObserver.observe(document.body, { attributes: true, attributeFilter: ['data-view'] });
+if (document.body.dataset.view === 'taixiu') txEnterGlobal();
