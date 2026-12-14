@@ -1,5 +1,5 @@
 import { env, exports } from 'cloudflare:workers';
-import { abortAllDurableObjects } from 'cloudflare:test';
+import { abortAllDurableObjects, runDurableObjectAlarm, runInDurableObject } from 'cloudflare:test';
 import { describe, expect, it } from 'vitest';
 
 function request(path, { method = 'GET', body, cookie, websocket = false } = {}) {
@@ -21,7 +21,7 @@ async function register(username) {
 }
 
 describe('production Worker modules in local workerd with D1 and Durable Objects', () => {
-  it('registers two accounts, synchronizes a room over real DO WebSockets, and restores state after eviction', async () => {
+  it('registers accounts, syncs real DO WebSockets, recovers storage, and enforces an alarm timeout', async () => {
     const ownerCookie = await register(`runtimeowner${crypto.randomUUID().slice(0, 6)}`);
     const guestCookie = await register(`runtimeguest${crypto.randomUUID().slice(0, 6)}`);
     const outsiderCookie = await register(`runtimeother${crypto.randomUUID().slice(0, 6)}`);
@@ -31,6 +31,8 @@ describe('production Worker modules in local workerd with D1 and Durable Objects
     }), env);
     expect(created.status, await created.clone().text()).toBe(200);
     const roomId = (await created.json()).room.roomId;
+    const directoryRow = await env.DB.prepare('SELECT room_id AS roomId,status FROM rooms WHERE room_id=?').bind(roomId).first();
+    expect(directoryRow).toMatchObject({ roomId, status: 'waiting' });
 
     const joined = await exports.default.fetch(request(`/api/rooms/${roomId}/join`, {
       method: 'POST', cookie: guestCookie, body: {},
@@ -62,6 +64,18 @@ describe('production Worker modules in local workerd with D1 and Durable Objects
     const recoveredView = await recovered.json();
     expect(recoveredView.room.matchId).toBe(started.room.matchId);
     expect(recoveredView.hand).toEqual(started.hand);
+
+    const roomStub = env.ROOMS.get(env.ROOMS.idFromName(roomId));
+    await runInDurableObject(roomStub, async (_instance, state) => {
+      const snapshot = await state.storage.get('state');
+      snapshot.turnDeadline = Date.now() - 1;
+      await state.storage.put({ state: snapshot });
+      await state.storage.setAlarm(snapshot.turnDeadline);
+    });
+    expect(await runDurableObjectAlarm(roomStub)).toBe(true);
+    const afterTimeout = await exports.default.fetch(request(`/api/rooms/${roomId}/state`, { cookie: ownerCookie }), env);
+    expect(afterTimeout.status).toBe(200);
+    expect((await afterTimeout.json()).room.turn).not.toBe(started.room.turn);
 
     const forbidden = await exports.default.fetch(request(`/api/rooms/${roomId}/state`, {
       cookie: outsiderCookie,
