@@ -182,3 +182,8 @@ Chromium Playwright was available through the local Python environment and used 
 
 - Added a Worker integration test with two independent accounts, a private `GameRoom`, and D1-like invitation/notification storage. Direct join by the recipient returns 403; the host creates an invitation, the recipient accepts it through the social API, and the accepted invitation authorizes the DO join. The test checks the invitation is bound to the recipient and room and that exactly one notification is stored.
 - Full suite: 147 tests across 12 files passed. Typecheck, Worker syntax and diff check passed. This test-only change does not alter the deployed Worker; production D1 integration and browser interaction remain open.
+
+## Authenticated waiting-room owner controls (2026-12-14)
+
+- Added a Worker-to-DO integration test with three accounts: a non-owner cannot transfer the host role; the owner transfers it to a connected member; the new owner kicks the former owner; the kicked account cannot rejoin; the new owner closes the room; and a third account cannot join the closed room.
+- Full suite: 148 tests across 12 files passed. Typecheck, Worker syntax and diff check passed. Public-route coverage does not exercise physical WebSockets or production D1/DO behavior.

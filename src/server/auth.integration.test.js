@@ -439,6 +439,46 @@ describe('authentication and cross-device session flow', () => {
     expect(db.notifications).toHaveLength(1);
   });
 
+  it('enforces waiting-room host transfer, kick and close through authenticated routes', async () => {
+    const db = new AuthDb();
+    const register = async username => {
+      const response = await worker.fetch(request('/api/register', { method: 'POST', body: { username, password: 'correct-horse-42' } }), { DB: db });
+      return response.headers.get('set-cookie').split(';')[0];
+    };
+    const ownerCookie = await register('lifecycleowner');
+    const guestCookie = await register('lifecycleguest');
+    const outsiderCookie = await register('lifecycleoutsider');
+    const storage = new RoomStorage();
+    const room = new GameRoom({ storage, getWebSockets: () => [], acceptWebSocket: () => undefined }, { DB: db });
+    let roomId;
+    const ROOMS = { idFromName: id => { roomId = id; return id; }, get: () => ({ fetch: req => room.fetch(req) }) };
+    const env = { DB: db, ROOMS };
+
+    const created = await worker.fetch(request('/api/rooms', { method: 'POST', body: { gameType: 'sam', maxPlayers: 3 }, cookie: ownerCookie }), env);
+    expect(created.status).toBe(200);
+    expect((await worker.fetch(request(`/api/rooms/${roomId}/join`, { method: 'POST', body: {}, cookie: guestCookie }), env)).status).toBe(200);
+    const connected = await storage.get('state');
+    connected.players.find(player => player.id === '2').connected = true;
+    connected.members.find(member => member.id === '2').connected = true;
+    await storage.put({ state: connected });
+
+    const deniedTransfer = await worker.fetch(request(`/api/rooms/${roomId}/transfer-host`, { method: 'POST', body: { playerId: '1' }, cookie: guestCookie }), env);
+    expect(deniedTransfer.status).toBe(409);
+    const transferred = await worker.fetch(request(`/api/rooms/${roomId}/transfer-host`, { method: 'POST', body: { playerId: '2' }, cookie: ownerCookie }), env);
+    expect(transferred.status).toBe(200);
+    expect((await storage.get('state')).owner).toBe('2');
+
+    const kicked = await worker.fetch(request(`/api/rooms/${roomId}/kick`, { method: 'POST', body: { playerId: '1' }, cookie: guestCookie }), env);
+    expect(kicked.status).toBe(200);
+    expect((await storage.get('state')).memberStates['1']).toBe('KICKED');
+    expect((await worker.fetch(request(`/api/rooms/${roomId}/join`, { method: 'POST', body: {}, cookie: ownerCookie }), env)).status).toBe(403);
+
+    const closed = await worker.fetch(request(`/api/rooms/${roomId}/close`, { method: 'POST', body: {}, cookie: guestCookie }), env);
+    expect(closed.status).toBe(200);
+    expect((await storage.get('state')).status).toBe('closed');
+    expect((await worker.fetch(request(`/api/rooms/${roomId}/join`, { method: 'POST', body: {}, cookie: outsiderCookie }), env)).status).toBe(409);
+  });
+
   it('forwards idempotency metadata but strips caller-controlled internal timeout/admin headers', async () => {
     const db = new AuthDb();
     const registered = await worker.fetch(request('/api/register', { method: 'POST', body: { username: 'actionroute', password: 'correct-horse-42' } }), { DB: db });
