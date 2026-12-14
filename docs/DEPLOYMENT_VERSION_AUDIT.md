@@ -240,3 +240,9 @@ The public site and current source are checked as separate evidence. A successfu
 
 - Source commit `3c554fb` deployed to Worker `ame`, Version ID `793faff1-8b70-4a62-b45f-37935c5431c4`; CI run `49183902406` passed.
 - Production `/` and `/api/health` returned 200, unauthenticated `/api/rooms` returned 401, and `/worker.js` returned 404. The start-state mismatch rejection is verified by the local GameRoom DO integration test; no synthetic production room was created.
+
+## Explicit state-transition persistence — 2026-12-14
+
+- Source commit `1b9778c` deployed to Worker `ame`, Version ID `f7f86120-ef27-4af2-aa36-be1ade3970a8`; CI run `49185151156` passed.
+- Local DO integration verifies explicit `READY→IN_GAME/DEALING` state persistence, legacy status mirroring, persisted-state start denial, and rollback from an abandoned dealing phase. The full test suite passed 139 tests.
+- Production `/` and `/api/health` returned 200, unauthenticated `/api/rooms` returned 401, and `/worker.js` returned 404. No synthetic room or invalid transition was created in production; most route handlers still use compatibility status.

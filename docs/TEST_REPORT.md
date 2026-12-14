@@ -5,6 +5,7 @@ Date: 2026-12-10. Branch: `feature/full-product-completion`.
 ## Automated evidence
 
 - Latest state-model/member-lifecycle change: 139 tests passed in 12 files; strict typecheck, Worker syntax and diff checks passed. GameRoom integration covers persisted `DEALING` start denial despite legacy `waiting`, explicit `READY→IN_GAME/DEALING` persistence, and alarm rollback to `READY/CREATED`; unit tests verify invalid explicit skips and member-state changes.
+- Commit `1b9778c` deployed as Worker version `f7f86120-ef27-4af2-aa36-be1ade3970a8`; CI run `49185151156` passed. Production `/` and `/api/health` returned 200, unauthenticated `/api/rooms` returned 401, and `/worker.js` returned 404. No production room state was altered to inject an invalid transition.
 - Commit `3c554fb` deployed as Worker version `793faff1-8b70-4a62-b45f-37935c5431c4`; CI run `49183902406` passed. Production `/` and `/api/health` returned 200, unauthenticated `/api/rooms` returned 401, and `/worker.js` returned 404. State mismatch behavior was verified in the local DO integration harness; production state was not modified to manufacture that condition.
 - Latest suite for the account-session-management change: 134 tests passed in 12 files; strict typecheck, Worker/profile syntax checks, dependency audit (zero vulnerabilities), and diff check passed. Wrangler dry-run validated packaging and bindings.
 
