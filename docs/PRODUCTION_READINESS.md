@@ -67,3 +67,10 @@ See `RELEASE_READINESS.md` and `IMPLEMENTATION_ROADMAP.md`. Do not characterize 
 - Added DO callback regression tests proving a stale tab socket closing does not mark a player offline while a replacement socket remains, while the final socket close does mark both player and membership disconnected.
 - Cloudflare Version ID `e8fc1607-8ba6-42c3-8b03-38112314e42c` is serving the Worker. Production `/api/health` returned `{"ok":true}`, `/app.js` returned 200 and contained the new recovery behavior. Local suite: 71 tests pass; typecheck, syntax, diff and Wrangler dry-run pass.
 - Real browser/network fault injection, authenticated multi-device reconnect and an explicit grace-period policy remain unverified.
+
+## Completed-round recovery deployment (2026-12-14)
+
+- Source commit `2a62580` is deployed as Worker Version `82b9c7f6-ad61-4181-ba87-2f3fe0c4c46a` at `https://ame.dinhhieu1st.workers.dev`.
+- GitHub Actions CI run `49186251051` passed. Local evidence: 141 tests across 12 files, strict typecheck, Worker syntax, zero dependency audit findings, and Wrangler dry-run.
+- Production `/api/health` returned `200 {"ok":true}`; `/worker.js` returned 404, so the server entrypoint remains private. No production game room or D1 failure was induced.
+- The new D1 profile/history outbox is locally fault-injection tested. Live D1 outage/alarm delivery, physical-device acceptance and the remaining master-spec items remain open.
