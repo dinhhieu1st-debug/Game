@@ -21,6 +21,7 @@ package-lock.json
 *.md
 vitest.config.*
 vitest.workers.config.js
+vitest.taixiu.config.js
 tsconfig.json
 *.test.*
 *.map
