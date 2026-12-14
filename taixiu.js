@@ -9,10 +9,12 @@ let txSide = null;
 let txCountdown = null;
 let txServerOffset = 0;
 let txLeaving = false;
+let txBowlPointer = null;
+let txBowlPending = false;
 
 const txFormat = value => Number(value || 0).toLocaleString('vi-VN');
 const txOutcomeName = value => value === 'TAI' ? 'TÀI' : value === 'XIU' ? 'XỈU' : value === 'TRIPLE' ? 'BỘ BA' : value || '—';
-const txPhaseNames = { WAITING: 'CHUẨN BỊ PHIÊN', BETTING: 'ĐANG MỞ CƯỢC', LOCKED: 'ĐANG KHÓA CƯỢC', ROLLING: 'ĐANG LẮC XÚC XẮC', RESULT: 'MỜI NẶN MỞ BÁT', SETTLING: 'ĐANG THANH TOÁN', FINISHED: 'PHIÊN ĐÃ KẾT THÚC', PAUSED: 'BÀN TẠM DỪNG', CLOSED: 'BÀN ĐÃ ĐÓNG' };
+const txPhaseNames = { WAITING: 'CHUẨN BỊ PHIÊN', BETTING: 'ĐANG MỞ CƯỢC', LOCKED: 'ĐANG KHÓA CƯỢC', ROLLING: 'ĐANG LẮC XÚC XẮC', RESULT: 'MỜI KÉO NẮP BÁT', SETTLING: 'ĐANG THANH TOÁN', FINISHED: 'PHIÊN ĐÃ KẾT THÚC', PAUSED: 'BÀN TẠM DỪNG', CLOSED: 'BÀN ĐÃ ĐÓNG' };
 const txApi = async (path, options = {}) => {
   const response = await fetch(path, { credentials: 'same-origin', ...options,
     ...(options.body ? { headers: { 'content-type': 'application/json', ...options.headers } } : {}) });
@@ -30,6 +32,25 @@ function txStatus(message, error = false) {
   const node = document.querySelector('#taixiuFeedback');
   node.textContent = message || '';
   node.classList.toggle('is-error', error);
+}
+
+function txResetBowlDrag() {
+  const bowl = document.querySelector('#taixiuBowl');
+  bowl.classList.remove('is-dragging');
+  bowl.style.removeProperty('--bowl-dx');
+  bowl.style.removeProperty('--bowl-dy');
+  txBowlPointer = null;
+}
+
+async function txOpenBowl() {
+  if (txBowlPending || !txRoomId || txSnapshot?.round?.phase !== 'RESULT') return;
+  txBowlPending = true;
+  const bowl = document.querySelector('#taixiuBowl'); bowl.disabled = true;
+  try {
+    const result = await txApi(`/api/tai-xiu/rooms/${txRoomId}/open-bowl`, { method: 'POST', body: '{}' });
+    txResetBowlDrag(); txAcceptSnapshot(result.snapshot);
+  } catch (error) { txStatus(error.message, true); bowl.disabled = false; }
+  finally { txBowlPending = false; }
 }
 
 function txConnectSocket() {
@@ -81,9 +102,10 @@ function txAcceptSnapshot(snapshot) {
     document.querySelector('#taixiuBetWindow').classList.toggle('is-open', round.phase === 'BETTING');
     const bowl = document.querySelector('#taixiuBowl');
     bowl.hidden = !(['ROLLING', 'RESULT'].includes(round.phase) && !round.bowlOpen);
-    bowl.disabled = round.phase !== 'RESULT' || !!round.bowlOpen;
-    bowl.querySelector('b').textContent = round.phase === 'ROLLING' ? 'ĐANG LẮC…' : 'NẶN MỞ BÁT';
+    bowl.disabled = round.phase !== 'RESULT' || !!round.bowlOpen || txBowlPending;
+    bowl.querySelector('b').textContent = round.phase === 'ROLLING' ? 'ĐANG LẮC…' : 'KÉO NẮP ĐỂ MỞ';
     bowl.classList.toggle('is-shaking', round.phase === 'ROLLING');
+    if (round.bowlOpen || round.phase !== 'RESULT') txResetBowlDrag();
     const dice = document.querySelector('#taixiuDice');
     if (round.dice?.length === 3 && (round.bowlOpen || round.phase === 'FINISHED')) {
       dice.replaceChildren(...round.dice.map(value => { const die = document.createElement('span'); die.textContent = txFaces[value - 1]; return die; }));
@@ -99,7 +121,7 @@ function txAcceptSnapshot(snapshot) {
       document.querySelector('#taixiuTotal').textContent = 'TỔNG: —';
     } else if (round.phase === 'RESULT' && !round.bowlOpen) {
       dice.classList.remove('is-rolling');
-      document.querySelector('#taixiuResult').textContent = 'NẶN MỞ BÁT ĐỂ CÙNG XEM KẾT QUẢ';
+      document.querySelector('#taixiuResult').textContent = 'KÉO NẮP BÁT ĐỂ CÙNG XEM KẾT QUẢ';
       document.querySelector('#taixiuTotal').textContent = 'TỔNG: ?';
     } else {
       document.querySelector('#taixiuResult').textContent = 'CHỜ KẾT QUẢ TỪ MÁY CHỦ';
@@ -225,14 +247,27 @@ document.querySelector('#taixiuPlaceBets').addEventListener('click', async () =>
     txAcceptSnapshot(data.snapshot); txStatus(data.replayed ? 'Đã khôi phục xác nhận cược trước đó.' : 'Cược đã được máy chủ xác nhận.');
   } catch (error) { txStatus(error.message, true); txUpdateBetControls(); }
 });
-document.querySelector('#taixiuBowl').addEventListener('click', async () => {
-  if (!txRoomId || txSnapshot?.round?.phase !== 'RESULT') return;
-  const button = document.querySelector('#taixiuBowl'); button.disabled = true;
-  try {
-    const result = await txApi(`/api/tai-xiu/rooms/${txRoomId}/open-bowl`, { method: 'POST', body: '{}' });
-    txAcceptSnapshot(result.snapshot);
-  } catch (error) { txStatus(error.message, true); button.disabled = false; }
+const txBowl = document.querySelector('#taixiuBowl');
+txBowl.addEventListener('pointerdown', event => {
+  if (txBowl.disabled || txSnapshot?.round?.phase !== 'RESULT') return;
+  txBowlPointer = { id: event.pointerId, x: event.clientX, y: event.clientY, dx: 0, dy: 0 };
+  txBowl.classList.add('is-dragging'); txBowl.setPointerCapture(event.pointerId); event.preventDefault();
 });
+txBowl.addEventListener('pointermove', event => {
+  if (!txBowlPointer || txBowlPointer.id !== event.pointerId) return;
+  txBowlPointer.dx = event.clientX - txBowlPointer.x;
+  txBowlPointer.dy = event.clientY - txBowlPointer.y;
+  txBowl.style.setProperty('--bowl-dx', `${txBowlPointer.dx}px`);
+  txBowl.style.setProperty('--bowl-dy', `${txBowlPointer.dy}px`);
+});
+txBowl.addEventListener('pointerup', event => {
+  if (!txBowlPointer || txBowlPointer.id !== event.pointerId) return;
+  const distance = Math.hypot(txBowlPointer.dx, txBowlPointer.dy);
+  txResetBowlDrag();
+  if (distance >= 52) txOpenBowl();
+});
+txBowl.addEventListener('pointercancel', txResetBowlDrag);
+txBowl.addEventListener('click', event => { if (event.detail === 0) txOpenBowl(); });
 
 async function txVerifyRound() {
   const roundId = txSnapshot?.round?.roundId;

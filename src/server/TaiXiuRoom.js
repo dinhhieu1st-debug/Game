@@ -294,7 +294,7 @@ export class TaiXiuRoom {
       }
       if (url.pathname === '/open-bowl' && request.method === 'POST') {
         if (!(await this.env.DB.prepare("SELECT 1 AS joined FROM tai_xiu_room_members WHERE room_id=? AND user_id=? AND membership_status='JOINED'").bind(state.roomId, userId).first())) return json({ error: 'Bạn không ở bàn Tài Xỉu chung.' }, 403);
-        if (state.phase !== 'RESULT') return json({ error: 'Chỉ có thể nặn mở bát khi máy chủ đã cho phép mở.' }, 409);
+        if (state.phase !== 'RESULT') return json({ error: 'Chỉ có thể kéo mở bát khi máy chủ đã cho phép mở.' }, 409);
         if (!state.bowlOpen) { state.bowlOpen = true; await this.save(state); await this.broadcast(state, 'bowl:opened'); }
         return json({ opened: true, snapshot: await this.snapshot(state, userId) });
       }
