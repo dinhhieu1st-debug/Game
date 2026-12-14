@@ -193,3 +193,9 @@ Chromium Playwright was available through the local Python environment and used 
 - Added a Worker-to-DO integration test using a Worker-style `WebSocketPair` shim. Two accounts connect through the authenticated public socket route, ready and start a Tiến Lên match; the guest's final socket closes, producing the server reconnect deadline; the same account reconnects through the public route before expiry.
 - The test verifies the member reconnects, the deadline is cleared, and all private hands remain unchanged. Full suite: 149 tests across 12 files passed; typecheck, Worker syntax and diff check pass.
 - The shim exercises route/authentication and DO reconnect transitions, not Cloudflare's network/socket implementation, a physical network fault, or production behavior. Those acceptance checks remain open.
+
+## Cloudflare workerd integration test (2026-12-14)
+
+- Added a separate Vitest suite running the Worker module under Cloudflare's local `workerd` runtime with simulated D1 and SQLite-backed Durable Objects; remote binding proxy is disabled. Test setup loads checked-in `schema.sql` into isolated local D1.
+- Three accounts register through the Worker. The host creates a Tiến Lên room, a second account joins, both open actual workerd Durable Object WebSockets and ready, then the host starts a match. The test verifies 13 private cards and the rules version, rejects a non-member's private state request, aborts local DO instances, and verifies the match ID and private hand recover unchanged from persistent DO storage.
+- `npm test`: 149 tests across 12 files passed. `npm run test:workers`: 1 workerd integration test passed. Both run without production credentials or remote bindings. This is local runtime evidence; deployed staging, physical network failures, production alarm delivery, and production D1 behavior remain open.

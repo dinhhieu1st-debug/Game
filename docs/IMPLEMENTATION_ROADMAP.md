@@ -43,7 +43,7 @@ The master prompt explicitly asks for staged work. Do not mark later phases comp
 
 ## P4 — operations
 
-- [ ] Isolated staging D1/DO configuration and CI.
+- [ ] Isolated staging D1/DO configuration and CI. CI now runs an offline local workerd suite against simulated isolated D1/DO bindings; separately deployed staging resources and production-like cloud acceptance remain open.
 - [ ] Structured monitoring for auth/API/room/game/WebSocket errors, with secrets redacted.
 - [ ] D1 backup/restore rehearsal; room cleanup/expiry reconciliation.
 - [ ] Browser E2E and 10/25/50/100-player measurements before any capacity claim.

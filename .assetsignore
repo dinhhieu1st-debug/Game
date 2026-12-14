@@ -20,6 +20,7 @@ package.json
 package-lock.json
 *.md
 vitest.config.*
+vitest.workers.config.js
 tsconfig.json
 *.test.*
 *.map

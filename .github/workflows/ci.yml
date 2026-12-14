@@ -27,7 +27,9 @@ jobs:
         run: npm audit --audit-level=moderate
       - name: Run automated tests
         run: npm test
+      - name: Run Cloudflare workerd integration tests
+        run: npm run test:workers
       - name: Typecheck game modules
         run: npm run typecheck
       - name: Check JavaScript syntax
-        run: node --check worker.js && node --check app.js && node --check offline.js && node --check profile.js && node --check round.js
+        run: node --check worker.js && node --check app.js && node --check offline.js && node --check profile.js && node --check round.js && node --check vitest.workers.config.js && node --check src/server/worker.runtime.setup.js && node --check src/server/worker.runtime.workers.js

@@ -5,9 +5,11 @@
     "scripts": {
         "test": "vitest run",
         "build:game-engine": "node scripts/build-game-engine.js",
-        "typecheck": "tsc --noEmit src/game/SamLocEngine.ts src/game/BotAI.ts src/game/TienLenEngine.ts src/game/turns.ts src/game/roomLifecycle.ts src/game/shuffle.ts src/game/browser.ts src/game/seats.ts src/game/stateModels.ts --target ES2022 --moduleResolution bundler --skipLibCheck --strict"
+        "typecheck": "tsc --noEmit src/game/SamLocEngine.ts src/game/BotAI.ts src/game/TienLenEngine.ts src/game/turns.ts src/game/roomLifecycle.ts src/game/shuffle.ts src/game/browser.ts src/game/seats.ts src/game/stateModels.ts --target ES2022 --moduleResolution bundler --skipLibCheck --strict",
+        "test:workers": "vitest run --config vitest.workers.config.js"
     },
     "devDependencies": {
+        "@cloudflare/vitest-plugin": "^1.11.3",
         "esbuild": "^0.28.2",
         "typescript": "^5.8.3",
         "vitest": "^5.1.2"

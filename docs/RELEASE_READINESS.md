@@ -29,3 +29,5 @@ Assessment date: 2026-12-11. This is an engineering readiness snapshot, not a ce
 | Age/legal readiness | PARTIAL / NOT VERIFIED | Login and registration require an 18+ self-attestation in both UI and Worker routes; a persistent corner notice remains visible. This is not identity/age verification and does not establish legal compliance. Independent age-assurance and jurisdictional review remain open. |
 
 **Recommendation: PARTIAL, not ready for commercial/public launch.** The newly tested room policies reduce specific integrity risks but do not satisfy the master prompt's full multiplayer, security, operational, and release acceptance criteria. See [feature inventory](FEATURE_INVENTORY.md), [bug register](BUG_REGISTER.md), and [implementation roadmap](IMPLEMENTATION_ROADMAP.md).
+
+Runtime verification update (2026-12-14): CI now runs an offline Cloudflare workerd suite against simulated D1/DO bindings. It exercises the Worker routes, actual local DO WebSockets, private-state authorization and persisted room recovery after local DO termination. This does not provide a deployed isolated staging environment or prove Cloudflare production behavior.
