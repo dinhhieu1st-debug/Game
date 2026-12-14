@@ -13,6 +13,13 @@ export type RoomMember = {
 
 export const ROOM_RECONNECT_GRACE_MS = 60_000;
 
+// Legacy snapshots contain only status; model-aware snapshots must agree with a lobby phase.
+function roomIsWaiting(state: RoomLifecycleState) {
+  return state.status === 'waiting'
+    && (!state.roomState || ['WAITING', 'READY'].includes(state.roomState))
+    && (!state.matchState || ['CREATED', 'FINISHED'].includes(state.matchState));
+}
+
 export function markRoomMemberDisconnected<T extends RoomLifecycleState>(state: T, userId: string, now = Date.now()) {
   const members = state.members ?? state.players;
   const member = members.find(candidate => candidate.id === userId);
@@ -82,7 +89,7 @@ export type RoomLifecycleState = {
 };
 
 export function setRoomMemberReady<T extends RoomLifecycleState>(state: T, userId: string, ready: boolean) {
-  if (state.status !== 'waiting') return { ok: false as const, error: 'Room is not waiting.' };
+  if (!roomIsWaiting(state)) return { ok: false as const, error: 'Room is not waiting.' };
   const members = state.members ?? state.players;
   if (!members.some(member => member.id === userId)) return { ok: false as const, error: 'You are not a room member.' };
   return { ok: true as const, state: { ...state, players: state.players.map(player => player.id === userId ? { ...player, ready } : player), members: members.map(member => member.id === userId ? { ...member, ready } : member), memberStates: { ...(state.memberStates || {}), [userId]: ready ? 'READY' : 'JOINED' } } };
@@ -141,7 +148,7 @@ export function roomPlayersReady(state: RoomLifecycleState, maxPlayers: number) 
 
 export function closeWaitingRoom<T extends RoomLifecycleState>(state: T, userId: string) {
   if (state.owner !== userId) return { ok: false as const, error: 'Chỉ chủ phòng mới có thể đóng phòng.' };
-  if (state.status !== 'waiting') return { ok: false as const, error: 'Chỉ có thể đóng phòng khi đang chờ.' };
+  if (!roomIsWaiting(state)) return { ok: false as const, error: 'Chỉ có thể đóng phòng khi đang chờ.' };
   return {
     ok: true as const,
     state: {
@@ -155,7 +162,7 @@ export function closeWaitingRoom<T extends RoomLifecycleState>(state: T, userId:
 
 export function transferRoomHost<T extends RoomLifecycleState>(state: T, ownerId: string, targetId: string) {
   if (state.owner !== ownerId) return { ok: false as const, error: 'Chỉ chủ phòng mới có thể chuyển quyền.' };
-  if (state.status === 'closed' || state.status === 'finished') return { ok: false as const, error: 'Phòng không còn hoạt động.' };
+  if (!roomIsWaiting(state)) return { ok: false as const, error: 'Chỉ có thể chuyển chủ phòng khi đang chờ.' };
   const target = (state.members ?? state.players).find(player => player.id === targetId);
   if (!target || targetId === ownerId) return { ok: false as const, error: 'Người nhận không hợp lệ.' };
   if (!target.connected) return { ok: false as const, error: 'Người nhận phải đang kết nối.' };
@@ -167,7 +174,7 @@ export function transferRoomHost<T extends RoomLifecycleState>(state: T, ownerId
 
 export function kickWaitingMember<T extends RoomLifecycleState>(state: T, ownerId: string, targetId: string) {
   if (state.owner !== ownerId) return { ok: false as const, error: 'Chỉ chủ phòng mới có thể loại người chơi.' };
-  if (state.status !== 'waiting') return { ok: false as const, error: 'Chỉ có thể loại người chơi khi đang chờ.' };
+  if (!roomIsWaiting(state)) return { ok: false as const, error: 'Chỉ có thể loại người chơi khi đang chờ.' };
   if (targetId === ownerId || !state.players.some(player => player.id === targetId)) return { ok: false as const, error: 'Người chơi không hợp lệ.' };
   return {
     ok: true as const,

@@ -158,4 +158,13 @@ describe('room lifecycle policies', () => {
     expect(roomCanStart({ ...ready, roomState: 'IN_GAME' }, 4)).toBe(false);
     expect(roomCanStart({ ...ready, matchState: 'FINISHED' }, 4)).toBe(true);
   });
+
+  it('fails closed on contradictory persisted phases for lobby operations', () => {
+    const base = { ...waitingRoom(), players: waitingRoom().players.map(player => ({ ...player, connected: true })) };
+    expect(setRoomMemberReady({ ...base, roomState: 'IN_GAME' }, 'b', true).ok).toBe(false);
+    expect(closeWaitingRoom({ ...base, matchState: 'DEALING' }, 'a').ok).toBe(false);
+    expect(kickWaitingMember({ ...base, roomState: 'POST_GAME' }, 'a', 'b').ok).toBe(false);
+    expect(transferRoomHost({ ...base, roomState: 'CLOSED' }, 'a', 'b').ok).toBe(false);
+    expect(transferRoomHost({ ...base, status: 'playing', roomState: 'IN_GAME', matchState: 'PLAYING' }, 'a', 'b').ok).toBe(false);
+  });
 });
