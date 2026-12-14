@@ -44,6 +44,37 @@ function renderRoundSummary(room) {
   const subtitle = document.createElement('p');
   subtitle.textContent = stake && room.stakeReserved ? room.stakeSettled ? `Xu ảo: ${coinDelta > 0 ? '+' : ''}${coinDelta} xu · cược ${stake} xu/người · không quy đổi` : `Đang xác nhận kết quả cược ${stake} xu/người…` : 'Kết quả điểm luyện tập · không quy đổi';
   panel.append(subtitle);
+  const isOffline = room.roomId === 'OFFLINE';
+  const isOwner = !isOffline && String(room.owner) === String(me().id);
+  const actions = document.createElement('div');
+  actions.className = 'round-summary-actions';
+  const playAgain = document.createElement('button');
+  playAgain.type = 'button';
+  playAgain.className = 'primary';
+  playAgain.textContent = isOffline ? 'Chơi ván mới' : isOwner ? 'Chơi tiếp' : 'Chờ chủ phòng mở ván';
+  playAgain.disabled = !isOffline && !isOwner;
+  playAgain.title = !isOffline && !isOwner ? 'Chỉ chủ phòng mới có thể bắt đầu ván tiếp theo.' : '';
+  playAgain.addEventListener('click', () => {
+    if (isOffline) startPractice();
+    else document.querySelector('#newGameBtn')?.click();
+  });
+  const finishRoom = document.createElement('button');
+  finishRoom.type = 'button';
+  finishRoom.className = 'secondary';
+  finishRoom.textContent = isOffline ? 'Kết thúc luyện tập' : isOwner ? 'Kết thúc phòng & rời' : 'Rời phòng';
+  finishRoom.addEventListener('click', () => {
+    if (isOffline) document.querySelector('#leaveTableBtn')?.click();
+    else if (isOwner) document.querySelector('#closeTableBtn')?.click();
+    else document.querySelector('#leaveFinishedRoom')?.click();
+  });
+  actions.append(playAgain, finishRoom);
+  if (!isOffline && !isOwner) {
+    const hint = document.createElement('small');
+    hint.className = 'round-summary-hint';
+    hint.textContent = 'Chủ phòng sẽ quyết định khi nào bắt đầu ván tiếp theo.';
+    actions.append(hint);
+  }
+  panel.append(actions);
   if (stake && room.stakeReserved && room.stakeSettled && panel.dataset.balanceRound !== room.roundId) {
     panel.dataset.balanceRound = room.roundId;
     fetch('/api/me', { credentials: 'same-origin' }).then(response => response.ok ? response.json() : null).then(data => {
