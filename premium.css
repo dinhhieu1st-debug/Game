@@ -152,6 +152,7 @@ textarea:focus-visible { outline:2px solid var(--hq-gold); outline-offset:3px; b
 .room-filters input,.room-filters select,.leave-dialog input { min-width:0; width:100%; min-height:46px; padding:0 13px; border:1px solid var(--hq-line); border-radius:11px; background:#0e211b; color:var(--hq-text); }
 #roomResultsStatus { grid-column:1/-1; margin:0; font-size:12px; }
 .room-refresh { min-height:46px; padding:0 16px; }
+.room-load-more { display:block; min-height:44px; margin:12px auto 0; padding:0 20px; }
 .leave-dialog input { margin-top:8px; font-size:18px; letter-spacing:2px; text-transform:uppercase; }
 .form-error { min-height:1.4em; margin:6px 0 0; color:var(--hq-red); font-size:13px; }
 @media (max-width:620px) { .room-filters { grid-template-columns:1fr; } #roomResultsStatus { grid-column:auto; } .room-refresh { width:100%; } }

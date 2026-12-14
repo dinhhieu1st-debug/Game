@@ -157,3 +157,10 @@ Chromium Playwright was available through the local Python environment and used 
 - Updated `actions/checkout` and `actions/setup-node` to their Node 24 runtime majors while keeping the project runtime at Node 22.
 - GitHub Actions run `49186950113` passed all audit, test, typecheck and syntax steps. Run log contains no Node 20 deprecation warning.
 - Official action documentation confirms the current majors use Node 24: [checkout](https://github.com/actions/checkout), [setup-node](https://github.com/actions/setup-node).
+
+## Room-directory cursor pagination (2026-12-14)
+
+- `GET /api/rooms` now returns a 30-row page, opaque keyset cursor and `hasMore`. The keyset `(created_at, room_id)` is stable when many rooms share a timestamp; malformed cursors return 400. The lobby can load further pages, deduplicates room IDs, and keeps search/filter feedback clear while more pages remain.
+- API integration test paginates 32 tied-timestamp rooms across two pages, verifies no gap/duplicate at the boundary, checks the terminal cursor and malformed input. Authenticated API suite: 18 tests; full suite: 144 tests in 12 files.
+- D1 migration `0010_public_room_cursor_index.sql` applied remotely. Wrangler reports no pending migrations; remote `PRAGMA index_list('rooms')` confirms `idx_rooms_public_cursor`.
+- Typecheck, Worker/app syntax, diff check, dependency audit and Wrangler dry-run pass. Browser UI interaction could not be inspected: the required in-app browser runtime reported no available browser session. Production UI acceptance remains open.

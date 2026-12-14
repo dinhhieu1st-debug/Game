@@ -325,4 +325,41 @@ describe('authentication and cross-device session flow', () => {
     expect(response.status, await response.clone().text()).toBe(200);
     expect(forwarded).toEqual({ userId: '1', actionId: 'action-route-0001', matchId: 'match-route-0001', timeoutAuto: null, admin: null });
   });
+
+  it('paginates the public room directory with a stable cursor and rejects malformed cursors', async () => {
+    const db = new AuthDb();
+    const registered = await worker.fetch(request('/api/register', { method: 'POST', body: { username: 'roompages', password: 'correct-horse-42' } }), { DB: db });
+    const cookie = registered.headers.get('set-cookie').split(';')[0];
+    const rooms = Array.from({ length: 32 }, (_, index) => ({
+      roomId: `ROOM${String(32 - index).padStart(2, '0')}`, name: `Room ${index + 1}`, gameType: 'sam', maxPlayers: 4,
+      playerCount: 2, cursorCreatedAt: '2026-12-14 00:00:00',
+    }));
+    const basePrepare = db.prepare.bind(db);
+    db.prepare = sql => {
+      const statement = basePrepare(sql);
+      if (sql.includes('cursorCreatedAt FROM rooms')) statement.all = async () => {
+        const params = statement.params, limit = params.at(-1);
+        const eligible = sql.includes('AND (created_at<?')
+          ? rooms.filter(room => room.cursorCreatedAt < params[0] || (room.cursorCreatedAt === params[0] && room.roomId < params[2]))
+          : rooms;
+        return { results: eligible.slice(0, limit) };
+      };
+      return statement;
+    };
+
+    const first = await worker.fetch(request('/api/rooms', { cookie }), { DB: db });
+    const firstPage = await first.json();
+    expect(first.status).toBe(200);
+    expect(firstPage.rooms).toHaveLength(30);
+    expect(firstPage.hasMore).toBe(true);
+    expect(firstPage.rooms[0]).not.toHaveProperty('cursorCreatedAt');
+    const second = await worker.fetch(request('/api/rooms?cursor=' + encodeURIComponent(firstPage.nextCursor), { cookie }), { DB: db });
+    const secondPage = await second.json();
+    expect(secondPage.rooms.map(room => room.roomId)).toEqual(['ROOM02', 'ROOM01']);
+    expect(secondPage.hasMore).toBe(false);
+    expect(secondPage.nextCursor).toBeNull();
+
+    const malformed = await worker.fetch(request('/api/rooms?cursor=not-a-cursor', { cookie }), { DB: db });
+    expect(malformed.status).toBe(400);
+  });
 });
