@@ -140,3 +140,9 @@ Chromium Playwright was available through the local Python environment and used 
 - A failed D1 batch leaves the round result intact and schedules a capped-backoff Durable Object alarm. Retried per-player history inserts are idempotent; successful projection clears the marker.
 - Regression coverage injects the first D1 write failure, reads back the persisted winner/results, then fires the DO alarm and verifies the round is recorded once. The focused GameRoom/profile-history set passes 40 tests; the full suite passes 141 tests. Typecheck, Worker syntax, diff check and Wrangler dry-run pass.
 - This is local fault-injection evidence. Production D1 outage/alarm behavior is not induced or claimed.
+
+## Persisted-phase dispatch guards (2026-12-14)
+
+- Join, next-round, Sâm decision, play and pass now require their compatibility phase and, when present, an allowed persisted RoomState/MatchState. Legacy snapshots without models keep the status fallback.
+- Regression tests present contradictory persisted phases and verify join/play are rejected without adding a member or removing a card; lifecycle tests cover PLAYING, DEALING, POST_GAME and legacy fallback.
+- Full suite: 143 tests across 12 files passed. Strict typecheck, Worker syntax, diff check and Wrangler dry-run passed. Local evidence only; production state fault injection is not performed.

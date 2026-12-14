@@ -20,6 +20,24 @@ function roomIsWaiting(state: RoomLifecycleState) {
     && (!state.matchState || ['CREATED', 'FINISHED'].includes(state.matchState));
 }
 
+export function roomIsPlaying(state: RoomLifecycleState) {
+  return state.status === 'playing'
+    && (!state.roomState || state.roomState === 'IN_GAME')
+    && (!state.matchState || state.matchState === 'PLAYING');
+}
+
+export function roomIsSamCheck(state: RoomLifecycleState) {
+  return state.status === 'sam-check'
+    && (!state.roomState || state.roomState === 'IN_GAME')
+    && (!state.matchState || state.matchState === 'DEALING');
+}
+
+export function roomIsFinished(state: RoomLifecycleState) {
+  return state.status === 'finished'
+    && (!state.roomState || state.roomState === 'POST_GAME')
+    && (!state.matchState || state.matchState === 'FINISHED');
+}
+
 export function markRoomMemberDisconnected<T extends RoomLifecycleState>(state: T, userId: string, now = Date.now()) {
   const members = state.members ?? state.players;
   const member = members.find(candidate => candidate.id === userId);

@@ -317,6 +317,34 @@ describe('GameRoom lifecycle integration', () => {
     expect(unchanged.hands).toEqual({});
   });
 
+  it('rejects joins and plays when persisted lifecycle models contradict the legacy phase', async () => {
+    const joinFixture = makeRoom();
+    await joinFixture.room.fetch(request('/r-create', 'a', 'POST', { roomId: 'MODEL01', name: 'Model gate', gameType: 'sam', maxPlayers: 4 }));
+    await joinFixture.room.fetch(request('/state', 'a', 'GET'));
+    const waiting = await joinFixture.storage.get('state') as any;
+    waiting.roomState = 'IN_GAME';
+    waiting.matchState = 'PLAYING';
+    await joinFixture.storage.put('state', waiting);
+    expect((await joinFixture.room.fetch(request('/join', 'b', 'POST', {}))).status).toBe(409);
+    expect((await joinFixture.storage.get('state') as any).players.map((player: any) => player.id)).toEqual(['a']);
+
+    const playFixture = makeRoom();
+    await createAndJoin(playFixture.room, 2);
+    const ready = await playFixture.storage.get('state') as any;
+    for (const player of ready.players) { player.connected = true; player.ready = true; }
+    for (const member of ready.members) { member.connected = true; member.ready = true; }
+    await playFixture.room.save(ready);
+    const started = await read(await playFixture.room.fetch(request('/start', 'a', 'POST', {})));
+    expect(started.status).toBe(200);
+    const playing = await playFixture.storage.get('state') as any;
+    const actor = playing.currentTurnPlayerId;
+    const heldCard = playing.hands[actor][0];
+    playing.matchState = 'DEALING';
+    await playFixture.storage.put('state', playing);
+    expect((await playFixture.room.fetch(request('/play', actor, 'POST', { cards: [heldCard] }))).status).toBe(409);
+    expect((await playFixture.storage.get('state') as any).hands[actor]).toContainEqual(heldCard);
+  });
+
   it('persists explicit room and match transitions and mirrors the legacy phase', async () => {
     const { room, storage } = makeRoom();
     await createAndJoin(room, 2);

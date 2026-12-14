@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { closeWaitingRoom, expireDisconnectedMembers, kickWaitingMember, leaveRoom, markRoomMemberDisconnected, restoreRoomMemberConnection, roomCanStart, setRoomMemberReady, transferRoomHost, type RoomLifecycleState } from './roomLifecycle';
+import { closeWaitingRoom, expireDisconnectedMembers, kickWaitingMember, leaveRoom, markRoomMemberDisconnected, restoreRoomMemberConnection, roomCanStart, roomIsFinished, roomIsPlaying, roomIsSamCheck, setRoomMemberReady, transferRoomHost, type RoomLifecycleState } from './roomLifecycle';
 
 const waitingRoom = (): RoomLifecycleState => ({
   status: 'waiting',
@@ -166,5 +166,17 @@ describe('room lifecycle policies', () => {
     expect(kickWaitingMember({ ...base, roomState: 'POST_GAME' }, 'a', 'b').ok).toBe(false);
     expect(transferRoomHost({ ...base, roomState: 'CLOSED' }, 'a', 'b').ok).toBe(false);
     expect(transferRoomHost({ ...base, status: 'playing', roomState: 'IN_GAME', matchState: 'PLAYING' }, 'a', 'b').ok).toBe(false);
+  });
+
+  it('accepts game phases only when both compatibility and persisted models agree', () => {
+    const playing = { ...waitingRoom(), status: 'playing' as const, roomState: 'IN_GAME', matchState: 'PLAYING' };
+    expect(roomIsPlaying(playing)).toBe(true);
+    expect(roomIsPlaying({ ...playing, matchState: 'DEALING' })).toBe(false);
+    expect(roomIsPlaying({ ...playing, roomState: 'POST_GAME' })).toBe(false);
+    expect(roomIsSamCheck({ ...playing, status: 'sam-check', matchState: 'DEALING' })).toBe(true);
+    expect(roomIsSamCheck({ ...playing, status: 'sam-check', matchState: 'PLAYING' })).toBe(false);
+    expect(roomIsFinished({ ...playing, status: 'finished', roomState: 'POST_GAME', matchState: 'FINISHED' })).toBe(true);
+    expect(roomIsFinished({ ...playing, status: 'finished', matchState: 'PLAYING' })).toBe(false);
+    expect(roomIsPlaying({ ...playing, roomState: undefined, matchState: undefined })).toBe(true);
   });
 });
