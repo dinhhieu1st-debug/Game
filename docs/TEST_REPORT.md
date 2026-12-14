@@ -187,3 +187,9 @@ Chromium Playwright was available through the local Python environment and used 
 
 - Added a Worker-to-DO integration test with three accounts: a non-owner cannot transfer the host role; the owner transfers it to a connected member; the new owner kicks the former owner; the kicked account cannot rejoin; the new owner closes the room; and a third account cannot join the closed room.
 - Full suite: 148 tests across 12 files passed. Typecheck, Worker syntax and diff check passed. Public-route coverage does not exercise physical WebSockets or production D1/DO behavior.
+
+## Authenticated room WebSocket reconnect route (2026-12-14)
+
+- Added a Worker-to-DO integration test using a Worker-style `WebSocketPair` shim. Two accounts connect through the authenticated public socket route, ready and start a Tiến Lên match; the guest's final socket closes, producing the server reconnect deadline; the same account reconnects through the public route before expiry.
+- The test verifies the member reconnects, the deadline is cleared, and all private hands remain unchanged. Full suite: 149 tests across 12 files passed; typecheck, Worker syntax and diff check pass.
+- The shim exercises route/authentication and DO reconnect transitions, not Cloudflare's network/socket implementation, a physical network fault, or production behavior. Those acceptance checks remain open.

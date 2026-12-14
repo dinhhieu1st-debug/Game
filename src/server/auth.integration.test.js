@@ -479,6 +479,72 @@ describe('authentication and cross-device session flow', () => {
     expect((await worker.fetch(request(`/api/rooms/${roomId}/join`, { method: 'POST', body: {}, cookie: outsiderCookie }), env)).status).toBe(409);
   });
 
+  it('restores an authenticated room WebSocket through the public route without losing the private hand', async () => {
+    const NativeResponse = globalThis.Response;
+    class TestResponse extends NativeResponse {
+      constructor(body, init = {}) {
+        if (init.status === 101) {
+          super(body, { ...init, status: 200 });
+          Object.defineProperty(this, 'status', { value: 101 });
+          this.webSocket = init.webSocket;
+        } else super(body, init);
+      }
+    }
+    class FakeSocket {
+      attachment = null;
+      messages = [];
+      serializeAttachment(value) { this.attachment = structuredClone(value); }
+      deserializeAttachment() { return structuredClone(this.attachment); }
+      send(message) { this.messages.push(message); }
+      close() {}
+    }
+    vi.stubGlobal('Response', TestResponse);
+    vi.stubGlobal('WebSocketPair', class { constructor() { this[0] = new FakeSocket(); this[1] = new FakeSocket(); } });
+    try {
+      const db = new AuthDb();
+      const ownerRegister = await worker.fetch(request('/api/register', { method: 'POST', body: { username: 'socketowner', password: 'correct-horse-42' } }), { DB: db });
+      const guestRegister = await worker.fetch(request('/api/register', { method: 'POST', body: { username: 'socketguest', password: 'correct-horse-42' } }), { DB: db });
+      const ownerCookie = ownerRegister.headers.get('set-cookie').split(';')[0];
+      const guestCookie = guestRegister.headers.get('set-cookie').split(';')[0];
+      const storage = new RoomStorage();
+      const sockets = [];
+      const room = new GameRoom({ storage, getWebSockets: () => sockets, acceptWebSocket: socket => sockets.push(socket) }, { DB: db });
+      let roomId;
+      const ROOMS = { idFromName: id => { roomId = id; return id; }, get: () => ({ fetch: req => room.fetch(req) }) };
+      const env = { DB: db, ROOMS };
+      expect((await worker.fetch(request('/api/rooms', { method: 'POST', body: { gameType: 'tienlen', maxPlayers: 2 }, cookie: ownerCookie }), env)).status).toBe(200);
+      expect((await worker.fetch(request(`/api/rooms/${roomId}/join`, { method: 'POST', body: {}, cookie: guestCookie }), env)).status).toBe(200);
+
+      for (const cookie of [ownerCookie, guestCookie]) {
+        const upgrade = request(`/api/rooms/${roomId}/socket`, { cookie });
+        upgrade.headers.set('Upgrade', 'websocket');
+        const response = await worker.fetch(upgrade, env);
+        expect(response.status).toBe(101);
+      }
+      for (const cookie of [ownerCookie, guestCookie]) {
+        expect((await worker.fetch(request(`/api/rooms/${roomId}/ready`, { method: 'POST', body: {}, cookie }), env)).status).toBe(200);
+      }
+      expect((await worker.fetch(request(`/api/rooms/${roomId}/start`, { method: 'POST', body: {}, cookie: ownerCookie }), env)).status).toBe(200);
+      const beforeDisconnect = await storage.get('state');
+      const guestSocket = sockets.find(socket => socket.deserializeAttachment().id === '2');
+      sockets.splice(sockets.indexOf(guestSocket), 1);
+      await room.webSocketClose(guestSocket);
+      let state = await storage.get('state');
+      expect(state.players.find(player => player.id === '2')).toMatchObject({ connected: false });
+      expect(state.players.find(player => player.id === '2').reconnectUntil).toBeGreaterThan(Date.now());
+
+      const reconnect = request(`/api/rooms/${roomId}/socket`, { cookie: guestCookie });
+      reconnect.headers.set('Upgrade', 'websocket');
+      expect((await worker.fetch(reconnect, env)).status).toBe(101);
+      const afterReconnect = await storage.get('state');
+      expect(afterReconnect.players.find(player => player.id === '2')).toMatchObject({ connected: true });
+      expect(afterReconnect.players.find(player => player.id === '2')).not.toHaveProperty('reconnectUntil');
+      expect(afterReconnect.hands).toEqual(beforeDisconnect.hands);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('forwards idempotency metadata but strips caller-controlled internal timeout/admin headers', async () => {
     const db = new AuthDb();
     const registered = await worker.fetch(request('/api/register', { method: 'POST', body: { username: 'actionroute', password: 'correct-horse-42' } }), { DB: db });
