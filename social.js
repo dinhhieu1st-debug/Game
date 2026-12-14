@@ -115,12 +115,16 @@ async function refreshFriends() {
     }
     if (!noticeData.notifications.length) list.innerHTML = '<p class="muted">Chưa có thông báo.</p>';
     for (const note of noticeData.notifications.slice(0,8)) {
-      const row = document.createElement('div'); row.className = 'room-row';
-      const text = document.createElement('div'); const title = document.createElement('b');
-      title.textContent = note.kind === 'friend-request' ? `${note.payload.fromName} muốn kết bạn` : note.kind === 'friend-accepted' ? `${note.payload.username} đã chấp nhận lời mời` : note.kind === 'room-invitation' ? `${note.payload.fromName} mời bạn vào phòng ${note.payload.roomId}` : 'Thông báo Hội Quán';
-      text.append(title); if (!note.isRead) title.classList.add('unread-notice');
+      const row = document.createElement('div'); row.className = 'room-row notification-row';
+      const text = document.createElement('div'); const open = document.createElement('button');open.type='button';open.className='notification-open';
+      open.textContent = note.kind === 'friend-request' ? `${note.payload.fromName} muốn kết bạn` : note.kind === 'friend-accepted' ? `${note.payload.username} đã chấp nhận lời mời` : note.kind === 'room-invitation' ? `${note.payload.fromName} mời bạn vào phòng ${note.payload.roomId}` : note.kind==='announcement'?(note.payload.title||'Thông báo Hội Quán'):'Thông báo Hội Quán';
+      if (!note.isRead) open.classList.add('unread-notice');
+      const detail=document.createElement('small');detail.className='notification-detail hidden';detail.textContent=note.kind==='announcement'?(note.payload.message||'') : note.kind==='friend-request'?'Mở Cộng đồng → Lời mời kết bạn để phản hồi.':note.kind==='friend-accepted'?'Hai bạn hiện đã là bạn bè.':note.kind==='room-invitation'?`Mã phòng: ${note.payload.roomId}`:'Bạn có thông báo mới từ Hội Quán.';
+      open.setAttribute('aria-expanded','false');open.setAttribute('aria-controls',`notification-detail-${note.id}`);detail.id=`notification-detail-${note.id}`;
+      open.onclick=()=>{const expanded=open.getAttribute('aria-expanded')!=='true';open.setAttribute('aria-expanded',String(expanded));detail.classList.toggle('hidden',!expanded)};
+      text.append(open,detail);
       const mark = document.createElement('button'); mark.className = 'join-btn'; mark.textContent = note.isRead ? 'Đã đọc' : 'Đánh dấu đã đọc';
-      mark.disabled = !!note.isRead; mark.onclick = async () => { await fetch(`/api/notifications/${note.id}/read`, { method: 'POST', credentials: 'same-origin' }); refreshFriends(); };
+      mark.disabled = !!note.isRead; mark.onclick = async () => { mark.disabled=true;try{const response=await fetch(`/api/notifications/${note.id}/read`, { method: 'POST', credentials: 'same-origin' });if(!response.ok)throw new Error('Không cập nhật được thông báo.');mark.textContent='Đã đọc';open.classList.remove('unread-notice');const badge=card?.querySelector('.notification-count');if(badge){const count=Math.max(0,Number(badge.textContent)-1);badge.textContent=count?String(count):''}const all=card?.querySelector('#markAllNotificationsRead');if(all)all.disabled=Number(badge?.textContent||0)===0}catch(error){mark.disabled=false;notify(error.message)} };
       row.append(text, mark); list.append(row);
     }
   }

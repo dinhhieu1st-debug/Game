@@ -16,6 +16,22 @@ export async function adminRoutes(req,env,url,getUser){
     ]);
     return reply({users:users.n,newUsers:newUsers.n,activeRooms:rooms.n,completedRounds:games.n,pendingReports:reports.n});
   }
+  if(url.pathname==='/api/admin/announcements'&&req.method==='POST'){
+    let data;try{data=await req.json()}catch{return reply({error:'Nội dung thông báo không hợp lệ.'},400)}
+    const title=String(data?.title||'').trim(),message=String(data?.message||'').trim();
+    if(title.length<3||title.length>100)return reply({error:'Tiêu đề cần từ 3 đến 100 ký tự.'},400);
+    if(message.length<5||message.length>1200)return reply({error:'Nội dung cần từ 5 đến 1.200 ký tự.'},400);
+    const recipients=await env.DB.prepare('SELECT COUNT(*) AS count FROM users WHERE is_suspended=0').first();
+    const recipientCount=Number(recipients?.count||0);if(!recipientCount)return reply({error:'Hiện không có tài khoản đang hoạt động để nhận thông báo.'},409);
+    const payload=JSON.stringify({title,message,sentBy:user.username});
+    const details=JSON.stringify({title,message,recipientCount});
+    const result=await env.DB.batch([
+      env.DB.prepare("INSERT INTO notifications(id,user_id,kind,payload) SELECT lower(hex(randomblob(16))),id,'announcement',? FROM users WHERE is_suspended=0").bind(payload),
+      env.DB.prepare('INSERT INTO admin_logs(admin_id,action,target_type,target_id,details) VALUES(?,?,?,?,?)').bind(user.id,'broadcast-announcement','users','all',details),
+    ]);
+    if(!result[0]?.meta?.changes)return reply({error:'Không gửi được thông báo.'},500);
+    return reply({ok:true,recipients:result[0].meta.changes});
+  }
   if(url.pathname==='/api/admin/users'&&req.method==='GET'){
     const query=(url.searchParams.get('q')||'').trim();const rows=(await env.DB.prepare("SELECT u.id,u.username,u.created_at AS createdAt,u.is_suspended AS suspended,u.coins,COALESCE(NULLIF(p.display_name,''),u.username) AS displayName,COALESCE(p.style_points,0) AS stylePoints,COALESCE(p.xp,0) AS xp,COALESCE(p.games_played,0) AS games FROM users u LEFT JOIN player_profiles p ON p.user_id=u.id WHERE (?='' OR u.username LIKE ? OR COALESCE(p.display_name,'') LIKE ?) ORDER BY u.created_at DESC LIMIT 100").bind(query,'%'+query+'%','%'+query+'%').all()).results;
     return reply({users:rows});

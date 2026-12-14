@@ -10,6 +10,7 @@ class AdminDb {
   profiles = new Map([[1, { display_name: 'admin', style_points: 10 }], [2, { display_name: 'player', style_points: 20 }]]);
   reports = new Map([['report-1', { id: 'report-1', status: 'pending' }]]);
   logs = [];
+  notifications = [];
 
   prepare(sql) {
     const statement = { sql, params: [], bind: (...params) => { statement.params = params; return statement; } };
@@ -17,6 +18,7 @@ class AdminDb {
       const p = statement.params;
       if (sql.includes("SELECT role FROM admin_roles")) return this.roles.has(p[0]) ? { role: 'admin' } : null;
       if (sql === 'SELECT id,is_suspended FROM users WHERE id=?') return this.users.get(p[0]) || null;
+      if (sql === 'SELECT COUNT(*) AS count FROM users WHERE is_suspended=0') return { count: [...this.users.values()].filter(row=>!row.is_suspended).length };
       if (sql === 'SELECT id FROM users WHERE id=?') return this.users.get(p[0]) ? { id: p[0] } : null;
       if (sql === 'SELECT coins AS balance FROM users WHERE id=?') return this.users.has(p[0]) ? { balance: this.coins.get(p[0]) } : null;
       if (sql === 'SELECT style_points AS balance FROM player_profiles WHERE user_id=?') return this.profiles.has(p[0]) ? { balance: this.profiles.get(p[0]).style_points } : null;
@@ -62,9 +64,11 @@ class AdminDb {
         const row = this.reports.get(p[1]), changed = !!row && row.status !== p[2];
         if (changed) row.status = p[0];
         changes = changed ? 1 : 0;
+      } else if (sql.startsWith('INSERT INTO notifications')) {
+        const payload=JSON.parse(p[0]);for(const user of this.users.values())if(!user.is_suspended)this.notifications.push({userId:user.id,kind:'announcement',payload});changes=this.notifications.length;
       } else if (sql.startsWith('INSERT INTO admin_logs')) {
-        if (sql.includes('WHERE changes()=1') && changes === 1) this.logs.push({ adminId: p[0], action: p[1], targetType: p[2], targetId: p[3], details: p[4] });
-        changes = sql.includes('WHERE changes()=1') && changes === 1 ? 1 : 0;
+        if (!sql.includes('WHERE changes()=1') || changes === 1) this.logs.push({ adminId: p[0], action: p[1], targetType: p[2], targetId: p[3], details: p[4] });
+        changes = !sql.includes('WHERE changes()=1') || changes === 1 ? 1 : 0;
       } else if (sql.startsWith('DELETE FROM sessions')) {
         const removed = changes === 1 && this.sessions.delete(p[0]);
         changes = removed ? 1 : 0;
@@ -81,6 +85,21 @@ function call(db, path, userId, method = 'GET', options = {}) {
 }
 
 describe('admin authorization and moderation routes', () => {
+  it('sends an audited announcement to all active accounts only',async()=>{
+    const db=new AdminDb();db.users.set(3,{id:3,is_suspended:1});
+    const response=await call(db,'/api/admin/announcements',1,'POST',{body:{title:'Bảo trì máy chủ',message:'Máy chủ bảo trì lúc 22:00 hôm nay.'}});
+    expect(response.status).toBe(200);expect(await response.json()).toMatchObject({ok:true,recipients:2});
+    expect(db.notifications).toHaveLength(2);expect(db.notifications[0]).toMatchObject({userId:1,kind:'announcement',payload:{title:'Bảo trì máy chủ',message:'Máy chủ bảo trì lúc 22:00 hôm nay.'}});
+    expect(db.logs[0]).toMatchObject({action:'broadcast-announcement',targetType:'users',targetId:'all'});
+  });
+
+  it('rejects announcements from non-admins and invalid content',async()=>{
+    const db=new AdminDb();
+    expect((await call(db,'/api/admin/announcements',2,'POST',{body:{title:'Tin mới',message:'Thông báo thử nghiệm.'}})).status).toBe(403);
+    expect((await call(db,'/api/admin/announcements',1,'POST',{body:{title:'a',message:'x'}})).status).toBe(400);
+    expect(db.notifications).toHaveLength(0);expect(db.logs).toHaveLength(0);
+  });
+
   it('requires admin role for account adjustments',async()=>{
     const db=new AdminDb();
     expect((await call(db,'/api/admin/users/2/adjust',2,'POST',{body:{currency:'coins',delta:50,reason:'support credit'}})).status).toBe(403);
