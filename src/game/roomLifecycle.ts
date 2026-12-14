@@ -166,7 +166,7 @@ export function roomPlayersReady(state: RoomLifecycleState, maxPlayers: number) 
 
 export function closeWaitingRoom<T extends RoomLifecycleState>(state: T, userId: string) {
   if (state.owner !== userId) return { ok: false as const, error: 'Chỉ chủ phòng mới có thể đóng phòng.' };
-  if (!roomIsWaiting(state)) return { ok: false as const, error: 'Chỉ có thể đóng phòng khi đang chờ.' };
+  if (!roomIsWaiting(state) && state.status !== 'finished') return { ok: false as const, error: 'Only the owner can close a waiting or completed room.' };
   return {
     ok: true as const,
     state: {

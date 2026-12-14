@@ -73,12 +73,14 @@ describe('room lifecycle policies', () => {
     expect(transferRoomHost(state, 'b', 'a').ok).toBe(false);
   });
 
-  it('lets only the owner close a waiting room and rejects closing an active match', () => {
+  it('lets only the owner close a waiting or completed room and rejects closing an active match', () => {
     const state = { status: 'waiting' as const, owner: 'a', players: [{ id: 'a' }, { id: 'b' }], events: [] };
     expect(closeWaitingRoom(state, 'b').ok).toBe(false);
     const closed = closeWaitingRoom(state, 'a');
     expect(closed.ok && closed.state).toMatchObject({ status: 'closed', owner: null });
     expect(closeWaitingRoom({ ...state, status: 'playing' }, 'a').ok).toBe(false);
+    expect(closeWaitingRoom({ ...state, status: 'finished' }, 'a').ok).toBe(true);
+    expect(closeWaitingRoom({ ...state, status: 'finished' }, 'b').ok).toBe(false);
   });
 
   it('changes ready state only for a member while the room is waiting', () => {
