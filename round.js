@@ -39,9 +39,21 @@ function renderRoundSummary(room) {
   const title = document.createElement('h2');
   title.textContent = winner ? `${winner.name} thắng ván này` : 'Ván đã kết thúc';
   panel.append(title);
+  const stake = Number(room.stake || 0);
+  const coinDelta = stake && room.stakeReserved && room.stakeSettled ? (String(room.roundWinner) === String(me().id) ? stake * (room.players.length - 1) : -stake) : 0;
   const subtitle = document.createElement('p');
-  subtitle.textContent = 'Kết quả điểm luyện tập · không quy đổi';
+  subtitle.textContent = stake && room.stakeReserved ? room.stakeSettled ? `Xu ảo: ${coinDelta > 0 ? '+' : ''}${coinDelta} xu · cược ${stake} xu/người · không quy đổi` : `Đang xác nhận kết quả cược ${stake} xu/người…` : 'Kết quả điểm luyện tập · không quy đổi';
   panel.append(subtitle);
+  if (stake && room.stakeReserved && room.stakeSettled && panel.dataset.balanceRound !== room.roundId) {
+    panel.dataset.balanceRound = room.roundId;
+    fetch('/api/me', { credentials: 'same-origin' }).then(response => response.ok ? response.json() : null).then(data => {
+      if (!data?.user || panel.dataset.balanceRound !== room.roundId) return;
+      const balance = document.createElement('p');
+      balance.className = 'round-wallet';
+      balance.textContent = `Số dư sau ván: ${data.user.coins} xu ảo`;
+      panel.insertBefore(balance, panel.children[1] || null);
+    }).catch(() => {});
+  }
   const results = room.results || [];
   for (const player of room.players) {
     const result = results.find(item => String(item.id) === String(player.id));
@@ -53,6 +65,7 @@ function renderRoundSummary(room) {
     score.className = 'score' + ((result?.delta || 0) < 0 ? ' negative' : '');
     score.textContent = `${(result?.delta || 0) > 0 ? '+' : ''}${result?.delta || 0} điểm · Tổng ${player.practicePoints || 0}`;
     row.append(name, score);
+    if(String(player.id)===String(room.roundWinner)&&stake&&room.stakeReserved&&room.stakeSettled){const reward=document.createElement('span');reward.className='score';reward.textContent=`Th\u01b0\u1edfng qu\u1ef9 c\u01b0\u1ee3c +${stake*room.players.length} xu`;row.append(reward)}
     const reasons = document.createElement('small');
     reasons.textContent = result?.reasons?.join(' · ') || (String(player.id) === String(room.roundWinner) ? 'Về nhất' : `Còn ${player.count} lá`);
     row.append(reasons);

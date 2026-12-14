@@ -153,10 +153,13 @@ export async function recordCompletedRoom(env, room) {
     const user = await env.DB.prepare('SELECT username FROM users WHERE id=?').bind(userId).first();
     if (!user) continue;
     const won = player.id === room.roundWinner ? 1 : 0;
+    const stake = room.stakeReservedRoundId === room.roundId && Number.isSafeInteger(room.stake) && room.stake > 0 ? room.stake : 0;
+    const winnerBonus = won && stake ? stake * room.players.length : 0;
     const recorded = await env.DB.batch([
       env.DB.prepare('INSERT INTO player_profiles(user_id,display_name) VALUES(?,?) ON CONFLICT(user_id) DO NOTHING').bind(userId, user.username),
       env.DB.prepare('INSERT OR IGNORE INTO game_history(round_id,user_id,room_id,game_type,is_winner,points_delta,cards_left) VALUES(?,?,?,?,?,?,?)').bind(room.roundId, userId, room.roomId, room.gameType || 'sam', won, result.delta, room.hands?.[player.id]?.length || 0),
       env.DB.prepare('UPDATE player_profiles SET xp=xp+?,style_points=style_points+?,games_played=games_played+1,wins=wins+?,current_streak=CASE WHEN ?=1 THEN current_streak+1 ELSE 0 END,best_streak=MAX(best_streak,CASE WHEN ?=1 THEN current_streak+1 ELSE 0 END),updated_at=CURRENT_TIMESTAMP WHERE user_id=? AND changes()=1').bind(10 + won * 10, 3 + won * 7, won, won, won, userId),
+      ...(winnerBonus ? [env.DB.prepare('UPDATE users SET coins=coins+? WHERE id=? AND changes()=1').bind(winnerBonus, userId)] : []),
     ]);
     if (!recorded[1]?.meta?.changes) continue;
     const stats = await env.DB.prepare('SELECT games_played,wins FROM player_profiles WHERE user_id=?').bind(userId).first();

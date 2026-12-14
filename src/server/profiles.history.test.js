@@ -5,6 +5,7 @@ class HistoryDb {
   profiles = new Map();
   history = new Set();
   achievements = new Set();
+  coins = new Map([[1,1000],[2,1000]]);
   batchCount = 0;
   failBatchNumber = 0;
 
@@ -17,6 +18,7 @@ class HistoryDb {
       return null;
     };
     statement.run = async () => {
+      if(sql.startsWith('UPDATE users SET coins=coins+')){if(this.history.has(`${statement.params[0]}:1`)||this.history.has(`${statement.params[0]}:2`))this.coins.set(statement.params[1],(this.coins.get(statement.params[1])||0)+statement.params[0]);return {meta:{changes:1}}}
       if (sql.startsWith('INSERT OR IGNORE INTO user_achievements')) this.achievements.add(`${statement.params[0]}:${sql.includes('first-game') ? 'first-game' : sql.includes('ten-games') ? 'ten-games' : 'first-win'}`);
       return { meta: { changes: 1 } };
     };
@@ -38,7 +40,8 @@ class HistoryDb {
       stats.current_streak = won ? stats.current_streak + streak : 0;
       stats.best_streak = Math.max(stats.best_streak, stats.current_streak);
     }
-    return [{ meta: { changes: 1 } }, { meta: { changes: inserted ? 1 : 0 } }, { meta: { changes: inserted ? 1 : 0 } }];
+    if(inserted&&statements[3]){const [bonus,userId]=statements[3].params;this.coins.set(userId,this.coins.get(userId)+bonus)}
+    return [{ meta: { changes: 1 } }, { meta: { changes: inserted ? 1 : 0 } }, { meta: { changes: inserted ? 1 : 0 } }, ...(statements[3]?[{meta:{changes:inserted?1:0}}]:[])];
   }
 }
 
@@ -74,5 +77,14 @@ describe('completed-round profile accounting', () => {
     expect(DB.profiles.get(1).games_played).toBe(1);
     expect(DB.profiles.get(2).games_played).toBe(1);
     expect(room.recordedRoundId).toBe('round-1');
+  });
+
+  it('credits the winner with the virtual stake pool exactly once',async()=>{
+    const DB=new HistoryDb(),room={...completedRound(),stake:25,stakeReservedRoundId:'round-1'};
+    await recordCompletedRoom({DB},room);
+    expect(DB.coins.get(1)).toBe(1050);
+    await recordCompletedRoom({DB},{...completedRound(),stake:25,stakeReservedRoundId:'round-1'});
+    expect(DB.coins.get(1)).toBe(1050);
+    expect(DB.coins.get(2)).toBe(1000);
   });
 });

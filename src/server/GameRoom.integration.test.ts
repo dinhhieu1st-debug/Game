@@ -47,6 +47,42 @@ async function createAndJoin(room: GameRoom, maxPlayers = 4) {
 }
 
 describe('GameRoom lifecycle integration', () => {
+  it('locks the selected virtual stake for every player before dealing and refuses an underfunded table', async () => {
+    const balances = new Map([[1, 100], [2, 100]]);
+    const DB = {
+      prepare(sql: string) { const statement = { params: [] as unknown[], bind(...params: unknown[]) { statement.params = params; return statement; }, first: async () => sql === 'SELECT coins FROM users WHERE id=?' ? { coins: balances.get(Number(statement.params[0])) ?? 0 } : null, run: async () => ({ meta: { changes: 1 } }) }; return statement; },
+      async batch(statements: any[]) { return statements.map(statement => { const [stake, id, minimum] = statement.params; const balance = balances.get(id); if (balance === undefined || balance < minimum) return { meta: { changes: 0 } }; balances.set(id, balance - stake); return { meta: { changes: 1 } }; }); },
+    };
+    const { room } = makeRoom({ DB });
+    await room.save({ roomId: 'WAGER1', name: 'Wager test', gameType: 'tienlen', visibility: 'public', maxPlayers: 2, owner: '1', players: [{ id: '1', name: 'A', seatIndex: 0, connected: true, ready: true }, { id: '2', name: 'B', seatIndex: 1, connected: true, ready: true }], members: [{ id: '1', name: 'A', seatIndex: 0, connected: true, ready: true }, { id: '2', name: 'B', seatIndex: 1, connected: true, ready: true }], hands: {}, status: 'waiting', roomState: 'READY', matchState: 'CREATED', stake: 25, stakeReserved: false, events: [] } as any);
+    const started = await read(await room.fetch(request('/start', '1')));
+    expect(started.status).toBe(200);
+    expect(balances.get(1)).toBe(75); expect(balances.get(2)).toBe(75);
+    balances.set(1, 100); balances.set(2, 0);
+    const { room: blockedRoom } = makeRoom({ DB });
+    await blockedRoom.save({ roomId: 'WAGER2', name: 'Underfunded test', gameType: 'tienlen', visibility: 'public', maxPlayers: 2, owner: '1', players: [{ id: '1', name: 'A', seatIndex: 0, connected: true, ready: true }, { id: '2', name: 'B', seatIndex: 1, connected: true, ready: true }], members: [{ id: '1', name: 'A', seatIndex: 0, connected: true, ready: true }, { id: '2', name: 'B', seatIndex: 1, connected: true, ready: true }], hands: {}, status: 'waiting', roomState: 'READY', matchState: 'CREATED', stake: 25, stakeReserved: false, events: [] } as any);
+    const refused = await read(await blockedRoom.fetch(request('/start', '1')));
+    expect(refused.status).toBe(409); expect(balances.get(1)).toBe(100); expect(balances.get(2)).toBe(0);
+  });
+
+  it('stores room chat under the authenticated seat, enforces message limits, and accepts only quick reactions', async () => {
+    const { room, storage } = makeRoom();
+    await room.save({ roomId: 'CHAT01', name: 'Chat test', gameType: 'sam', visibility: 'public', maxPlayers: 2, owner: 'a', players: [{ id: 'a', name: 'Alice' }, { id: 'b', name: 'Bob' }], members: [{ id: 'a' }, { id: 'b' }], hands: {}, status: 'playing', events: [], chatMessages: [] } as any);
+    let attachment: any = { id: 'a' };
+    const socket = { deserializeAttachment: () => attachment, serializeAttachment: (next: unknown) => { attachment = next; }, send: () => undefined };
+    await room.webSocketMessage(socket as any, JSON.stringify({ type: 'chat', text: '<script>alert(1)</script>' }));
+    let state = await storage.get('state') as any;
+    expect(state.chatMessages[0]).toMatchObject({ name: 'Alice', playerId: 'a', text: '<script>alert(1)</script>' });
+    expect(state.chatMessages[0].text).toHaveLength(25);
+    await room.webSocketMessage(socket as any, JSON.stringify({ type: 'reaction', emoji: String.fromCodePoint(0x1F602) }));
+    state = await storage.get('state') as any;
+    expect(state.chatMessages).toHaveLength(1);
+    attachment = { id: 'a', lastChatAt: Date.now() - 1000 };
+    await room.webSocketMessage(socket as any, JSON.stringify({ type: 'reaction', emoji: String.fromCodePoint(0x1F602) }));
+    state = await storage.get('state') as any;
+    expect(state.chatMessages.at(-1)).toMatchObject({ type: 'reaction', emoji: String.fromCodePoint(0x1F602), name: 'Alice' });
+  });
+
   it('persists a finished round before profile sync and retries D1 failures from the alarm', async () => {
     let failHistoryWrite = true;
     let successfulHistoryWrites = 0;
