@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
-import worker from '../../worker.js';
+import worker, { GameRoom } from '../../worker.js';
 
 beforeAll(() => {
   if (!crypto.subtle.timingSafeEqual) Object.defineProperty(crypto.subtle, 'timingSafeEqual', {
@@ -76,6 +76,17 @@ class AuthDb {
     try { for (const statement of statements) { results.push(await statement.run()); if (this.failBatchAfterFirst && results.length === 1) { this.failBatchAfterFirst = false; throw new Error('simulated batch failure'); } } return results; }
     catch (error) { this.users = users; this.sessions = sessions; throw error; }
   }
+}
+
+class RoomStorage {
+  values = new Map();
+  alarmAt = null;
+  async get(key) { const value = this.values.get(key); return value === undefined ? undefined : structuredClone(value); }
+  async put(values) { for (const [key, value] of Object.entries(values)) this.values.set(key, structuredClone(value)); }
+  async delete(key) { return this.values.delete(key); }
+  async getAlarm() { return this.alarmAt; }
+  async setAlarm(value) { this.alarmAt = value; }
+  async deleteAlarm() { this.alarmAt = null; }
 }
 
 function request(path, { method = 'GET', body, cookie } = {}) {
@@ -304,6 +315,67 @@ describe('authentication and cross-device session flow', () => {
     expect(response.status).toBe(403);
     expect(forwardedUserId).toBe('1');
     expect(await response.json()).toMatchObject({ error: 'You are not a member of this room.' });
+  });
+
+  it('completes an authenticated room lifecycle through the public Worker routes', async () => {
+    const db = new AuthDb();
+    const ownerRegister = await worker.fetch(request('/api/register', { method: 'POST', body: { username: 'roomowner', password: 'correct-horse-42' } }), { DB: db });
+    const guestRegister = await worker.fetch(request('/api/register', { method: 'POST', body: { username: 'roomguest', password: 'correct-horse-42' } }), { DB: db });
+    const ownerCookie = ownerRegister.headers.get('set-cookie').split(';')[0];
+    const guestCookie = guestRegister.headers.get('set-cookie').split(';')[0];
+    const storage = new RoomStorage();
+    const sockets = [];
+    const ctx = { storage, getWebSockets: () => sockets, acceptWebSocket: socket => sockets.push(socket) };
+    const room = new GameRoom(ctx, { DB: db });
+    let roomId;
+    const ROOMS = {
+      idFromName: id => { roomId = id; return id; },
+      get: () => ({ fetch: req => room.fetch(req) }),
+    };
+    const env = { DB: db, ROOMS };
+
+    const created = await worker.fetch(request('/api/rooms', { method: 'POST', body: { gameType: 'tienlen', maxPlayers: 2 }, cookie: ownerCookie }), env);
+    expect(created.status).toBe(200);
+    expect(roomId).toMatch(/^[A-Z0-9]{10}$/);
+    const joined = await worker.fetch(request(`/api/rooms/${roomId}/join`, { method: 'POST', body: {}, cookie: guestCookie }), env);
+    expect(joined.status).toBe(200);
+
+    const connected = await storage.get('state');
+    for (const player of connected.players) player.connected = true;
+    for (const member of connected.members) member.connected = true;
+    await storage.put({ state: connected });
+
+    for (const cookie of [ownerCookie, guestCookie]) {
+      expect((await worker.fetch(request(`/api/rooms/${roomId}/ready`, { method: 'POST', body: {}, cookie }), env)).status).toBe(200);
+    }
+    const started = await worker.fetch(request(`/api/rooms/${roomId}/start`, { method: 'POST', body: {}, cookie: ownerCookie }), env);
+    expect(started.status).toBe(200);
+    const startView = await started.json();
+    expect(startView.room).toMatchObject({ status: 'playing', matchState: 'PLAYING' });
+    const state = await storage.get('state');
+    const actorId = state.currentTurnPlayerId;
+    const actorCookie = String(actorId) === '1' ? ownerCookie : guestCookie;
+    const actorView = await worker.fetch(request(`/api/rooms/${roomId}/state`, { cookie: actorCookie }), env);
+    const actor = await actorView.json();
+    const opening = actor.openingCard || actor.hand[0];
+    const play = await worker.fetch(request(`/api/rooms/${roomId}/play`, { method: 'POST', body: { cards: [opening] }, cookie: actorCookie }), env);
+    expect(play.status).toBe(200);
+    const afterPlay = await play.json();
+    expect(afterPlay.room.table.cards).toEqual([opening]);
+
+    const nextId = (await storage.get('state')).currentTurnPlayerId;
+    const nextCookie = String(nextId) === '1' ? ownerCookie : guestCookie;
+    const pass = await worker.fetch(request(`/api/rooms/${roomId}/pass`, { method: 'POST', body: {}, cookie: nextCookie }), env);
+    expect(pass.status).toBe(200);
+
+    const leaveCookie = nextCookie === ownerCookie ? guestCookie : ownerCookie;
+    const leave = await worker.fetch(request(`/api/rooms/${roomId}/leave`, { method: 'POST', body: {}, cookie: leaveCookie }), env);
+    expect(leave.status).toBe(200);
+    const finalState = await storage.get('state');
+    const leaver = finalState.players.find(player => String(player.id) === (leaveCookie === ownerCookie ? '1' : '2'));
+    expect(leaver.forfeited).toBe(true);
+    expect(finalState.players).toHaveLength(2);
+    expect(finalState.members).toHaveLength(1);
   });
 
   it('forwards idempotency metadata but strips caller-controlled internal timeout/admin headers', async () => {

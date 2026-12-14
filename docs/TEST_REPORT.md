@@ -171,3 +171,9 @@ Chromium Playwright was available through the local Python environment and used 
 - Retried room/profile/lobby projection failures emit structured JSON events with retry phase and attempt. Logs omit raw request paths, identity, exception text, tokens and card data.
 - Full suite: 145 tests across 12 files passed. Strict typecheck, Worker syntax, diff check, Wrangler dry-run and `npm audit --audit-level=moderate` passed (zero findings).
 - Production D1 `time-travel info` returned a current bookmark. The account's retention tier is unknown and no restore was performed; production recovery remains unverified. Cloudflare log delivery, retention and alerting also remain unverified.
+
+## Authenticated public room lifecycle route (2026-12-14)
+
+- Added a Worker integration test with two separately registered accounts and a real `GameRoom` backed by deterministic in-memory DO storage. Both clients enter through public authenticated routes: owner creates, guest joins by code, both ready, owner starts, the opening-card owner plays, the next player passes, and a player leaves during the active match.
+- The test verifies the active departure preserves the match roster/seat with forfeited state and removes that user's active room membership. This exercises the Worker session identity forwarding and DO actions together; it does not simulate actual WebSockets, network reconnect, close/host-transfer routes, or lifecycle races.
+- Full suite: 146 tests across 12 files passed. Typecheck, Worker syntax and diff check passed. This test-only change does not alter the deployed Worker.
