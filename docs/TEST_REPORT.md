@@ -164,3 +164,10 @@ Chromium Playwright was available through the local Python environment and used 
 - API integration test paginates 32 tied-timestamp rooms across two pages, verifies no gap/duplicate at the boundary, checks the terminal cursor and malformed input. Authenticated API suite: 18 tests; full suite: 144 tests in 12 files.
 - D1 migration `0010_public_room_cursor_index.sql` applied remotely. Wrangler reports no pending migrations; remote `PRAGMA index_list('rooms')` confirms `idx_rooms_public_cursor`.
 - Typecheck, Worker/app syntax, diff check, dependency audit and Wrangler dry-run pass. Browser UI interaction could not be inspected: the required in-app browser runtime reported no available browser session. Production UI acceptance remains open.
+
+## Worker failure logging and D1 recovery audit (2026-12-14)
+
+- The Worker now awaits the asset/route handler inside its request boundary. Rejected asset promises return a generic 500 and emit one structured JSON error containing request ID, coarse route label, method, status and duration. Integration coverage injects an exception containing sensitive text and a token query parameter and verifies neither is logged.
+- Retried room/profile/lobby projection failures emit structured JSON events with retry phase and attempt. Logs omit raw request paths, identity, exception text, tokens and card data.
+- Full suite: 145 tests across 12 files passed. Strict typecheck, Worker syntax, diff check, Wrangler dry-run and `npm audit --audit-level=moderate` passed (zero findings).
+- Production D1 `time-travel info` returned a current bookmark. The account's retention tier is unknown and no restore was performed; production recovery remains unverified. Cloudflare log delivery, retention and alerting also remain unverified.

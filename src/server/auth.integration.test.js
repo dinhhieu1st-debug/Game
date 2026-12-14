@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import worker from '../../worker.js';
 
 beforeAll(() => {
@@ -361,5 +361,23 @@ describe('authentication and cross-device session flow', () => {
 
     const malformed = await worker.fetch(request('/api/rooms?cursor=not-a-cursor', { cookie }), { DB: db });
     expect(malformed.status).toBe(400);
+  });
+
+  it('emits structured 5xx logs without request paths or exception details', async () => {
+    const logger = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      const response = await worker.fetch(new Request('https://game.test/private?token=secret-request-token'), {
+        ASSETS: { fetch: async () => { throw new Error('sensitive database and account details'); } },
+      });
+      expect(response.status).toBe(500);
+      expect(logger).toHaveBeenCalledOnce();
+      const entry = JSON.parse(logger.mock.calls[0][0]);
+      expect(entry).toMatchObject({ service: 'game-worker', event: 'request_failed', route: 'asset', method: 'GET', status: 500 });
+      expect(entry.requestId).toBeTruthy();
+      expect(JSON.stringify(entry)).not.toContain('secret-request-token');
+      expect(JSON.stringify(entry)).not.toContain('sensitive database');
+    } finally {
+      logger.mockRestore();
+    }
   });
 });
