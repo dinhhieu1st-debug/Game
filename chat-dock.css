@@ -16,6 +16,8 @@
 .table-chat~.center-play{max-width:calc(100% - 300px)}
 .table-chat.is-collapsed~.center-play{max-width:none}
 body[data-view="table"] .opponent-c{top:76px}
+.table[data-player-count="2"] .opponent-a,.table[data-player-count="2"] .opponent-b,.table[data-player-count="2"] .opponent-c,.table[data-player-count="3"] .opponent-a,.table[data-player-count="3"] .opponent-b,.table[data-player-count="3"] .opponent-c,.table[data-player-count="4"] .opponent-a,.table[data-player-count="4"] .opponent-b,.table[data-player-count="4"] .opponent-c{top:76px}
+.table[data-player-count="5"] .opponent-a,.table[data-player-count="5"] .opponent-b{top:max(76px,22vh)}
 #tableView:has(.table-chat:not(.is-collapsed)) .opponent-b{right:310px;left:auto}
 #tableView:has(.table-chat:not(.is-collapsed)) .opponent-d{right:310px}
 @media(max-width:900px){.table-chat{top:56px;right:8px;width:200px;min-width:0;height:clamp(160px,36vh,240px)}.table-chat.is-collapsed{top:auto;right:12px;bottom:18px;width:54px;height:54px}.table-chat.is-collapsed>.chat-bubble{width:54px;height:54px}#tableView:has(.table-chat:not(.is-collapsed)) .opponent-b{right:220px}#tableView:has(.table-chat:not(.is-collapsed)) .opponent-d{right:220px}body[data-view="table"] .opponent-c{top:58px}}
