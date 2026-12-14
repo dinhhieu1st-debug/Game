@@ -1,6 +1,6 @@
 # UI Design System · Premium Game Lounge
 
-Design tokens có triển khai trong `premium.css`; các component dùng lại hiện có gồm Button, Input/Select, Tab, Room row, Avatar, Card, Panel, Toast và age notice. Danh mục dưới đây mô tả đúng phạm vi hiện có.
+Design tokens and the private members lounge theme are implemented in `lounge.css` over the shared component foundation in `premium.css`. The visual language uses ink, emerald felt, champagne brass and warm ivory. It applies to account, lobby, room, table, community, profile, rewards and administration views. No monetary wager or cash value is presented.
 
 ## Tokens
 
