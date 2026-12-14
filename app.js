@@ -3,10 +3,11 @@ const values=['3','4','5','6','7','8','9','10','J','Q','K','A','2'];
 let hand=[];
 let preferredHandOrder=null,preferredHandRoomId=null,preferredHandRoundId=null;
 function handCardKey(card){return `${card.value}|${card.suit}`}
+function sortHandCards(cards){const suitOrder={'♠':0,'♣':1,'♦':2,'♥':3};return [...cards].sort((a,b)=>values.indexOf(a.value)-values.indexOf(b.value)||(suitOrder[a.suit]??9)-(suitOrder[b.suit]??9))}
 function applyPreferredHandOrder(cards,room){
   if(!Array.isArray(cards))return cards;
   if(preferredHandRoomId!==room?.roomId||preferredHandRoundId!==(room?.roundId??null)){preferredHandOrder=null;preferredHandRoomId=room?.roomId||null;preferredHandRoundId=room?.roundId??null}
-  if(!preferredHandOrder)return cards;
+  if(!preferredHandOrder)return sortHandCards(cards);
   const positions=new Map(preferredHandOrder.map((key,index)=>[key,index]));
   return cards.map((card,index)=>({card,index,position:positions.get(handCardKey(card))??Number.MAX_SAFE_INTEGER}))
     .sort((a,b)=>a.position-b.position||a.index-b.index).map(item=>item.card);

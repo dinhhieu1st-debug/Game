@@ -34,7 +34,8 @@ function offlineRoomView() {
 }
 
 function renderPractice() {
-  hand = localPractice.players[0].hand;
+  hand = sortHandCards(localPractice.players[0].hand);
+  localPractice.players[0].hand = hand;
   currentOpeningCard = localPractice.mustOpen && localPractice.turn === 0 ? localPractice.openingCard : null;
   renderHand();
   renderServerTable(offlineRoomView());
