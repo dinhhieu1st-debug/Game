@@ -50,3 +50,9 @@
 @media(prefers-reduced-motion:reduce) {
   .auth-brand .brand-card { animation:none !important; }
 }
+.auth-brand #authSlogan {
+  min-height: 2.12em;
+  white-space: pre-line;
+  transition: opacity 320ms ease,transform 320ms ease;
+}
+.auth-brand #authSlogan.is-changing { opacity:0; transform:translateY(9px); }

@@ -88,3 +88,24 @@ document.querySelector("#leaveTableBtn").addEventListener("click",()=>{if(curren
 document.querySelector("#closeTableBtn").addEventListener("click",async()=>{const room=currentRoom;if(!room||room.status!=="finished"||String(room.owner)!==String(me().id))return;const ok=await confirmRoomAction(room,{title:"Kết thúc phòng?",message:"Đóng phòng và đưa tất cả người chơi về danh sách phòng. Ván đã kết thúc nên kết quả vẫn được giữ.",label:"Kết thúc phòng"});if(!ok)return;const button=document.querySelector("#closeTableBtn");button.disabled=true;try{await apiRoom("/"+encodeURIComponent(room.roomId)+"/close",{});currentRoom=null;disconnectRoomSocket();sessionStorage.removeItem("samRoomId");showView("online");await refreshRooms()}catch(error){notify(error.message);button.disabled=false}});
 async function requestTableFullscreen(){try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();if(screen.orientation?.lock)await screen.orientation.lock("landscape").catch(()=>{});}catch{notify("Trình duyệt chưa cho phép toàn màn hình. Bạn có thể xoay ngang để tiếp tục.")}}
 document.querySelector("#fullscreenBtn").addEventListener("click",requestTableFullscreen);document.querySelector("#rotateFullscreenBtn").addEventListener("click",requestTableFullscreen);
+const authSloganNode=document.querySelector('#authSlogan');
+if(authSloganNode&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+  const authSlogans=[
+    'Nếu bạn muốn đi xa\nhãy tập nhìn xa.',
+    'Đường dài bắt đầu\ntừ một nước đi.',
+    'Bình tĩnh quan sát,\ntự tin ra bài.',
+    'Mỗi ván mới,\nthêm một góc nhìn.',
+    'Đi xa hơn\nkhi đi cùng bạn bè.',
+    'Chiến thuật tốt\nbắt đầu từ kiên nhẫn.'
+  ];
+  let authSloganIndex=0;
+  window.setInterval(()=>{
+    if(document.visibilityState!=='visible'||authScreen.style.display==='none')return;
+    authSloganNode.classList.add('is-changing');
+    window.setTimeout(()=>{
+      authSloganIndex=(authSloganIndex+1)%authSlogans.length;
+      authSloganNode.textContent=authSlogans[authSloganIndex];
+      authSloganNode.classList.remove('is-changing');
+    },320);
+  },6200);
+}
