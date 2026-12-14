@@ -11,4 +11,4 @@ This describes the implemented default variant. Many tables differ on cut rules,
 - First player to empty their hand wins. Remaining-card scoring awards the winner the sum of other players' remaining cards; losers lose their remaining-card count. This is non-cash practice scoring.
 - No special instant wins, betting, deposits, withdrawals or cash conversion are implemented for this mode.
 
-The active game implementation is in `src/game/TienLenEngine.ts`; a round does not store a rule version yet.
+The active game implementation is in `src/game/TienLenEngine.ts`; new rounds store and expose `rulesVersion: tienlen-mien-nam-v1`. This marker identifies the encoded house rules, not a signed-off regional standard.

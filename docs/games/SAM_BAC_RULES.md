@@ -2,7 +2,7 @@
 
 This records the implementation, not a claim that all Sâm Bắc tables use these rules. Local variants must be configured and disclosed before a round begins.
 
-- 2–4 players; 10 cards per player; standard 52-card deck.
+- 2–5 players; 10 cards per player; standard 52-card deck. The Worker accepts Sâm room sizes 2, 3, 4 and 5.
 - Ranks order 3 through A then 2. The current Sâm engine compares combination rank and does not use suit to break ties.
 - Singles, pairs, triples, four of a kind and straights of at least three are recognized. A-2-3 is recognized as the low straight; K-A-2 is invalid.
 - Same type and same length are required to beat the previous combination, except a four of a kind can cut a single 2 or pair of 2s. Higher rank wins; a higher four of a kind beats a lower one.
@@ -12,4 +12,4 @@ This records the implementation, not a claim that all Sâm Bắc tables use thes
 - A final play containing a 2 is rejected. Remaining-card scoring includes penalties for 2s and quads; exact values are in `SamLocEngine.calculateSettlement` and are practice points only.
 - When all opponents pass, the last trick is cleared and lead returns to the player who made that trick.
 
-**Not yet specified as a versioned configuration:** player-count-specific deal order, every local special case, whether all instant-win variants are accepted, pass/finish edge cases, timeout behavior, and a signed-off rules version. No active round currently records `rulesVersion`.
+**Current version marker:** newly started Sâm rounds store and expose `rulesVersion: sam-bac-v1`. The marker identifies the encoded house rules; it is not a signed-off regional standard. Still open: player-count-specific deal order, every local special case, whether all instant-win variants are accepted, pass/finish edge cases, timeout behavior, and a community-approved rules profile.

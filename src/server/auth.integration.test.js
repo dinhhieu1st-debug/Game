@@ -384,7 +384,7 @@ describe('authentication and cross-device session flow', () => {
     const started = await worker.fetch(request(`/api/rooms/${roomId}/start`, { method: 'POST', body: {}, cookie: ownerCookie }), env);
     expect(started.status).toBe(200);
     const startView = await started.json();
-    expect(startView.room).toMatchObject({ status: 'playing', matchState: 'PLAYING' });
+    expect(startView.room).toMatchObject({ status: 'playing', matchState: 'PLAYING', rulesVersion: 'tienlen-mien-nam-v1' });
     const state = await storage.get('state');
     const actorId = state.currentTurnPlayerId;
     const actorCookie = String(actorId) === '1' ? ownerCookie : guestCookie;
