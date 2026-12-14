@@ -51,6 +51,26 @@ function presentProfile(profile) {
 }
 
 export async function profileRoutes(req, env, url, getUser) {
+  if (url.pathname === '/api/welcome-gift' && req.method === 'GET') {
+    const user = await getUser();
+    if (!user) return reply({ error: 'Chưa đăng nhập.' }, 401);
+    const status = await env.DB.prepare("SELECT EXISTS(SELECT 1 FROM notifications WHERE id=? AND user_id=? AND kind='welcome-offer') AS offered,EXISTS(SELECT 1 FROM notifications WHERE id=? AND user_id=? AND kind='welcome-claim') AS claimed").bind(`welcome-offer-${user.id}`, user.id, `welcome-claim-${user.id}`, user.id).first();
+    return reply({ available: !!status?.offered && !status?.claimed, claimed: !!status?.claimed });
+  }
+
+  if (url.pathname === '/api/welcome-gift/claim' && req.method === 'POST') {
+    const user = await getUser();
+    if (!user) return reply({ error: 'Chưa đăng nhập.' }, 401);
+    const grant = 1_000_000_000;
+    const results = await env.DB.batch([
+      env.DB.prepare("INSERT OR IGNORE INTO notifications(id,user_id,kind,payload) SELECT 'welcome-claim-'||id,id,'welcome-claim','{}' FROM users WHERE id=? AND EXISTS(SELECT 1 FROM notifications WHERE id='welcome-offer-'||? AND user_id=? AND kind='welcome-offer')").bind(user.id, user.id, user.id),
+      env.DB.prepare('UPDATE users SET coins=coins+? WHERE id=? AND changes()=1 AND coins<=?').bind(grant, user.id, 9_007_199_254_740_000 - grant),
+    ]);
+    if (!results[0]?.meta?.changes || !results[1]?.meta?.changes) return reply({ error: 'Quà chào mừng không còn khả dụng.' }, 409);
+    const balance = await env.DB.prepare('SELECT coins FROM users WHERE id=?').bind(user.id).first();
+    return reply({ ok: true, granted: grant, balance: balance?.coins });
+  }
+
   if (url.pathname === '/api/account/sessions' && req.method === 'GET') {
     const user = await getUser();
     if (!user) return reply({ error: 'Chưa đăng nhập.' }, 401);

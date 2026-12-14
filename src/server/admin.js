@@ -36,7 +36,7 @@ export async function adminRoutes(req,env,url,getUser){
     }
     if(action==='adjust'){
       const currency=String(data.currency||''),delta=Number(data.delta);if(!['coins','style_points'].includes(currency)||!Number.isSafeInteger(delta)||delta===0||Math.abs(delta)>1000000)return reply({error:'Choose coins or style points and an integer adjustment between -1,000,000 and 1,000,000.'},400);
-      const maximum=1000000000,details=JSON.stringify({currency,delta,reason});let result;
+      const maximum=9007199254740000,details=JSON.stringify({currency,delta,reason});let result;
       if(currency==='coins')result=await env.DB.batch([
         env.DB.prepare('UPDATE users SET coins=coins+? WHERE id=? AND coins+? BETWEEN 0 AND ?').bind(delta,targetId,delta,maximum),
         env.DB.prepare("INSERT INTO admin_logs(admin_id,action,target_type,target_id,details) SELECT ?,?,?,?,? WHERE changes()=1").bind(user.id,'adjust-coins','user',String(targetId),details),

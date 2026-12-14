@@ -192,6 +192,7 @@ describe('authentication and cross-device session flow', () => {
     expect(stored).toMatch(/^pbkdf2\$100000\$/);
     expect(stored).not.toContain('correct-horse-42');
     expect(db.sessions.size).toBe(1);
+    expect(db.notifications).toContainEqual({ id: 'welcome-offer-1', user_id: 1, kind: 'welcome-offer', payload: '{}' });
   });
 
   it('authenticates on another request, rejects wrong passwords, and invalidates logout sessions', async () => {
@@ -436,7 +437,7 @@ describe('authentication and cross-device session flow', () => {
     expect(accepted.status, await accepted.clone().text()).toBe(200);
     expect(db.invitations.get(invitationId)).toMatchObject({ to_user: 2, room_id: roomId, status: 'accepted' });
     expect((await storage.get('state')).members.map(member => member.id)).toEqual(['1', '2']);
-    expect(db.notifications).toHaveLength(1);
+    expect(db.notifications.filter(notification => notification.kind === 'room-invitation')).toHaveLength(1);
   });
 
   it('enforces waiting-room host transfer, kick and close through authenticated routes', async () => {
