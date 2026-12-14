@@ -83,8 +83,11 @@ function renderRoundSummary(room) {
 
 const samControls = document.createElement('div');
 samControls.className = 'sam-controls hidden';
-samControls.innerHTML = '<button type="button" class="primary" id="samCall">Báo Sâm</button><button type="button" class="secondary" id="samDecline">Không Sâm</button><span id="samCountdown"></span>';
-document.querySelector('.actions')?.prepend(samControls);
+samControls.setAttribute('role', 'group');
+samControls.setAttribute('aria-label', 'Lựa chọn báo Sâm');
+samControls.innerHTML = '<div class="sam-controls-copy"><b>Bạn có muốn báo Sâm?</b><small>Chọn trước khi ván bắt đầu. Nếu không có ai báo, người đi đầu sẽ mở ván.</small></div><div class="sam-controls-actions"><button type="button" class="primary" id="samCall">Báo Sâm</button><button type="button" class="secondary" id="samDecline">Không Sâm</button></div><div class="sam-controls-status"><span id="samProgress"></span><span id="samCountdown" aria-live="off"></span></div>';
+const centerPlay = document.querySelector('.center-play');
+if (centerPlay) centerPlay.insertBefore(samControls, document.querySelector('#lastPlay'));
 
 async function chooseSam(choice) {
   if (!currentRoom || currentRoom.roomId === 'OFFLINE') return notify('Báo Sâm chỉ có trong phòng online.');
@@ -139,8 +142,10 @@ renderServerTable = function (room) {
   document.querySelector('#samDecline').disabled = !open || room.samDecision !== null;
   document.querySelector('#samCall').textContent = room?.samDecision === true ? 'Đã báo Sâm' : 'Báo Sâm';
   document.querySelector('#samDecline').textContent = room?.samDecision === false ? 'Đã chọn không Sâm' : 'Không Sâm';
+  const samProgress = document.querySelector('#samProgress');
+  if (samProgress) samProgress.textContent = open ? `Đã chọn ${room.samVoteCount || 0}/${room.samPlayerCount || room.players.length} người` : '';
   updateSamClock(open ? room.samDeadline : null);
-  if (open) document.querySelector('#turnNote').textContent = room.samDecision === null ? 'Bạn có thể báo Sâm trước khi ván bắt đầu.' : 'Đã ghi nhận lựa chọn, đang chờ người chơi khác.';
+  if (open) document.querySelector('#turnNote').textContent = room.samDecision === null ? 'Ván Sâm sắp bắt đầu' : 'Đã ghi nhận lựa chọn của bạn';
   else if (room?.samCaller) {
     const caller = room.players.find(player => String(player.id) === String(room.samCaller));
     document.querySelector('#turnNote').textContent = `Báo Sâm: ${caller?.name || ''} · đánh được hết bài mà không bị chặn để thắng.`;

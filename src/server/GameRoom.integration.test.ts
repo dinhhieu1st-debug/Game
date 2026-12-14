@@ -836,6 +836,8 @@ describe('GameRoom lifecycle integration', () => {
     const replay = await read(await room.fetch(decision()));
     expect(replay.status).toBe(200);
     expect(replay.body.samDecision).toBe(true);
+    expect(replay.body.room.samVoteCount).toBe(1);
+    expect(replay.body.room.samPlayerCount).toBe(2);
     const conflicting = new Request('https://room/sam-decision', { method: 'POST', headers: { 'x-uid': 'a', 'content-type': 'application/json', 'x-action-id': 'sam-decision-0001', 'x-match-id': 'match-sam-replay' }, body: JSON.stringify({ choice: 'pass' }) });
     expect((await room.fetch(conflicting)).status).toBe(409);
     const updated = await storage.get('state') as any;
