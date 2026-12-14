@@ -255,6 +255,26 @@ describe('GameRoom lifecycle integration', () => {
     expect(started.body.room.status).toBe('playing');
   });
 
+  it('uses persisted match state to reject a start even when the legacy status says waiting', async () => {
+    const { room, storage } = makeRoom();
+    await createAndJoin(room, 2);
+    const state = await storage.get('state') as any;
+    for (const player of state.players) { player.connected = true; player.ready = true; }
+    for (const member of state.members) { member.connected = true; member.ready = true; }
+    await room.save(state);
+
+    const inconsistent = await storage.get('state') as any;
+    inconsistent.matchState = 'DEALING';
+    await storage.put('state', inconsistent);
+    const response = await room.fetch(request('/start', 'a', 'POST', {}));
+
+    expect(response.status).toBe(409);
+    const unchanged = await storage.get('state') as any;
+    expect(unchanged).toMatchObject({ status: 'waiting', roomState: 'READY', matchState: 'DEALING' });
+    expect(unchanged.matchId).toBeUndefined();
+    expect(unchanged.hands).toEqual({});
+  });
+
   it('does not mark a player disconnected when an older tab closes after a replacement socket is live', async () => {
     const { room, storage, sockets } = makeRoom();
     await createAndJoin(room);

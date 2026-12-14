@@ -115,8 +115,10 @@ export function leaveRoom<T extends RoomLifecycleState>(state: T, userId: string
 }
 
 export function roomCanStart(state: RoomLifecycleState, maxPlayers: number) {
-  return state.status === 'waiting'
-    && (!state.roomState || state.roomState === 'READY')
+  const roomReady = state.roomState ? state.roomState === 'READY' : state.status === 'waiting';
+  const matchReady = state.matchState ? ['CREATED', 'FINISHED'].includes(String(state.matchState)) : true;
+  return roomReady
+    && matchReady
     && roomPlayersReady(state, maxPlayers);
 }
 

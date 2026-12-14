@@ -145,4 +145,12 @@ describe('room lifecycle policies', () => {
     expect(roomCanStart({ ...ready, status: 'playing' }, 4)).toBe(false);
     expect(roomCanStart({ ...ready, members: [{ id: 'a', connected: true, ready: true }, { id: 'b', connected: false, ready: true }] }, 4)).toBe(false);
   });
+
+  it('uses persisted room and match states for start eligibility when available', () => {
+    const ready = { ...waitingRoom(), roomState: 'READY', matchState: 'CREATED', players: waitingRoom().players.map(player => ({ ...player, connected: true, ready: true })), members: waitingRoom().players.map(player => ({ ...player, connected: true, ready: true })) };
+    expect(roomCanStart({ ...ready, status: 'playing' }, 4)).toBe(true);
+    expect(roomCanStart({ ...ready, matchState: 'DEALING' }, 4)).toBe(false);
+    expect(roomCanStart({ ...ready, roomState: 'IN_GAME' }, 4)).toBe(false);
+    expect(roomCanStart({ ...ready, matchState: 'FINISHED' }, 4)).toBe(true);
+  });
 });
