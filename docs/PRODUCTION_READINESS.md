@@ -88,3 +88,11 @@ See `RELEASE_READINESS.md` and `IMPLEMENTATION_ROADMAP.md`. Do not characterize 
 - GitHub Actions CI run `49187691101` passed. Production `/`, `/app.js`, and `/premium.css` returned 200; the HTML and JavaScript responses contain the pagination control and loader. `/api/health` returned 200, unauthenticated `/api/rooms` returned 401, and `/worker.js` returned 404.
 - D1 migration `0010_public_room_cursor_index.sql` is applied; Wrangler reports no pending migrations. The remote index was confirmed by `PRAGMA index_list('rooms')`.
 - No authenticated production room was created or changed. The in-app browser runtime reported no available browser, so visible interaction and authenticated production pagination remain unverified.
+
+## Privacy-filtered Worker logging deployment (2026-12-14)
+
+- Source commit `dd07e61` deployed as Worker Version `06455ede-ff0e-4aaa-aaaf-7ff9a996ffe5` to `https://ame.dinhhieu1st.workers.dev`.
+- GitHub Actions CI run `49188548661` passed tests, typecheck, syntax and dependency audit. The full suite has 145 passing tests across 12 files.
+- Production `/api/health`, `/`, `/app.js`, and `/premium.css` returned 200. `/worker.js` returned 404. The working tree was clean after deployment.
+- Local injected-failure tests verify a generic 500 and structured logs without request token or exception text. Production log delivery, retention and alerting were not verified; no live failure was induced.
+- D1 Time Travel info returned a bookmark. Retention tier and restore rehearsal remain unknown/unverified; no production restore was attempted.
