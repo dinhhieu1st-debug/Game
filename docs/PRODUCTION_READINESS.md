@@ -74,3 +74,10 @@ See `RELEASE_READINESS.md` and `IMPLEMENTATION_ROADMAP.md`. Do not characterize 
 - GitHub Actions CI run `49186251051` passed. Local evidence: 141 tests across 12 files, strict typecheck, Worker syntax, zero dependency audit findings, and Wrangler dry-run.
 - Production `/api/health` returned `200 {"ok":true}`; `/worker.js` returned 404, so the server entrypoint remains private. No production game room or D1 failure was induced.
 - The new D1 profile/history outbox is locally fault-injection tested. Live D1 outage/alarm delivery, physical-device acceptance and the remaining master-spec items remain open.
+
+## Persisted-phase action guard deployment (2026-12-14)
+
+- Source commit `effc86d` is deployed as Worker Version `cd30ed16-3781-40a1-ad7c-a69e79a7e3aa`.
+- GitHub Actions CI run `49186692012` passed; local suite has 143 passing tests, with typecheck, Worker syntax, diff check and Wrangler dry-run also passing.
+- Production `/api/health` returned 200 and `/worker.js` returned 404. No production room was created or mutated for this check.
+- This deployment gates join/rematch/Sâm/play/pass on persisted phases alongside compatibility status. Full state-machine migration and production gameplay acceptance remain open.
