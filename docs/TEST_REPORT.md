@@ -133,3 +133,10 @@ Chromium Playwright was available through the local Python environment and used 
 - Deployed Worker `82e59e9f-d9b6-4cc1-b5d1-84370abd0f40` (source `0f55542`) registered a unique temporary account and issued two login sessions. The authenticated listing returned both, marked only the calling session as current, and contained no session token/hash fields.
 - Revoking other sessions returned 200 with one revoked; the current session remained valid, the other returned 401, and repeating the revoke returned zero changes. The temporary account was deleted and a remote D1 count confirmed zero remaining.
 - Production `/api/health`, `/index.html`, versioned `/profile.js`, and `/profile.css` returned 200. Browser automation was unavailable (`agent.browsers.list()` returned no connected browser), so the rendered profile panel and its confirmation interaction remain unverified.
+
+## Completed-round D1 failure recovery (2026-12-14)
+
+- Game completion now persists the authoritative finished snapshot and a profile-sync outbox marker before projecting history, XP, streaks, and achievements into D1.
+- A failed D1 batch leaves the round result intact and schedules a capped-backoff Durable Object alarm. Retried per-player history inserts are idempotent; successful projection clears the marker.
+- Regression coverage injects the first D1 write failure, reads back the persisted winner/results, then fires the DO alarm and verifies the round is recorded once. The focused GameRoom/profile-history set passes 40 tests; the full suite passes 141 tests. Typecheck, Worker syntax, diff check and Wrangler dry-run pass.
+- This is local fault-injection evidence. Production D1 outage/alarm behavior is not induced or claimed.

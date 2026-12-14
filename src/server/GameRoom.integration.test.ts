@@ -47,6 +47,48 @@ async function createAndJoin(room: GameRoom, maxPlayers = 4) {
 }
 
 describe('GameRoom lifecycle integration', () => {
+  it('persists a finished round before profile sync and retries D1 failures from the alarm', async () => {
+    let failHistoryWrite = true;
+    let successfulHistoryWrites = 0;
+    const DB = {
+      prepare(sql: string) {
+        return {
+          bind: (...params: unknown[]) => ({
+            first: async () => sql === 'SELECT username FROM users WHERE id=?' ? { username: `player-${params[0]}` } : null,
+            run: async () => ({ meta: { changes: 1 } }),
+          }),
+        };
+      },
+      batch: async () => {
+        if (failHistoryWrite) throw new Error('simulated completed-round D1 failure');
+        successfulHistoryWrites++;
+        return [{ meta: { changes: 1 } }, { meta: { changes: 1 } }, { meta: { changes: 1 } }];
+      },
+    };
+    const { room, storage } = makeRoom({ DB });
+    const finished = {
+      roomId: 'ROUND01', name: 'Finished round', gameType: 'sam', visibility: 'public', maxPlayers: 2,
+      owner: '1', players: [{ id: '1', name: 'A', seatIndex: 0 }, { id: '2', name: 'B', seatIndex: 1 }],
+      members: [{ id: '1' }, { id: '2' }], hands: { 1: [], 2: [{ value: '3', suit: '♠' }] },
+      roundId: 'round-outbox-1', roundWinner: '1', results: [{ id: '1', delta: 10 }, { id: '2', delta: -10 }],
+      status: 'finished', events: [],
+    };
+
+    await room.save(finished as any);
+    const afterD1Failure = await storage.get('state') as any;
+    expect(afterD1Failure).toMatchObject({ status: 'finished', roundWinner: '1', profileSyncPending: true });
+    expect(afterD1Failure.results).toEqual(finished.results);
+
+    failHistoryWrite = false;
+    afterD1Failure.profileSyncAt = Date.now() - 1;
+    await storage.put('state', afterD1Failure);
+    await room.alarm();
+    const recovered = await storage.get('state') as any;
+    expect(recovered).toMatchObject({ status: 'finished', recordedRoundId: 'round-outbox-1' });
+    expect(recovered).not.toHaveProperty('profileSyncPending');
+    expect(successfulHistoryWrites).toBe(2);
+  });
+
   it('retries transient alarm writes and repairs an alarm missed after state persistence', async () => {
     const { room, storage } = makeRoom();
     storage.failAlarmAttempts = 3;
