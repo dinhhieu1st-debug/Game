@@ -1,0 +1,305 @@
+/* experience.css */
+:root {
+  --club-ink:#f3faf7;
+  --club-muted:#b1c8c4;
+  --club-accent:#80dfc6;
+  --club-line:#365452;
+  --club-panel:#132528;
+  --club-gold:#f0cb85;
+  --club-error:#ffaca5;
+  --club-gap:clamp(12px,1.4vw,22px);
+  --club-radius:16px;
+  --club-speed:180ms;
+}
+body :is(button,a,input,select,textarea):focus-visible {
+  outline:3px solid var(--club-gold);
+  outline-offset:3px;
+}
+#authScreen {
+  overflow:auto;
+  grid-template-columns:minmax(420px, .85fr) 1.15fr;
+  background:#091619;
+  align-items:stretch;
+}
+#authScreen .auth-card {
+  margin:auto;
+  width:min(448px,100% - 32px);
+  padding:clamp(22px,3vw,42px);
+  background:transparent;
+  border:0;
+  box-shadow:none;
+}
+#authScreen .auth-brand {
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  padding:44px 5%;
+  text-align:center;
+  background:radial-gradient(ellipse at 50% 38%,#215b50,#102d2c 58%,#091619);
+}
+#authScreen .auth-brand:before {left:50%;top:42%;transform:translate(-50%,-50%)}
+#authScreen .auth-art {position:relative;order:-1;width:300px;height:220px}
+#authScreen .auth-art .brand-card {top:24px;right:18%;width:112px;height:157px}
+#authScreen .auth-art .card-one {right:44%;top:38px}
+#authScreen .brand-mark {display:none}
+#authScreen #authSlogan {
+  font:500 clamp(30px,3.45vw,64px)/1.15 "Times New Roman",serif;
+  letter-spacing:-.025em;
+  max-width:19ch;
+  min-height:3.5em;
+  text-wrap:balance;
+  color:var(--club-ink);
+}
+#authScreen .auth-brand>p {color:var(--club-gold);margin:24px 0 18px}
+#authScreen :is(#authHint,.auth-foot,.age-confirm) {color:var(--club-muted);line-height:1.5}
+#authScreen .password-field {position:relative;width:100%}
+#authScreen #password {padding-right:72px;margin:0;width:100%}
+#authScreen #showPassword {
+  position:absolute;inset:0 0 0 auto;width:68px;height:auto;margin:0;
+  padding:0;background:transparent;border:none;box-shadow:none;
+  color:var(--club-accent);font-size:14px;
+}
+#authError {color:var(--club-error)}
+#authScreen button:disabled {opacity:.65;cursor:progress}
+#roomsView .home-actions {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:var(--club-gap)}
+#roomsView .home-action, #onlineView .room-row {
+  background:var(--club-panel);border:1px solid var(--club-line);
+  border-radius:var(--club-radius);padding:var(--club-gap);min-width:0;
+  transition:border-color var(--club-speed),background var(--club-speed);
+}
+#roomsView .home-action:first-child {background:linear-gradient(120deg,#164c43,#122d30);border-color:#519b88}
+#roomsView .home-action:hover,#onlineView .room-row:hover {border-color:var(--club-accent)}
+#roomsView .home-action small,#onlineView .room-row small {color:var(--club-muted);line-height:1.5}
+#onlineView .room-row>div {min-width:0;overflow-wrap:anywhere}
+#onlineView #roomsList[aria-busy=true] {opacity:.7}
+#onlineView #roomResultsStatus {min-height:1.6em}
+@media(max-width:800px){
+  #authScreen {grid-template-columns:1fr;grid-template-rows:auto auto;align-content:safe center}
+  #authScreen .auth-brand {display:none}
+  #authScreen .auth-card {grid-area:1/1;padding:24px 12px}
+  #authScreen input:not([type=checkbox]) {font-size:16px}
+}
+@media(prefers-reduced-motion:no-preference){
+  .app .view-panel:not(.hidden) {animation:club-enter var(--club-speed) ease-out}
+  @keyframes club-enter {from {opacity:.5;translate:0 4px}}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after {animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
+.club-guide {margin-top:clamp(22px,4vw,48px);max-width:100%;color:var(--club-ink)}
+.club-guide h3 {font-size:18px;margin-bottom:12px}
+.club-guide details {border-top:1px solid var(--club-line)}
+.club-guide summary {cursor:pointer;padding:16px 4px;font-weight:600}
+.club-guide summary:focus-visible {outline:2px solid var(--club-gold)}
+.club-guide summary::marker {color:var(--club-accent)}
+.club-guide small {margin-left:12px;color:var(--club-muted);font-weight:400;display:inline-block}
+.club-guide p {margin:0 0 18px;padding-inline:20px;max-width:66ch;line-height:1.65;color:var(--club-muted)}
+
+/* club.css */
+/* Hội Quán Bốn Mùa · Midnight club */
+:root {
+  --hq-bg:#090f1d; --hq-surface:#101d32; --hq-raised:#192b43;
+  --hq-float:#223750; --hq-line:#35465f; --hq-muted:#b1bfd2;
+  --hq-text:#fff3df; --hq-jade:#efbd83; --hq-jade-ink:#281a10;
+  --hq-gold:#f3c48c; --hq-red:#ff9998;
+  --club-ink:var(--hq-text); --club-muted:var(--hq-muted);
+  --club-accent:var(--hq-gold); --club-line:var(--hq-line);
+  --club-panel:var(--hq-surface); --club-radius:10px;
+  --display:"Times New Roman",serif;
+  --foil:linear-gradient(110deg,#ffdb9f,#e9ad73 70%,#df9962);
+  --rim:1px solid #dcb37e55;
+  --felt:repeating-linear-gradient(115deg,#fff1 0,transparent .6px,transparent 4px),
+    radial-gradient(ellipse at 50% 37%,#245466,#123043 57%,#0b1a2c);
+}
+html,body {background-color:var(--hq-bg)}
+body {
+  background:radial-gradient(ellipse at 40% 0,#192c49,transparent 70%),var(--hq-bg);
+  color:var(--hq-text);min-height:100dvh;
+}
+body :is(.topbar h1,.view-panel h2,#authTitle,.club-guide h3,.welcome-gift h2,dialog h2){
+  font-family:var(--display);font-weight:500;color:var(--club-ink);letter-spacing:-.02em;
+}
+body .view-panel h2 {font-size:clamp(30px,3vw,44px);line-height:1.12;margin:8px 0 12px}
+body :is(.section-kicker,.eyebrow,.auth-card .eyebrow,.topbar .eyebrow){color:var(--hq-gold);letter-spacing:.2em}
+body :is(.muted,.room-row small,.profile-stats small,.mission-card p,.store-item p,.admin-policy-note){color:var(--club-muted);line-height:1.6}
+body .view-panel:not(.taixiu-view),body .taixiu-lobby {
+  background:linear-gradient(130deg,#14243b,#101b2e 68%);border:1px solid var(--hq-line);
+  border-radius:var(--club-radius);box-shadow:0 24px 56px #03061144;
+}
+body .topbar {border-bottom:var(--rim)}
+body :is(.brand-home-mark,.auth-card:before){background:var(--foil);color:#231b19;box-shadow:0 0 0 4px #d9a6671a}
+body .tabs {background:#0d1729;border:var(--rim);border-radius:10px;gap:6px}
+body .tabs:before {content:"♠   ♥   ♦   ♣";font-size:15px;color:#e5b482;letter-spacing:.52em;text-align:center}
+body .tabs .tab {color:#bbc8d9;font-size:14px;font-weight:500;border-radius:6px}
+body .tab[data-view=taixiu]:before{content:"⚄"}
+body .tabs .tab:before {color:#b79472;font-size:18px}
+body .tabs .tab:hover,body .mobile-nav button:hover {background:#20314a;border-color:#40526a}
+body .tabs .tab.active,body .mobile-nav button.active {
+  background:linear-gradient(100deg,#47342b,#2e2930);color:#ffdaab;
+  border-color:#a57c52;box-shadow:inset 3px 0 #efba7d;
+}
+body .tabs .tab.active:before {color:#ffce96}
+body :is(.mobile-nav,.room-pill,.account-security,.invitation-inbox,.community-card,.mission-card,.store-item,.profile-stats>div,.admin-columns>section,.taixiu-admin,.taixiu-admin-records>section,.taixiu-admin-metrics>div,.profile-columns>section,.profile-form,.profile-navigation,.room-filters,.room-options,.round-summary,.bottom-panel,.age-note,.announcement-panel,.rotate-gate-card),
+body .view-panel :is(.room-row,.action-card,.search-box),body dialog:not(.welcome-gift),body .welcome-gift-card {
+  color:var(--club-ink);background:#12223a;border:1px solid var(--club-line);border-radius:10px;
+}
+body :is(.room-pill button,.room-icon,.table-icon-btn,.chat-collapse,.quick-reactions button,.chat-compose button,.profile-navigation button,.room-refresh,.room-load-more,.secondary,.join-btn,.online-back) {
+  color:var(--club-ink);background:#213856;border-color:#4a607c!important;border-radius:7px;
+}
+body :is(.secondary,.join-btn,.room-refresh,.room-load-more,.profile-navigation button):hover {background:#304b6a;border-color:#e0ae78!important}
+body :is(.primary,.auth-submit,.new-game,.online-entry-primary,.mission-card button,.store-item button,.profile-form button,.taixiu-create-open,.action-card span,.profile-navigation button.active,.mission-progress span),
+#authScreen .auth-submit {
+  background:var(--foil);color:#281b13;border:1px solid #f1c089;border-radius:7px;box-shadow:0 6px 18px #06091236;
+}
+body .online-entry-primary small {color:#50301c}
+body :is(.auth-submit,.primary,.online-entry-primary):hover:not(:disabled){filter:brightness(1.09)}
+body :is(.link-btn,.profile-stats b,.collection-balance b,.leader-score,.coin-balance,.mission-card>small:first-child,.action-card:hover b),#authScreen #toggleAuth {color:var(--hq-gold)}
+body :is(.view-panel,dialog,.table-chat,#authForm) :is(input:not([type=checkbox],[type=radio],[type=range]),select,textarea){
+  background:#0b1629;color:#fff2de;border:1px solid #425572;border-radius:7px;
+}
+body :is(input,textarea)::placeholder{color:#94a6bf}
+body :is(input,select,textarea):focus {outline:2px solid #f0c08e;outline-offset:2px}
+body input[type=checkbox]{accent-color:#edb67b}
+body button:disabled {cursor:not-allowed}
+body .view-panel :is(.mission-card,.store-item,.room-row,.community-card):hover{border-color:#be925e}
+/* Cards are separate from the interactive hand. */
+.fan,.dice-art {display:grid;place-items:center;position:relative;isolation:isolate;pointer-events:none}
+.fan img {
+  grid-area:1/1;width:var(--w,72px);aspect-ratio:5/7;object-fit:cover;
+  border-radius:7%;box-shadow:0 6px 20px #03061166;transform-origin:50% 118%;
+  transform:rotate(calc(var(--i)*17deg)) translateX(calc(var(--i)*11%));
+  transition:transform .35s cubic-bezier(.2,.7,.2,1);
+}
+.home-action:hover .fan img {transform:rotate(calc(var(--i)*24deg)) translateX(calc(var(--i)*12%)) translateY(-5px)}
+#authScreen {background:#0c1627;grid-template-columns:1.15fr minmax(430px,.85fr)}
+#authScreen .auth-card {grid-column:2;grid-row:1}
+#authScreen .auth-card:before {background:var(--foil);color:#281b13}
+#authScreen #authTitle {font:500 44px/1.1 var(--display)}
+#authScreen .auth-brand {
+  grid-column:1;grid-row:1;background:var(--felt);border-right:var(--rim);padding:36px 6%;
+}
+#authScreen .auth-brand:before {
+  inset:22px;transform:none;border:var(--rim);height:auto;width:auto;border-radius:64px 4px;
+  box-shadow:0 0 0 6px #0000,0 0 0 7px #dcb37e44;pointer-events:none;
+}
+#authScreen .fan {--w:clamp(94px,9vw,154px);order:-1;margin-bottom:36px}
+#authScreen #authSlogan {font-size:clamp(32px,3.35vw,64px);min-height:2.5em}
+#authScreen .auth-brand>p {font-size:12px;letter-spacing:.32em;color:#ffce96}
+#authScreen .auth-foot {border-color:var(--club-line)}
+/* Main lobby */
+body #roomsView {padding:clamp(8px,1.3vw,22px) 0;background:none;border:0;box-shadow:none}
+#roomsView .home-welcome h2 {font-size:clamp(38px,4vw,60px);margin:6px 0}
+#roomsView .home-actions {grid-template-columns:repeat(3,minmax(0,1fr));margin:26px 0}
+#roomsView .home-action {
+  --glow:#295870;display:grid;grid-template-columns:1fr 20px;grid-template-rows:1fr auto;
+  gap:18px 4px;min-height:240px;padding:clamp(14px,1.5vw,26px);border:var(--rim);
+  background:radial-gradient(ellipse at 50% 30%,var(--glow),transparent 75%),#111e32;
+  position:relative;overflow:hidden;
+}
+#roomsView .home-action:nth-child(2){--glow:#36524e}
+#roomsView .home-action:nth-child(3){--glow:#723843}
+#roomsView .home-action:before {content:"";position:absolute;inset:7px;border:1px solid #efbe8329;border-radius:5px}
+#roomsView .home-action:hover {border-color:var(--hq-gold);transform:translateY(-4px)}
+#roomsView .home-action b {font:500 clamp(21px,2vw,32px)/1.12 var(--display);color:var(--club-ink)}
+#roomsView .home-action small {font-size:13px;color:#d3deea}
+#roomsView .home-action-arrow {color:var(--hq-gold)}
+.home-action :is(.fan,.dice-art) {grid-column:1/-1;--w:clamp(54px,5vw,90px)}
+.dice-art i {
+  width:var(--w);aspect-ratio:1;grid-area:1/1;border-radius:20%;
+  background:radial-gradient(circle,#9f3338 0 13%,transparent 14%) 0 0 / 50% 50%,#fff0d7;
+  transform:translate(-39%,-15%) rotate(-16deg);box-shadow:inset 0 -6px #d6ac82,0 8px 14px #0006;
+}
+.dice-art i+i {background:radial-gradient(circle,#fff4da 0 10%,transparent 11%),radial-gradient(circle,#fff4da 0 13%,transparent 14%) 0 0 / 50% 50%,#bd4547;transform:translate(40%,14%) rotate(16deg);box-shadow:inset 0 -6px #8a2934,0 8px 14px #0006}
+#roomsView .club-guide {margin-top:30px}
+.club-guide h3 {font-size:26px}
+.club-guide details {border-color:#e2ba8240}
+.club-guide summary {font-size:15px}
+.club-guide summary:hover {color:var(--hq-gold)}
+/* Table surfaces and live room */
+body[data-view=table] #tableView:not(.hidden),#taixiuView .tx-casino-board {
+  background:var(--felt);color:#f8efdf;
+}
+body[data-view=table] #tableView:not(.hidden):after {
+  border:1px solid #e4b67f66;box-shadow:0 0 0 6px #09192933,0 0 0 7px #e4b67f33,inset 0 20px 48px #0002;
+}
+#tableView :is(.opponent,.table-chat,.player-zone,.turn-clock,.table-coin-balance,.turn-badge),
+#taixiuView :is(.tx-world-header,.tx-betting-panel,.tx-lower-info,.tx-history-strip,.tx-world-meta,.tx-online-indicator){
+  background:#0d1b30ed;border-color:#b28b605e;color:#ffefd6;
+}
+#tableView .table-toolbar {background:#0a1629;border-bottom:var(--rim)}
+#tableView .avatar,#tableView .actions .primary {background:var(--foil);color:#251c17}
+#tableView .table-leave-btn {background:#672e39;color:#ffe9dc;border-color:#a46568}
+#tableView :is(.table-back,.turn-note,.chat-compose button,.table-room-meta) {color:#ffdbad}
+#taixiuView {background:#101b2e;border-color:#394d67}
+#taixiuView .taixiu-lobby {padding:clamp(16px,3vw,40px)}
+#taixiuView .tx-tai-zone {background:linear-gradient(135deg,#762e40,#3a1e30);border-color:#da877b}
+#taixiuView .tx-xiu-zone {background:linear-gradient(135deg,#224d7e,#162749);border-color:#80afd2}
+#taixiuView .tx-zone-title {font-family:var(--display)}
+#taixiuView .tx-casino-board {border-color:#d8a976}
+body dialog::backdrop {background:#030917c7;backdrop-filter:blur(6px)}
+@media(max-width:1100px) and (min-width:901px){
+  body:not([data-view=table]) .app {grid-template-columns:180px minmax(0,1fr);column-gap:20px}
+  #roomsView .home-action {min-height:220px}
+}
+@media(max-width:900px){
+  body .mobile-nav {grid-template-columns:repeat(5,minmax(0,1fr));background:#0c182bf7}
+  body .mobile-nav button {color:var(--club-muted);padding-inline:1px}
+  body .mobile-nav button.active {box-shadow:inset 0 2px #eebe81}
+}
+@media(max-width:800px){
+  #authScreen {grid-template-columns:1fr}
+  #authScreen .auth-card {grid-column:1}
+  #authScreen #authTitle {font-size:37px}
+}
+@media(max-width:700px){
+  #roomsView .home-actions {grid-template-columns:1fr;gap:12px;margin:18px 0}
+  #roomsView .home-action {grid-template-columns:76px 1fr 20px;grid-template-rows:auto;min-height:110px;gap:12px;padding:14px}
+  #roomsView .home-action :is(.fan,.dice-art){grid-column:1;--w:38px}
+  #roomsView .home-action small {font-size:12px}
+  #roomsView .club-guide {margin-top:20px}
+  #roomsView .club-guide summary {font-size:14px}
+  body .view-panel:not(.taixiu-view){padding:20px 14px}
+  body .topbar h1 {font-size:23px}
+}
+@media(prefers-reduced-motion:reduce){
+  #roomsView .home-action:hover,.home-action:hover .fan img {translate:none}
+  #roomsView .home-action:hover {transform:none}
+  .home-action:hover .fan img {transform:rotate(calc(var(--i)*17deg)) translateX(calc(var(--i)*11%))}
+}
+body .view-panel:before {background:linear-gradient(90deg,#edb678,transparent 74%)}
+body #roomsView:before {display:none}
+body #roomsView .home-action:first-child {background:radial-gradient(ellipse at 50% 30%,#295870,transparent 75%),#111e32}
+body .profile-navigation {padding:6px}
+body .profile-navigation-item[aria-selected=true],.welcome-gift-actions #welcomeGiftClaim {
+  background:var(--foil);color:#281a10;box-shadow:none;border-color:#ffcd93;
+}
+body .welcome-gift {background:#101b2e}
+body .welcome-gift h2 span {color:var(--hq-gold)}
+body .collection-balance,body .announcement-banner {background:#172a43;border-color:#755d47}
+body .search-box input[type=search] {border:none;background:transparent}
+#tableView .table-toolbar {
+  grid-template-columns:auto minmax(0,1fr) auto auto;gap:clamp(8px,2vw,30px);
+}
+#tableView .table-room-meta {min-width:0;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:760px) {
+  #tableView .table-toolbar {gap:6px;padding-inline:8px}
+  #tableView .table-toolbar-actions {gap:4px}
+  #tableView .table-icon-btn span {display:none}
+  #tableView .table-toolbar-actions button {padding-inline:8px}
+}
+@media(max-width:560px) {
+  #tableView .table-coin-balance {display:none}
+  #tableView .table-toolbar {grid-template-columns:auto minmax(0,1fr) auto}
+}
+/* Keep the age notice in document flow so it never obscures controls. */
+body:not([data-view=table]) .age-note {
+  position:static;margin:22px auto 0;width:fit-content;max-width:100%;box-shadow:none;
+}
+body .age-note span {max-width:100%}
+@media(max-width:470px) {
+  body .topbar {display:flex;flex-wrap:wrap;gap:10px}
+  body .topbar .room-pill {max-width:100%;width:100%;justify-content:space-between}
+  body .topbar .brand-home h1 {font-size:25px}
+  body #roomsView .home-welcome h2 {font-size:34px}
+}

@@ -58,16 +58,16 @@ export class TaiXiuRoom {
       state.roundId ? this.env.DB.prepare(`SELECT bet_type AS betType,SUM(bet_amount) AS amount,COUNT(*) AS count FROM tai_xiu_bets
         WHERE round_id=? AND status='ACCEPTED' GROUP BY bet_type`).bind(state.roundId).all() : { results: [] },
       this.env.DB.prepare(`SELECT id,round_number AS roundNumber,dice_1 AS die1,dice_2 AS die2,dice_3 AS die3,total,outcome,server_seed_hash AS seedHash,server_seed AS revealedSeed,settled_at AS settledAt
-        FROM tai_xiu_rounds WHERE room_id=? AND status='FINISHED' ORDER BY round_number DESC LIMIT 10`).bind(state.roomId).all(),
+        FROM tai_xiu_rounds WHERE room_id=? AND status='FINISHED' AND server_seed_hash NOT LIKE 'DEMO:%' ORDER BY round_number DESC LIMIT 10`).bind(state.roomId).all(),
     ]);
     return {
       room: { roomId: state.roomId, roomName: state.roomName, status: state.status, playerCount: Number(memberCount?.count || 0), maxPlayers: state.maxPlayers, minBet: state.minBet, maxBet: state.maxBet, totalBetLimit: state.totalBetLimit, bettingDuration: state.bettingDuration, resultDuration: state.resultDuration, ownerId: state.ownerId },
       members,
       round: state.roundId ? {
-        roundId: state.roundId, roundNumber: state.roundNumber, phase: state.phase,
+        roundId: state.roundId, roundNumber: state.roundNumber, phase: state.phase, demo: state.demo || null,
         serverTime: Date.now(), phaseStartedAt: state.phaseStartedAt, phaseEndsAt: state.phaseEndsAt,
         remainingTime: Math.max(0, state.phaseEndsAt - Date.now()), seedHash: state.seedHash,
-        dice: ['ROLLING', 'RESULT', 'SETTLING', 'FINISHED'].includes(state.phase) ? state.dice || null : null,
+        dice: state.bowlOpen || state.phase === 'FINISHED' ? state.dice || null : null,
         total: state.bowlOpen || state.phase === 'FINISHED' ? state.total ?? null : null,
         outcome: state.bowlOpen || state.phase === 'FINISHED' ? state.outcome || null : null,
         bowlOpen: !!state.bowlOpen,
@@ -99,7 +99,8 @@ export class TaiXiuRoom {
     const roundId = crypto.randomUUID();
     const seedBytes = crypto.getRandomValues(new Uint8Array(32));
     const serverSeed = bytesToHex(seedBytes);
-    const seedHash = await sha256Hex(serverSeed);
+    const demo = state.nextDemo || null;
+    const seedHash = demo ? 'DEMO:' + demo : await sha256Hex(serverSeed);
     const now = Date.now();
     const roundNumber = state.roundNumber + 1;
     await this.env.DB.prepare(`INSERT INTO tai_xiu_rounds
@@ -107,7 +108,9 @@ export class TaiXiuRoom {
       VALUES(?,?,?,'WAITING',?,'WAITING',?,?)`).bind(roundId, state.roomId, roundNumber, seedHash, now, now + WAIT_MS).run();
     state.roundId = roundId;
     state.roundNumber = roundNumber;
-    state.serverSeed = serverSeed;
+    state.demo = demo;
+    state.nextDemo = null;
+    state.serverSeed = demo ? null : serverSeed;
     state.seedHash = seedHash;
     state.phase = 'WAITING';
     state.phaseStartedAt = now;
@@ -170,7 +173,7 @@ export class TaiXiuRoom {
     await this.env.DB.prepare(`UPDATE tai_xiu_rounds SET status='FINISHED',phase='FINISHED',server_seed=?,
       dice_1=?,dice_2=?,dice_3=?,total=?,outcome=?,generated_at=COALESCE(generated_at,CURRENT_TIMESTAMP),
       settled_at=?,fairness_proof=? WHERE id=? AND status<>'FINISHED'`)
-      .bind(state.serverSeed, ...state.dice, state.total, state.outcome, now, `${state.seedHash}.${state.serverSeed}`, state.roundId).run();
+      .bind(state.serverSeed, ...state.dice, state.total, state.outcome, now, state.demo ? null : `${state.seedHash}.${state.serverSeed}`, state.roundId).run();
     state.phase = 'FINISHED';
     state.phaseStartedAt = now;
     state.phaseEndsAt = now + (state.resultDuration || RESULT_MS);
@@ -198,10 +201,12 @@ export class TaiXiuRoom {
   async transition(state) {
     const now = Date.now();
     if (!state || state.status !== 'ACTIVE' || !state.roundId || now < state.phaseEndsAt) return;
-    if (state.phase === 'WAITING') return this.setPhase(state, 'BETTING', state.bettingDuration);
+    if (state.phase === 'WAITING') return state.demo
+      ? this.setPhase(state, 'LOCKED', LOCK_MS)
+      : this.setPhase(state, 'BETTING', state.bettingDuration);
     if (state.phase === 'BETTING') return this.setPhase(state, 'LOCKED', LOCK_MS);
     if (state.phase === 'LOCKED') {
-      state.dice = await fairDice(state.serverSeed, state.roundId);
+      state.dice = state.demo === 'TAI' ? [6,4,3] : state.demo === 'XIU' ? [2,3,4] : await fairDice(state.serverSeed, state.roundId);
       ({ total: state.total, outcome: state.outcome } = classifyDice(state.dice));
       await this.env.DB.prepare(`UPDATE tai_xiu_rounds SET status='ROLLING',phase='ROLLING',phase_started_at=?,phase_ends_at=?,
         dice_1=?,dice_2=?,dice_3=?,total=?,outcome=? WHERE id=? AND status='LOCKED'`)
@@ -211,7 +216,7 @@ export class TaiXiuRoom {
       return;
     }
     if (state.phase === 'ROLLING') return this.setPhase(state, 'RESULT', state.resultDuration || RESULT_MS);
-    if (state.phase === 'RESULT') return this.ctx.storage.deleteAlarm();
+    if (state.phase === 'RESULT') return state.demo ? this.openBowl(state) : this.ctx.storage.deleteAlarm();
     if (state.phase === 'SETTLING') return this.settleRound(state);
     if (state.phase === 'FINISHED') return this.startRound(state);
     await this.ctx.storage.deleteAlarm();
@@ -236,6 +241,19 @@ export class TaiXiuRoom {
         return json({ snapshot: await this.snapshot(state, userId) });
       }
       let state = await this.state();
+      if (url.pathname === '/admin-demo') {
+        if (request.headers.get('x-tx-admin') !== 'true') return json({error:'Không có quyền.'},403);
+        if (!state) return json({error:'Vào bàn Tài Xỉu trước để khởi tạo phiên.'},409);
+        if (request.method === 'GET') return json({next:state.nextDemo || null, current:state.demo || null});
+        const body = await request.json().catch(()=>null);
+        if (!['TAI','XIU',null].includes(body?.next)) return json({error:'Lựa chọn không hợp lệ.'},400);
+        await this.env.DB.prepare(`INSERT INTO tai_xiu_audit_logs(id,actor_id,action,entity_type,entity_id,old_value,new_value)
+          VALUES(?,?,'SCHEDULE_DEMO','tai_xiu_room',?,?,?)`).bind(crypto.randomUUID(),userId,state.roomId,
+          JSON.stringify({next:state.nextDemo || null}), JSON.stringify({next:body.next,after:state.roundId})).run();
+        state.nextDemo = body.next;
+        await this.save(state);
+        return json({next:state.nextDemo,current:state.demo || null});
+      }
       if (!state) return json({ error: 'Không tìm thấy phòng Tài Xỉu.' }, 404);
       if (url.pathname === '/socket' && request.method === 'GET') {
         if (!userId || !(await this.env.DB.prepare("SELECT 1 AS joined FROM tai_xiu_room_members WHERE room_id=? AND user_id=? AND membership_status='JOINED'").bind(state.roomId, userId).first())) return json({ error: 'Bạn chưa tham gia phòng này.' }, 403);
@@ -275,7 +293,7 @@ export class TaiXiuRoom {
       }
       if (url.pathname === '/bet' && request.method === 'POST') {
         if (!userId) return json({ error: 'Chưa đăng nhập.' }, 401);
-        if (state.phase !== 'BETTING' || Date.now() >= state.phaseEndsAt) return json({ error: 'Phiên đã khóa cược.' }, 409);
+        if (state.demo || state.phase !== 'BETTING' || Date.now() >= state.phaseEndsAt) return json({ error: 'Phiên đã khóa cược.' }, 409);
         if (!(await this.env.DB.prepare("SELECT 1 AS joined FROM tai_xiu_room_members WHERE room_id=? AND user_id=? AND membership_status='JOINED'").bind(state.roomId, userId).first())) return json({ error: 'Bạn không ở trong phòng này.' }, 403);
         let body; try { body = await request.json(); } catch { return json({ error: 'Dữ liệu cược không hợp lệ.' }, 400); }
         const requestId = String(body.requestId || '');
@@ -308,6 +326,10 @@ export class TaiXiuRoom {
       }
       if (url.pathname === '/open-bowl' && request.method === 'POST') {
         if (!(await this.env.DB.prepare("SELECT 1 AS joined FROM tai_xiu_room_members WHERE room_id=? AND user_id=? AND membership_status='JOINED'").bind(state.roomId, userId).first())) return json({ error: 'Bạn không ở bàn Tài Xỉu chung.' }, 403);
+        // Another participant may have opened the same round during the gesture.
+        if (state.bowlOpen && ['SETTLING', 'FINISHED'].includes(state.phase)) {
+          return json({ opened: true, snapshot: await this.snapshot(state, userId) });
+        }
         if (!(await this.openBowl(state))) return json({ error: 'Chưa thể mở bát trước khi xúc xắc sẵn sàng.' }, 409);
         return json({ opened: true, snapshot: await this.snapshot(state, userId) });
       }

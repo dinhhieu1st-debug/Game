@@ -2,7 +2,7 @@ import { build } from 'esbuild';
 
 await build({
   entryPoints: ['src/game/browser.ts'],
-  outfile: 'assets/game-engine.js',
+  outfile: 'public/assets/game-engine.js',
   bundle: true,
   format: 'iife',
   globalName: 'HoiQuanGameEngineBundle',

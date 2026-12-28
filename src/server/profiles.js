@@ -63,7 +63,11 @@ export async function profileRoutes(req, env, url, getUser) {
     if (!user) return reply({ error: 'Chưa đăng nhập.' }, 401);
     const grant = 1_000_000_000;
     const results = await env.DB.batch([
-      env.DB.prepare("INSERT OR IGNORE INTO notifications(id,user_id,kind,payload) SELECT 'welcome-claim-'||id,id,'welcome-claim','{}' FROM users WHERE id=? AND EXISTS(SELECT 1 FROM notifications WHERE id='welcome-offer-'||? AND user_id=? AND kind='welcome-offer')").bind(user.id, user.id, user.id),
+      env.DB.prepare(`INSERT OR IGNORE INTO notifications(id,user_id,kind,payload)
+        SELECT 'welcome-claim-'||id,id,'welcome-claim','{}' FROM users
+        WHERE id=? AND coins<=? AND EXISTS(
+          SELECT 1 FROM notifications WHERE id=? AND user_id=users.id AND kind='welcome-offer'
+        )`).bind(user.id, 9_007_199_254_740_000 - grant, `welcome-offer-${user.id}`),
       env.DB.prepare('UPDATE users SET coins=coins+? WHERE id=? AND changes()=1 AND coins<=?').bind(grant, user.id, 9_007_199_254_740_000 - grant),
     ]);
     if (!results[0]?.meta?.changes || !results[1]?.meta?.changes) return reply({ error: 'Quà chào mừng không còn khả dụng.' }, 409);

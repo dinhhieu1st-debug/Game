@@ -1,18 +1,24 @@
 {
-    "name": "sam-bac-web",
-    "private": true,
-    "type": "module",
-    "scripts": {
-        "test": "vitest run",
-        "build:game-engine": "node scripts/build-game-engine.js",
-        "typecheck": "tsc --noEmit src/game/SamLocEngine.ts src/game/BotAI.ts src/game/TienLenEngine.ts src/game/turns.ts src/game/roomLifecycle.ts src/game/shuffle.ts src/game/browser.ts src/game/seats.ts src/game/stateModels.ts --target ES2022 --moduleResolution bundler --skipLibCheck --strict",
-        "test:workers": "vitest run --config vitest.workers.config.js",
-        "test:taixiu": "vitest run --config vitest.taixiu.config.js"
-    },
-    "devDependencies": {
-        "@cloudflare/vitest-plugin": "^1.11.3",
-        "esbuild": "^0.28.2",
-        "typescript": "^5.8.3",
-        "vitest": "^5.1.2"
-    }
+  "name": "sam-bac-web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "npm run build:game-engine && npm run build:chess && node scripts/check-assets.js",
+    "build:game-engine": "node scripts/build-game-engine.js",
+    "typecheck": "tsc --noEmit src/game/SamLocEngine.ts src/game/BotAI.ts src/game/TienLenEngine.ts src/game/turns.ts src/game/roomLifecycle.ts src/game/shuffle.ts src/game/browser.ts src/game/seats.ts src/game/stateModels.ts --target ES2022 --moduleResolution bundler --skipLibCheck --strict",
+    "check": "npm run typecheck && npm run build",
+    "build:chess": "node scripts/build-chess.js",
+    "test": "node --test tests/chess.test.js"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "playwright": "1.66.1",
+    "stockfish": "17.1.0",
+    "typescript": "^5.8.3",
+    "ws": "8.23.4"
+  },
+  "dependencies": {
+    "chess.js": "1.4.0",
+    "three": "0.180.0"
+  }
 }

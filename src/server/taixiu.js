@@ -12,6 +12,7 @@ async function forwardRoom(req, env, roomId, path, user, admin = false) {
   const headers = new Headers(req.headers);
   headers.set('x-tx-user-id', String(user.id));
   headers.set('x-tx-nickname', String(user.display_name || user.username || 'Người chơi').slice(0, 30));
+  headers.delete('x-tx-admin');
   if (admin) headers.set('x-tx-admin', 'true');
   const body = ['GET', 'HEAD'].includes(req.method) ? undefined : await req.arrayBuffer();
   return stub.fetch(new Request(`https://tx-room.internal${path}`, {
@@ -69,6 +70,11 @@ export async function taiXiuRoutes(req, env, url, getUser) {
     if (!(await env.DB.prepare('SELECT 1 AS found FROM tai_xiu_rooms WHERE room_id=?').bind(roomId).first())) return reply({ error: 'Không tìm thấy phòng.' }, 404);
     const proxyReq = new Request(req.url, { method: 'POST', headers: req.headers, body: JSON.stringify(body) });
     return forwardRoom(proxyReq, env, roomId, '/bet', user);
+  }
+
+  if (path === '/api/tai-xiu/admin/demo' && ['GET','POST'].includes(req.method)) {
+    if (!await isAdmin(env, user.id)) return reply({error:'Không có quyền quản trị.'},403);
+    return forwardRoom(req, env, GLOBAL_ROOM_ID, '/admin-demo', user, true);
   }
 
   const openBowlAdmin = path.match(/^\/api\/tai-xiu\/admin\/rooms\/([a-f0-9-]{36})\/open-bowl$/i);
@@ -180,6 +186,7 @@ export async function taiXiuRoutes(req, env, url, getUser) {
       server_seed AS serverSeed,dice_1 AS die1,dice_2 AS die2,dice_3 AS die3,total,outcome,fairness_proof AS proof
       FROM tai_xiu_rounds WHERE id=?`).bind(fairnessMatch[1]).first();
     if (!round) return reply({ error: 'Không tìm thấy phiên.' }, 404);
+    if (round.seedHash?.startsWith('DEMO:')) return reply({error:'Phiên trình diễn không dùng kết quả ngẫu nhiên.'},409);
     if (round.status !== 'FINISHED') return reply({ error: 'Seed chỉ được công bố sau khi phiên hoàn tất.' }, 409);
     return reply({ roundId: round.id, roomId: round.roomId, roundNumber: round.roundNumber, seedHash: round.seedHash, serverSeed: round.serverSeed, dice: [round.die1, round.die2, round.die3], total: round.total, outcome: round.outcome, proof: round.proof });
   }

@@ -5,5 +5,9 @@
 .env*
 !.env.example
 
-# Dependencies for local rule-engine tests
+# Local dependencies
 node_modules/
+
+.wrangler-dry-run/
+coverage/
+test-results/

@@ -1,0 +1,113 @@
+/* games.css */
+/* Game selection */
+.game-tile {
+  --tint:#265877;
+  display:flex;flex-direction:column;align-items:center;justify-content:flex-end;
+  min-width:0;padding:24px 14px 18px;color:var(--club-ink);
+  background:radial-gradient(ellipse at 50% 24%,var(--tint),transparent 77%),#101c30;
+  border:var(--rim);border-radius:18px;box-shadow:inset 0 0 0 6px #09172a44;
+}
+.game-tile[data-game=tienlen]{--tint:#275751}
+.game-tile[data-view-target=taixiu]{--tint:#753743;cursor:pointer}
+.game-tile :is(.fan,.dice-art){--w:clamp(52px,5vw,84px);height:148px;margin-bottom:12px}
+.game-tile :is(h3,.game-name){font:500 clamp(19px,1.7vw,29px)/1.25 var(--display);margin:0;text-align:center}
+.game-tile small{color:#c0cddd;margin:6px 0 20px;font:13px system-ui}
+.game-tile>div{display:flex;width:100%;gap:6px}
+.game-tile button,.enter-tx{flex:1;display:grid;place-items:center;min-height:44px;border:var(--rim);border-radius:8px;color:white;background:#0b152b88;cursor:pointer;font:600 14px system-ui}
+.game-tile button:first-child,.enter-tx{color:#281909;background:var(--foil)}
+.enter-tx{width:100%;flex:none}
+.game-tile button:hover,.game-tile[data-view-target]:hover{filter:brightness(1.16)}
+.app .view-panel>.section-kicker,#offlineView>p.muted:first-of-type,.online-entry-primary small,.topbar .eyebrow {display:none}
+@media(max-width:700px){
+  .game-tile{display:grid;grid-template-columns:84px 1fr;gap:3px 10px;text-align:left;padding:16px}
+  .game-tile :is(.fan,.dice-art){--w:43px;grid-row:1/4;height:auto;margin:0}
+  .game-tile :is(h3,.game-name){text-align:left;font-size:23px}
+  .game-tile small{margin:0 0 7px}
+}
+/* Dedicated table */
+body[data-view=taixiu]:has(#taixiuGame:not(.hidden)) .topbar{display:none}
+body #taixiuView {padding:0;background:none;border:none;box-shadow:none;min-height:0;grid-row:1/span 2}
+body #taixiuView:has(#taixiuGame.hidden){grid-row:2}
+#taixiuView:before,#taixiuGame :is(.tx-brand-mark,.tx-room-tag,.tx-payout-tag,#taixiuBetWindow,#taixiuRoundId,.tx-bet-zone small,.tx-bowl b,.tx-bowl small,#taixiuTotal,#taixiuSlipTotal,.tx-dice-halo,.tx-world-wallet small){display:none}
+#taixiuGame {max-width:1150px;margin:auto}
+#taixiuGame .tx-world-header {padding:10px 14px;background:none;border-bottom:0}
+#taixiuGame .tx-world-header>div:first-child b{font:500 28px var(--display)}
+#taixiuGame .tx-world-meta {padding:6px 14px 12px;background:none;font-size:13px;color:var(--club-muted)}
+#taixiuGame .tx-casino-board {
+  min-height:0;padding:16px clamp(10px,2vw,32px);border:2px solid #c69a68;border-radius:32px;
+  background:radial-gradient(ellipse at center,#1b6457,#123f3f 64%,#081f29);
+  box-shadow:inset 0 0 0 6px #0d2029,inset 0 0 0 7px #b48b5966,inset 0 0 65px #001018;
+}
+#taixiuGame .tx-board-top {display:flex;justify-content:center;min-height:42px}
+#taixiuGame .tx-phase-wrap strong {font:600 16px system-ui;letter-spacing:0;text-transform:none}
+#taixiuClock:empty,#taixiuResult:empty,#taixiuFeedback:empty{display:none}
+#taixiuGame .tx-betting-field{grid-template-columns:1fr minmax(194px,1fr) 1fr;gap:14px;min-height:220px;margin:8px auto 16px}
+#taixiuGame .tx-bet-zone{min-width:0;min-height:160px;border-radius:65px 65px 28px 28px;border:1px solid #f4c99899;box-shadow:inset 0 0 0 5px #0003,0 8px 16px #001a}
+#taixiuGame .tx-bet-zone.is-selected {outline:3px solid #ffe4a4;outline-offset:3px;filter:brightness(1.25)}
+#taixiuGame .tx-zone-total{font:600 18px system-ui;background:none;border:0;padding:0;min-width:0;overflow-wrap:anywhere}
+#taixiuGame .tx-dice-center{min-height:0;grid-area:1/2;min-width:0}
+#taixiuGame .tx-dice-stage{
+  width:188px;height:162px;min-width:0;min-height:0;border-radius:50%;border:4px solid #ddb676;
+  background:radial-gradient(ellipse,#152634 55%,#080f19 61%,#d5aa70 63%,#68411e 65%,#f7d499 70%);
+  box-shadow:0 10px 0 #654522,0 18px 22px #0008;
+}
+#taixiuGame #taixiuBowl {
+  width:90%;height:90%;border-radius:50%;border:2px solid #f3cb81;opacity:1;
+  background:radial-gradient(ellipse at 34% 20%,#fff4b8 0,#deb271 12%,#865426 42%,#452314 65%,#af7a3d 81%,#422718);
+  box-shadow:inset 0 -8px 7px #321705aa,0 8px 7px #000a;
+  touch-action:none;
+}
+#taixiuBowl:disabled{cursor:default}
+#taixiuGame #taixiuBowl:before{inset:11%;height:auto;background:transparent;border:1px solid #efc78099;box-shadow:0 0 0 4px #51290644,inset 0 0 0 3px #fee6a644}
+#taixiuGame .tx-bowl-knob{top:28%;left:37%;width:26%;height:30%;border-radius:50%;background:radial-gradient(circle at 33% 19%,#ffecb3,#cb944b 32%,#633115 75%);box-shadow:0 8px 7px #2f150d99}
+#taixiuGame #taixiuBowl[hidden]{display:none}
+#taixiuGame[data-phase=RESULT] #taixiuBowl {cursor:grab;box-shadow:0 0 20px #ffdb81aa,inset 0 -8px 7px #321705aa}
+#taixiuGame #taixiuDice{display:flex;align-items:center;gap:4px;min-width:0}
+#taixiuGame #taixiuDice span {display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);gap:2px;width:36px;height:36px;padding:5px;background:linear-gradient(145deg,#fff,#f0e2ca);border:none;box-shadow:0 4px 0 #bcae99,0 8px 8px #0008;transform:rotate(-10deg)}
+#taixiuGame #taixiuDice span:nth-child(2){transform:translateY(-12px) rotate(9deg)}
+#taixiuDice i{border-radius:50%;background:#202530;box-shadow:inset 0 1px 2px #0008}
+#taixiuDice [data-face="1"] i,#taixiuDice [data-face="4"] i{background:#b82826}
+#taixiuGame #taixiuResult{margin-top:15px;font:700 19px system-ui;color:#ffe2ab}
+#taixiuGame .tx-history-strip{background:none;border:none;min-height:0;padding:5px;justify-content:center}
+#taixiuGame #taixiuHistory{display:flex;overflow-x:auto;min-width:0;gap:6px;scrollbar-width:thin}
+#taixiuHistory .taixiu-history-item{display:flex;flex:none;align-items:center;justify-content:center;padding:0;width:32px;height:32px;border-radius:50%;font:600 13px system-ui;background:#274b87;border:1px solid #9cbdea;color:white}
+#taixiuHistory .taixiu-history-item[data-outcome=TAI]{background:#923d47;border-color:#ff9a91}
+#taixiuHistory .taixiu-history-item[data-outcome=TRIPLE]{background:#80521e;border-color:#e8c692}
+#taixiuGame .tx-betting-panel{margin:12px auto;padding:14px;border:1px solid var(--club-line);border-radius:18px}
+#taixiuGame .tx-chip-row{margin:4px auto 16px;gap:clamp(5px,1.3vw,18px)}
+#taixiuGame .tx-chip-row button{--chip:#176b73;min-width:0;width:clamp(38px,6vw,58px);height:auto;aspect-ratio:1;padding:0;font:700 clamp(10px,1.2vw,14px) system-ui;border:1px solid #ffebc3;background:radial-gradient(circle,var(--chip) 53%,#ffedc1 55%,var(--chip) 60%,transparent 61%),repeating-conic-gradient(#fff1cc 0 13deg,var(--chip) 13deg 45deg);box-shadow:0 3px 0 #070f19,0 6px 8px #0006}
+#taixiuGame .tx-chip-row button:nth-child(2){--chip:#37548a}
+#taixiuGame .tx-chip-row button:nth-child(3){--chip:#8f363e}
+#taixiuGame .tx-chip-row button:nth-child(4){--chip:#665191}
+#taixiuGame .tx-chip-row button:nth-child(5){--chip:#875024}
+#taixiuGame .tx-chip-row button:nth-child(6){--chip:#20232e}
+#taixiuGame .tx-chip-row button.is-selected{outline-offset:3px}
+#taixiuGame .tx-slip-row{font-size:13px;flex-wrap:wrap}
+#taixiuGame .tx-details{margin:14px auto 0;font-size:13px;color:#b9c9da;text-align:center}
+.tx-details summary{cursor:pointer}
+#taixiuGame .tx-details code{display:block;overflow-wrap:anywhere;white-space:normal;margin:10px auto;font-size:12px}
+@media(max-width:760px){
+  #taixiuGame .tx-betting-field{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  #taixiuGame .tx-dice-center {grid-area:1/1/2/3;margin-bottom:12px}
+  #taixiuGame .tx-bet-zone {grid-row:2;min-height:102px;padding:8px;gap:3px;border-radius:22px}
+  #taixiuGame .tx-dice-stage {width:155px;height:132px}
+  #taixiuGame .tx-betting-panel{padding:10px 5px}
+  #taixiuGame .tx-history-label{display:none}
+  #taixiuGame .tx-world-header{padding:6px 0}
+  #taixiuGame .tx-zone-total{font-size:15px}
+}
+#taixiuGame #taixiuDice span {place-items:stretch}
+#taixiuGame .tx-phase-wrap strong {max-width:none;text-align:center}
+#taixiuGame .tx-lower-info {display:block;background:transparent}
+#taixiuGame .tx-my-bets {display:flex;gap:12px;align-items:center;padding:8px;font-size:13px}
+#taixiuGame .tx-player-row{margin:10px auto}
+#taixiuGame .tx-details .tx-seed-hash {max-width:100%;word-break:break-all}
+#taixiuGame .tx-details p{line-height:1.5}
+#taixiuGame .tx-details .tx-history-detail{font:14px/1.7 system-ui;color:#ffe6bf}
+#taixiuGame .tx-slip-row button{font-size:13px;min-height:40px}
+#taixiuGame .tx-amount-wrap span {font-size:11px}
+#taixiuGame .tx-chip-row button {max-width:14%}
+#taixiuGame .tx-chip-row {justify-content:center}
+#taixiuGame .tx-board-top {position:relative;z-index:2}
+#offlineView>h2+p.muted,#onlineView .room-options ~ p.muted {display:none}
+body[data-view=taixiu] .age-note{position:static}

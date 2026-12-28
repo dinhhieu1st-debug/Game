@@ -1,0 +1,26 @@
+﻿#adminView [hidden],#mobileAdmin{display:none!important}
+#adminView {padding:clamp(12px,2vw,26px)}
+#adminView .admin-columns{display:block}
+#adminView .admin-columns>section,#adminView .taixiu-admin {margin:0;padding:clamp(12px,2vw,22px)}
+#adminView #adminMetrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px}
+#adminView #adminMetrics>div{padding:12px}
+#adminSections{display:flex;gap:6px;flex-wrap:wrap;margin:18px 0}
+#adminSections button,#demoControl button{min-height:42px;padding:9px 14px;border:1px solid #465974;background:#182c45;color:#e1eaf4;border-radius:8px;cursor:pointer}
+#adminSections [aria-pressed=true],#demoControl button{background:var(--foil);color:#291708;font-weight:700}
+#adminSections button:last-child{margin-left:auto}
+#adminView .admin-user-row{flex-wrap:wrap;align-items:center}
+#adminView .admin-user-tools{width:100%}
+#adminView .admin-user-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:12px}
+#adminView .admin-search{width:100%;min-height:44px;padding:10px}
+#adminView .admin-user-tools summary{color:var(--hq-gold);cursor:pointer;padding:10px 0}
+#adminView .taixiu-admin-records{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:12px}
+#adminView .taixiu-admin-records>section{max-height:340px;overflow:auto;overflow-wrap:anywhere}
+#demoControl{display:flex;flex-wrap:wrap;align-items:end;gap:12px;padding:16px;background:#09182d;border:var(--rim);border-radius:10px;margin:14px 0}
+#demoControl select{display:block;padding:9px;min-height:42px;margin-top:6px}
+#demoControl small{width:100%;color:#c6d5e9;line-height:1.5}
+#demoResult{align-self:center;color:var(--hq-gold)}
+#demoNotice{position:sticky;top:0;z-index:12;padding:12px;border-radius:10px;text-align:center;font-weight:700;background:#ffda91;color:#291708}
+@media(max-width:900px){
+ body:has(#adminTab:not(.hidden)) #mobileAdmin{display:block!important;padding:8px}
+ #adminView .taixiu-room-list>div{flex-wrap:wrap}
+}

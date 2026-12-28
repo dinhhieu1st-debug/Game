@@ -5,7 +5,9 @@ async function hashAdminPassword(password){const encoder=new TextEncoder(),salt=
 export async function adminRoutes(req,env,url,getUser){
   if(!url.pathname.startsWith('/api/admin/'))return null;
   const user=await getUser();if(!user)return reply({error:'Chưa đăng nhập.'},401);
-  const role=await env.DB.prepare("SELECT role FROM admin_roles WHERE user_id=? AND role='admin'").bind(user.id).first();if(!role)return reply({error:'Bạn không có quyền quản trị.'},403);
+  const role=await env.DB.prepare("SELECT role FROM admin_roles WHERE user_id=? AND role='admin'").bind(user.id).first();
+  if(url.pathname==='/api/admin/access'&&req.method==='GET')return reply({allowed:!!role});
+  if(!role)return reply({error:'Bạn không có quyền quản trị.'},403);
   if(url.pathname==='/api/admin/overview'&&req.method==='GET'){
     const [users,newUsers,rooms,games,reports]=await Promise.all([
       env.DB.prepare('SELECT COUNT(*) AS n FROM users').first(),
