@@ -307,9 +307,28 @@ export class ChessRoom {
     }
     if (post && !create) {
       const action = b.action
-      if (action === 'move' && b.moveId) {
-        requireThat(typeof b.moveId === 'string' && b.moveId.length <= 64)
-        requireThat(!s.g.moves.some((m) => m.moveId === b.moveId), 'Nước đi này đã được xử lý')
+      const reqMoveId = b.moveId || b.actionId
+      if (action === 'move' && reqMoveId) {
+        requireThat(typeof reqMoveId === 'string' && reqMoveId.length <= 64)
+        const dup = s.g.moves.find((m) => m.moveId === reqMoveId)
+        if (dup) {
+          if (dup.from === b.from && dup.to === b.to && (dup.promotion || undefined) === (b.promotion || undefined)) {
+            const { password, guests, ...safe } = s
+            return json({
+              ...safe,
+              gameId: 'chess',
+              rulesetId: 'chess-fide-v2',
+              rulesetVersion: '2.2.0',
+              stateVersion: s.version,
+              serverTime: Date.now(),
+              seat: seat || null,
+              watchers: guests.length,
+              connected: this.ctx.getWebSockets().map((ws) => ws.deserializeAttachment().uid),
+              now: Date.now(),
+            })
+          }
+          requireThat(false, 'Nước đi này đã được xử lý')
+        }
       }
       if (action === 'join' || action === 'watch') {
         if (!allowed() && s.password)
@@ -364,7 +383,7 @@ export class ChessRoom {
           } else if (action === 'move' && playing) {
             requireThat(seat === g.turn && b.matchId === s.matchId, 'Chưa đến lượt bạn')
             play(g, b, now)
-            if (b.moveId) g.moves.at(-1).moveId = b.moveId
+            if (reqMoveId) g.moves.at(-1).moveId = reqMoveId
             s.offer = null
           } else if (action === 'claim' && playing) {
             requireThat(seat === g.turn)
@@ -412,6 +431,11 @@ export class ChessRoom {
     const { password, guests, ...safe } = s
     return json({
       ...safe,
+      gameId: 'chess',
+      rulesetId: 'chess-fide-v2',
+      rulesetVersion: '2.2.0',
+      stateVersion: s.version,
+      serverTime: Date.now(),
       seat: seat || null,
       watchers: guests.length,
       connected: this.ctx.getWebSockets().map((ws) => ws.deserializeAttachment().uid),

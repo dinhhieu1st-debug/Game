@@ -54,7 +54,9 @@ const DICT_LIST = [
   'tinh thần','thần thoại','thần kỳ','tinh tú','tú tài','tài năng','năng động','năng lượng','tài sản','tài liệu'
 ]
 
+export const NOITU_DICT_VERSION = '2.2.0'
 export const NOITU_DICT = new Set(DICT_LIST.map(w => w.normalize('NFC').toLowerCase()))
+export const NOITU_DICT_SIZE = NOITU_DICT.size
 
 export function normalizeWord(raw) {
   return String(raw || '').normalize('NFC').trim().toLowerCase().replace(/\s+/g, ' ')
@@ -128,5 +130,22 @@ registerGame('noitu', {
     }
     g.turn = nextAlive(g, p)
     return 'keepTurn'
+  },
+  onTimeout(g, finish) {
+    const p = g.turn
+    if (g.lives[p] > 0) g.lives[p]--
+    g.lastLog = `Hết giờ lượt của người chơi #${p + 1} (-1 mạng).`
+    const alive = g.lives.map((l, i) => l > 0 ? i : -1).filter(i => i >= 0)
+    if (alive.length === 1) {
+      g.score[alive[0]] += 10
+      finish(g, alive[0], 'Sống sót cuối cùng')
+      return true
+    }
+    if (alive.length === 0) {
+      finish(g, null, 'Tất cả đã hết mạng')
+      return true
+    }
+    g.turn = nextAlive(g, p)
+    return true
   }
 })

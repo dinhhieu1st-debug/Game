@@ -165,7 +165,7 @@ export const GAME_CATALOG = [
     id: 'cangua',
     displayName: 'Cờ Cá Ngựa',
     shortName: 'Cá Ngựa',
-    description: 'Tung xúc xắc xuất chuồng, đua 4 quân ngựa quanh bàn, đá quân đối thủ và leo đủ 4 bậc chuồng về đích.',
+    description: 'Tung xúc xắc xuất chuồng, đua 4 quân ngựa quanh bàn, đá quân đối thủ và leo đủ 6 bậc chuồng về đích.',
     category: 'board',
     tags: ['dân gian', 'gia đình', '2-4 người'],
     minPlayers: 2, maxPlayers: 4,

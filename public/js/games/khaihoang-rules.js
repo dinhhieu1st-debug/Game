@@ -2,6 +2,13 @@ import { registerGame, randInt, shuffleArr } from '../game-registry.js'
 
 const RES = ['wood', 'brick', 'wheat', 'sheep', 'ore']
 const RES_LABEL = { wood: 'Gỗ', brick: 'Gạch', wheat: 'Lúa', sheep: 'Cừu', ore: 'Quặng', desert: 'Sa mạc' }
+export const BUILD_COSTS = {
+  road: { wood: 1, brick: 1 },
+  settle: { wood: 1, brick: 1, wheat: 1, sheep: 1 },
+  city: { wheat: 2, ore: 3 },
+  bankTrade: 4
+}
+export const WIN_VP = 10
 
 function makeMap() {
   const terrains = shuffleArr([

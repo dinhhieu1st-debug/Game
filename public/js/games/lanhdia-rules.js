@@ -14,6 +14,8 @@ const TILE_TEMPLATES = [
   { e: ['R', 'R', 'R', 'R'], m: false }
 ]
 
+const DIRS = [[-1, 0, 0, 2], [0, 1, 1, 3], [1, 0, 2, 0], [0, -1, 3, 1]]
+
 export function rotateEdges(e, rot) {
   const k = ((rot % 4) + 4) % 4
   return [e[(4 - k) % 4], e[(5 - k) % 4], e[(6 - k) % 4], e[(7 - k) % 4]]
@@ -21,9 +23,8 @@ export function rotateEdges(e, rot) {
 
 function canPlace(grid, r, c, edges) {
   if (r < 0 || r >= 9 || c < 0 || c >= 9 || grid[r * 9 + c]) return false
-  const dirs = [[-1, 0, 0, 2], [0, 1, 1, 3], [1, 0, 2, 0], [0, -1, 3, 1]]
   let touches = false
-  for (const [dr, dc, myEdge, oppEdge] of dirs) {
+  for (const [dr, dc, myEdge, oppEdge] of DIRS) {
     const nr = r + dr, nc = c + dc
     if (nr < 0 || nr >= 9 || nc < 0 || nc >= 9) continue
     const nb = grid[nr * 9 + nc]
@@ -44,12 +45,117 @@ function hasAnyPlacement(grid, tile) {
   return false
 }
 
+// Connected component BFS for 'C' (city) or 'R' (road) starting at tile index
+export function traceRegion(grid, startIdx, featureChar) {
+  const visited = new Set([startIdx])
+  const queue = [startIdx]
+  let openEnds = 0
+  const meepleTiles = []
+  const meepleType = featureChar === 'C' ? 'city' : 'road'
+
+  while (queue.length) {
+    const idx = queue.shift()
+    const tile = grid[idx]
+    if (!tile) continue
+    if (tile.meeple === meepleType && tile.owner >= 0) meepleTiles.push(idx)
+    const r = Math.floor(idx / 9), c = idx % 9
+    for (const [dr, dc, myEdge, oppEdge] of DIRS) {
+      if (tile.e[myEdge] !== featureChar) continue
+      const nr = r + dr, nc = c + dc
+      if (nr < 0 || nr >= 9 || nc < 0 || nc >= 9) {
+        // Board boundary closes the edge cleanly in 9x9 variant
+        continue
+      }
+      const nIdx = nr * 9 + nc
+      const nb = grid[nIdx]
+      if (!nb) {
+        openEnds++
+      } else if (nb.e[oppEdge] === featureChar && !visited.has(nIdx)) {
+        visited.add(nIdx)
+        queue.push(nIdx)
+      }
+    }
+  }
+
+  return { tiles: [...visited], complete: openEnds === 0, meepleTiles }
+}
+
+function awardRegion(g, region, ptsPerTile) {
+  if (!region.meepleTiles.length) return 0
+  const counts = new Map()
+  for (const tIdx of region.meepleTiles) {
+    const owner = g.grid[tIdx].owner
+    counts.set(owner, (counts.get(owner) || 0) + 1)
+    // Return meeple to owner exactly once
+    g.meeples[owner]++
+    g.grid[tIdx].owner = -1
+    g.grid[tIdx].meeple = null
+  }
+  const maxCount = Math.max(...counts.values())
+  const pts = region.tiles.length * ptsPerTile
+  for (const [owner, cnt] of counts.entries()) {
+    if (cnt === maxCount) g.score[owner] += pts
+  }
+  return pts
+}
+
+function scoreCompletedMonasteries(g) {
+  let totalGained = 0
+  for (let i = 0; i < 81; i++) {
+    const t = g.grid[i]
+    if (!t || t.meeple !== 'monastery' || t.owner < 0) continue
+    const r = Math.floor(i / 9), c = i % 9
+    let adj = 0
+    for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+      const nr = r + dr, nc = c + dc
+      if (nr >= 0 && nr < 9 && nc >= 0 && nc < 9 && g.grid[nr * 9 + nc]) adj++
+    }
+    if (adj === 9) {
+      g.score[t.owner] += 9
+      g.meeples[t.owner]++
+      t.owner = -1
+      t.meeple = null
+      totalGained += 9
+    }
+  }
+  return totalGained
+}
+
+function scoreEndGame(g) {
+  const scoredCities = new Set()
+  const scoredRoads = new Set()
+  for (let i = 0; i < 81; i++) {
+    const t = g.grid[i]
+    if (!t || t.owner < 0 || !t.meeple) continue
+    if (t.meeple === 'monastery') {
+      const r = Math.floor(i / 9), c = i % 9
+      let adj = 0
+      for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+        const nr = r + dr, nc = c + dc
+        if (nr >= 0 && nr < 9 && nc >= 0 && nc < 9 && g.grid[nr * 9 + nc]) adj++
+      }
+      g.score[t.owner] += adj
+      g.meeples[t.owner]++
+      t.owner = -1
+      t.meeple = null
+    } else if (t.meeple === 'city' && !scoredCities.has(i)) {
+      const reg = traceRegion(g.grid, i, 'C')
+      reg.tiles.forEach(x => scoredCities.add(x))
+      awardRegion(g, reg, 1)
+    } else if (t.meeple === 'road' && !scoredRoads.has(i)) {
+      const reg = traceRegion(g.grid, i, 'R')
+      reg.tiles.forEach(x => scoredRoads.add(x))
+      awardRegion(g, reg, 1)
+    }
+  }
+}
+
 registerGame('lanhdia', {
   name: 'Lãnh Địa',
   min: 2,
   max: 5,
   category: 'board',
-  help: 'Ghép ô địa hình (Đường, Thành phố, Đồng cỏ, Tu viện) khớp cạnh trên lưới 9 × 9. Đặt quân đại diện (7 quân/người) để ghi điểm công trình: Thành phố (+3/ô), Đường (+1/ô), Tu viện (+1/ô xung quanh). Hết ô địa hình so điểm!',
+  help: 'Ghép ô địa hình (Đường, Thành phố, Đồng cỏ, Tu viện) khớp cạnh trên lưới 9 × 9. Đặt quân đại diện (7 quân/người) vào vùng chưa có chủ để ghi điểm công trình hoàn thành và thu hồi quân. Hết ô địa hình tổng kết điểm cuối!',
   create(first, n) {
     const deck = shuffleArr(Array.from({ length: 36 }, (_, i) => ({ ...TILE_TEMPLATES[i % TILE_TEMPLATES.length] })))
     const grid = Array(81).fill(null)
@@ -76,27 +182,43 @@ registerGame('lanhdia', {
     const r = Math.floor(idx / 9), c = idx % 9
     check(canPlace(g.grid, r, c, edges), 'Ô không khớp cạnh với địa hình xung quanh')
 
+    g.grid[idx] = { e: edges, m: g.current.m, owner: -1, meeple: null }
+
     let meeple = null
-    if (action.meeple && g.meeples[p] > 0) {
-      if (action.meeple === 'monastery' && g.current.m) meeple = 'monastery'
-      else if (action.meeple === 'city' && edges.includes('C')) meeple = 'city'
-      else if (action.meeple === 'road' && edges.includes('R')) meeple = 'road'
-      if (meeple) g.meeples[p]--
+    if (action.meeple) {
+      check(g.meeples[p] > 0, 'Bạn đã hết quân đại diện')
+      if (action.meeple === 'monastery') {
+        check(g.current.m, 'Ô này không có Tu viện')
+        meeple = 'monastery'
+      } else if (action.meeple === 'city') {
+        check(edges.includes('C'), 'Ô này không có Thành phố')
+        const reg = traceRegion(g.grid, idx, 'C')
+        check(reg.meepleTiles.length === 0, 'Vùng Thành phố này đã có quân chiếm lĩnh')
+        meeple = 'city'
+      } else if (action.meeple === 'road') {
+        check(edges.includes('R'), 'Ô này không có Đường')
+        const reg = traceRegion(g.grid, idx, 'R')
+        check(reg.meepleTiles.length === 0, 'Tuyến Đường này đã có quân chiếm lĩnh')
+        meeple = 'road'
+      } else {
+        check(false, 'Loại quân đại diện không hợp lệ')
+      }
+      g.grid[idx].owner = p
+      g.grid[idx].meeple = meeple
+      g.meeples[p]--
     }
 
-    g.grid[idx] = { e: edges, m: g.current.m, owner: meeple ? p : -1, meeple }
-    // Immediate scoring for placed feature + adjacent bonuses
-    let gained = 1
-    if (meeple === 'city') gained += edges.filter(x => x === 'C').length * 2
-    if (meeple === 'road') gained += edges.filter(x => x === 'R').length
-    if (meeple === 'monastery') {
-      let adj = 1
-      for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
-        if ((dr || dc) && r + dr >= 0 && r + dr < 9 && c + dc >= 0 && c + dc < 9 && g.grid[(r + dr) * 9 + c + dc]) adj++
-      }
-      gained += adj
+    // Score completed regions touching this tile (supports merged regions & co-ownership)
+    let completedPts = 0
+    if (edges.includes('C')) {
+      const reg = traceRegion(g.grid, idx, 'C')
+      if (reg.complete) completedPts += awardRegion(g, reg, 2)
     }
-    g.score[p] += gained
+    if (edges.includes('R')) {
+      const reg = traceRegion(g.grid, idx, 'R')
+      if (reg.complete) completedPts += awardRegion(g, reg, 1)
+    }
+    completedPts += scoreCompletedMonasteries(g)
 
     // Draw next placeable tile
     g.current = null
@@ -106,11 +228,14 @@ registerGame('lanhdia', {
     }
 
     if (!g.current) {
+      scoreEndGame(g)
       const best = Math.max(...g.score)
       const winners = g.score.map((sc, i) => [sc, i]).filter(([sc]) => sc === best).map(([, i]) => i)
       return finish(g, winners.length === 1 ? winners[0] : winners, 'Hết ô địa hình · điểm cao nhất ' + best)
     }
-    g.lastLog = `Đặt địa hình (+${gained} điểm).`
+    g.lastLog = completedPts > 0
+      ? `Đặt địa hình và hoàn thành công trình (+${completedPts} điểm)!`
+      : 'Đã đặt ô địa hình.'
     g.turn = (p + 1) % g.n
     return 'keepTurn'
   }

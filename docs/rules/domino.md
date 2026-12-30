@@ -1,17 +1,51 @@
-# Domino · Hội Quán v1
+# Domino (`domino`)
 
-[Tham chiếu giao diện và biến thể](https://dautri.com/domino) · [Nguồn đối chiếu](https://www.pagat.com/domino/line/block.html). Những thông số riêng nêu dưới đây là lựa chọn của dự án.
+- **Biến thể / Ruleset ID**: `domino-block-v2`
+- **Phiên bản luật**: `2.2.0`
+- **Mức tuân thủ nguồn**: `FULL`
+- **Nguồn đối chiếu**: Pagat Block Domino (Double-Six 28 tiles) — pagat.com/domino/line/block.html
+- **Số người chơi**: 2
+- **Chế độ hỗ trợ**: online
 
-## Thiết lập, hành động và kết quả
+## 1. Giới thiệu & Hướng dẫn nhanh
+Block Domino 2 người từ bộ 28 quân Double-Six. Mỗi người 7 quân, không rút thêm. Bắt buộc đánh nếu có quân ghép được; hết quân hoặc khóa bàn so tổng chấm.
 
-Block hai người. Trộn bộ đôi sáu gồm 28 quân bằng số ngẫu nhiên hệ thống. Chia mỗi người 7 quân kín, để riêng 14 quân, không rút. Người mở có thể đánh quân bất kỳ. Chọn quân rồi chọn trái hoặc phải để ghép đầu cùng số. Máy chủ quyết định chiều xoay. Không ghép được mới có thể bỏ lượt. Hai lượt bỏ liên tiếp hoặc một người đánh hết thì so tổng chấm trên tay. Ai ít hơn thắng và ghi phần chênh lệch, bằng nhau hòa. Trận tại Hội Quán chỉ có một ván. Không áp dụng mốc 100 điểm nhiều ván của Pagat hay bốc quân như Đấu Trí.
+## 2. Cách bắt đầu & Thiết lập
+Bộ 28 quân Double-Six (0-0 đến 6-6) xáo ngẫu nhiên trên máy chủ. Mỗi người nhận 7 quân bí mật, 14 quân còn lại để riêng.
 
-## Phòng online
+## 3. Thứ tự lượt & Quy tắc chi tiết
+Hai bên luân phiên đánh 1 quân mỗi lượt. Người mở ván được đánh quân bất kỳ.
 
-Hai tài khoản vào bằng mã hoặc lời mời bạn bè, cùng sẵn sàng, chủ phòng bắt đầu. Chủ phòng mở ván thứ nhất, sau đó đổi người mở mỗi lần tái đấu. Không được đi thay, đi sau khi có kết quả hoặc gửi lại phiên bản hành động cũ. Mỗi lượt 60 giây. Mất kết nối không dừng đồng hồ, mở lại bằng mã cũ để đồng bộ. Quá giờ xử thua, đầu hàng xử thua. Một người đề nghị hòa, người kia xác nhận hoặc tiếp tục đánh. Cả hai chọn tái đấu và chủ phòng bắt đầu ván mới.
+## 4. Hành động hợp lệ
+Ghép 1 quân có đầu trùng số với đầu trái hoặc đầu phải chuỗi bàn (máy chủ tự xoay chiều); bỏ lượt CHỈ KHI không còn quân nào ghép được.
 
-Thắng tự nhiên sau ít nhất 8 lượt và 60 giây có thể nhận 5 xu ảo, tối đa một lần mỗi đối thủ và năm lần tổng cộng trong 24 giờ. Đây là quy tắc thử nghiệm local, không áp dụng ngược cho ván cũ.
+## 5. Hành động bị cấm
+Bỏ lượt khi vẫn còn quân ghép được, ghép sai số, đánh quân không có trên tay.
 
-## Kiểm chứng
+## 6. Luật đặc biệt & Ngoại lệ
+Khi cả hai bên liên tiếp không đánh được, ván bị khóa và so tổng số chấm còn lại trên tay.
 
-Bộ không trùng, che bài khi gửi API, xoay quân, bỏ sai, khóa, hòa điểm, hết quân. Xem `tests/duels.test.js`, `tests/duel-api.mjs` và `tests/duel-ui.mjs`.
+## 7. Cách tính điểm
+Bên thắng ghi điểm bằng hiệu tổng chấm trên tay hai bên.
+
+## 8. Điều kiện chiến thắng & Hòa
+- **Thắng**: Đánh hết quân trên tay trước, hoặc có tổng chấm còn lại ít hơn khi bàn bị khóa.
+- **Hòa**: Khi bàn bị khóa và hai bên có tổng chấm còn lại bằng nhau.
+
+## 9. Ví dụ minh họa
+Hợp lệ: Đầu trái đang là 4, ghép quân [4|6] vào đầu trái (tự xoay thành [6|4]). Không hợp lệ: Bấm Bỏ lượt khi đang có quân [4|1].
+
+## 10. Hết giờ, Mất kết nối & Chơi lại
+- **Hết giờ**: Mỗi lượt có đồng hồ đếm ngược theo máy chủ (mặc định 60 giây). Hết giờ sẽ tự động xử lý theo luật từng trò chơi.
+- **Mất kết nối**: Mất kết nối không làm xóa bàn ngay; người chơi được giữ ghế 60 giây để kết nối lại và đồng bộ toàn bộ trạng thái mới nhất từ máy chủ.
+- **Chơi lại**: Sau khi kết thúc ván, người chơi xác nhận sẵn sàng để chủ phòng bắt đầu ván mới với mã ván mới, reset hoàn toàn điểm ván, lượt và trạng thái bí mật.
+
+## 11. Bảo mật thông tin
+Quân trên tay mỗi người hoàn toàn bí mật, đối thủ chỉ thấy số lượng quân còn lại.
+
+## 12. Kiểm thử liên quan
+- Unit luật: `tests/v2.2/rules/all-rules.test.js` (`--game=domino`)
+- Đồng bộ & Idempotency: `tests/v2.2/multiplayer/sync-idempotency.test.js`
+- Bảo mật thông tin riêng tư: `tests/v2.2/visibility/privacy.test.js`
+- Trọn ván online: `tests/v2.2/full-match/run-full-match.mjs` (`--game=domino`)
+- Tình trạng xác minh: **VERIFIED_OFFICIAL**

@@ -32,9 +32,11 @@ export function view(g,p){
   }
   if(g.kind==='fleet'){
     const {fleets,...state}=g
-    return {...state,ships:fleets[p],intel:g.shots[p].map(i=>{
-      const ship=fleets[1-p].find(t=>t.includes(i))
-      return !ship?'miss':ship.every(k=>g.shots[p].includes(k))?'sunk':'hit'
+    const myShots=g.shots[p]||[]
+    const oppFleet=fleets[1-p]||[]
+    return {...state,ships:fleets[p]||[],intel:myShots.map(i=>{
+      const ship=oppFleet.find(t=>t.includes(i))
+      return !ship?'miss':ship.every(k=>myShots.includes(k))?'sunk':'hit'
     })}
   }
   const {hands,...rest}=g
@@ -45,7 +47,7 @@ export function finish(g,winner,reason){
 }
 function caro(g,{index},p){
   const {size:n,board:b}=g
-  check(Number.isInteger(index)&&b[index]===null)
+  check(Number.isInteger(index)&&index>=0&&index<n*n&&b[index]===null)
   b[index]=p
   g.last=index
   for(const [dx,dy] of [[1,0],[0,1],[1,1],[1,-1]]){
@@ -54,7 +56,7 @@ function caro(g,{index},p){
       let x=index%n,y=Math.floor(index/n)
       while(true){
         x+=sign*dx; y+=sign*dy
-        if(x<0||x>=n||b[y*n+x]!==p) break
+        if(x<0||x>=n||y<0||y>=n||b[y*n+x]!==p) break
         line.push(y*n+x)
       }
     }

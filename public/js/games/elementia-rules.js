@@ -65,9 +65,10 @@ registerGame('elementia', {
     }
   },
   view(g, p) {
-    const { deck, hands, ...rest } = g
+    const { deck, hands, pendingWild4, ...rest } = g
     return {
       ...rest,
+      pendingWild4: pendingWild4 ? { actor: pendingWild4.actor, target: pendingWild4.target } : null,
       top: g.discard.at(-1),
       deckCount: deck.length,
       hand: hands[p] || [],
@@ -128,6 +129,13 @@ registerGame('elementia', {
     g.called[p] = hand.length === 1 && !!action.callOne
 
     if (hand.length === 0) {
+      if (card.v === 'draw2') {
+        const target = nextIdx(p, 1)
+        g.hands[target].push(...drawFrom(g, 2))
+      } else if (card.v === 'wild4') {
+        const target = nextIdx(p, 1)
+        g.hands[target].push(...drawFrom(g, 4))
+      }
       const pts = g.hands.reduce((sum, h) => sum + h.reduce((s, c) => s + cardPoints(c), 0), 0)
       g.score[p] = pts
       return finish(g, p, 'Hết bài trước')

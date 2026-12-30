@@ -33,7 +33,10 @@ export function simulateShot(balls, angle, power) {
   cue.vy = Math.sin(angle) * speed
 
   const pocketed = []
+  const pocketMap = {}
   let firstHit = null
+  let railHitAfterContact = false
+  const breakRailBalls = new Set()
 
   for (let step = 0; step < 360; step++) {
     let moving = false
@@ -47,21 +50,28 @@ export function simulateShot(balls, angle, power) {
       else moving = true
 
       // Pocket check
-      for (const [px, py] of POCKETS) {
+      for (let pi = 0; pi < POCKETS.length; pi++) {
+        const [px, py] = POCKETS[pi]
         if (Math.hypot(b.x - px, b.y - py) < POCKET_R) {
           b.in = false
           b.vx = 0; b.vy = 0
           pocketed.push(b.id)
+          pocketMap[b.id] = pi
           break
         }
       }
       if (!b.in) continue
 
       // Rail bounce
-      if (b.x < R + 12) { b.x = R + 12; b.vx = Math.abs(b.vx) * 0.88 }
-      if (b.x > W - R - 12) { b.x = W - R - 12; b.vx = -Math.abs(b.vx) * 0.88 }
-      if (b.y < R + 12) { b.y = R + 12; b.vy = Math.abs(b.vy) * 0.88 }
-      if (b.y > H - R - 12) { b.y = H - R - 12; b.vy = -Math.abs(b.vy) * 0.88 }
+      let hitRail = false
+      if (b.x < R + 12) { b.x = R + 12; b.vx = Math.abs(b.vx) * 0.88; hitRail = true }
+      if (b.x > W - R - 12) { b.x = W - R - 12; b.vx = -Math.abs(b.vx) * 0.88; hitRail = true }
+      if (b.y < R + 12) { b.y = R + 12; b.vy = Math.abs(b.vy) * 0.88; hitRail = true }
+      if (b.y > H - R - 12) { b.y = H - R - 12; b.vy = -Math.abs(b.vy) * 0.88; hitRail = true }
+      if (hitRail && firstHit !== null) {
+        railHitAfterContact = true
+        if (b.id !== 0) breakRailBalls.add(b.id)
+      }
     }
 
     // Ball-ball elastic collisions
@@ -93,7 +103,10 @@ export function simulateShot(balls, angle, power) {
   return {
     balls: sim.map(({ id, x, y, in: on }) => ({ id, x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10, in: on })),
     pocketed,
-    firstHit
+    pocketMap,
+    firstHit,
+    railHitAfterContact,
+    breakRailCount: breakRailBalls.size
   }
 }
 
@@ -109,6 +122,7 @@ registerGame('bia', {
     return {
       balls: initialBalls(),
       groups: [null, null], // 'solid' | 'stripe'
+      isBreak: true,
       ballInHand: false,
       lastLog: 'Phá bi mở bàn! Kéo hướng trên bàn hoặc chỉnh góc + lực.',
       turn: first
@@ -128,6 +142,8 @@ registerGame('bia', {
       g.balls[0] = { id: 0, x: cx, y: cy, in: true }
     }
 
+    const wasBreak = !!g.isBreak
+    g.isBreak = false
     const res = simulateShot(g.balls, angle, power)
     g.balls = res.balls
     const scratch = res.pocketed.includes(0)
@@ -140,18 +156,27 @@ registerGame('bia', {
     }
 
     if (eightDown) {
-      if (myGroup && ownLeftBefore === 0 && !scratch) {
-        g.score[p] = 8
-        return finish(g, p, 'Đưa bi số 8 vào lỗ hợp lệ')
+      if (wasBreak && !scratch) {
+        // WPA 8-Ball break: 8-ball on break without scratch -> re-spot 8-ball and continue
+        const b8 = g.balls.find(b => b.id === 8)
+        if (b8) { b8.x = 560; b8.y = H / 2; b8.in = true }
+      } else {
+        const calledOk = action.calledPocket === undefined || Number(action.calledPocket) === res.pocketMap[8]
+        if (myGroup && ownLeftBefore === 0 && !scratch && calledOk) {
+          g.score[p] = 8
+          return finish(g, p, 'Đưa bi số 8 vào lỗ hợp lệ')
+        }
+        g.score[1 - p] = 8
+        return finish(g, 1 - p, scratch ? 'Phạm lỗi bi cái khi đánh bi 8' : !calledOk ? 'Đưa bi 8 vào sai lỗ gọi' : 'Đưa bi 8 vào lỗ sớm')
       }
-      g.score[1 - p] = 8
-      return finish(g, 1 - p, scratch ? 'Phạm lỗi bi cái khi đánh bi 8' : 'Đưa bi 8 vào lỗ sớm')
     }
 
-    const foul = scratch || res.firstHit === null || (myGroup && ownLeftBefore > 0 && groupOf(res.firstHit) !== myGroup)
     const scoredBalls = res.pocketed.filter(id => id !== 0 && id !== 8)
+    const noRailFoul = !wasBreak && scoredBalls.length === 0 && !res.railHitAfterContact
+    const foul = scratch || res.firstHit === null || noRailFoul || (myGroup && ownLeftBefore > 0 && groupOf(res.firstHit) !== myGroup)
 
-    if (!foul && !myGroup && scoredBalls.length) {
+    // Table remains open on break shot per WPA 8-Ball
+    if (!wasBreak && !foul && !myGroup && scoredBalls.length) {
       const assigned = groupOf(scoredBalls[0])
       g.groups[p] = assigned
       g.groups[1 - p] = assigned === 'solid' ? 'stripe' : 'solid'

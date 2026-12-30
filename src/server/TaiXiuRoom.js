@@ -78,6 +78,10 @@ export class TaiXiuRoom {
       history: history.results || [],
       coins: wallet?.coins ?? 0,
       sequence: state.sequence || 0,
+      stateVersion: state.sequence || 0,
+      gameId: 'taixiu',
+      rulesetId: 'taixiu-hoiquan-v2',
+      rulesetVersion: '2.2.0',
       serverTime: Date.now(),
     };
   }
@@ -216,7 +220,7 @@ export class TaiXiuRoom {
       return;
     }
     if (state.phase === 'ROLLING') return this.setPhase(state, 'RESULT', state.resultDuration || RESULT_MS);
-    if (state.phase === 'RESULT') return state.demo ? this.openBowl(state) : this.ctx.storage.deleteAlarm();
+    if (state.phase === 'RESULT') return this.openBowl(state);
     if (state.phase === 'SETTLING') return this.settleRound(state);
     if (state.phase === 'FINISHED') return this.startRound(state);
     await this.ctx.storage.deleteAlarm();

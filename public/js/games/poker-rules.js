@@ -89,6 +89,7 @@ function resolveShowdown(g, finish) {
       let best = elig[0].sc
       for (const x of elig) if (compareScores(x.sc, best) > 0) best = x.sc
       const winners = elig.filter(x => compareScores(x.sc, best) === 0)
+        .sort((a, b) => ((a.p - g.dealer - 1 + g.n) % g.n) - ((b.p - g.dealer - 1 + g.n) % g.n))
       const share = Math.floor(slice / winners.length)
       let rem = slice - share * winners.length
       for (const w of winners) {
@@ -180,7 +181,9 @@ registerGame('poker', {
     return {
       ...rest,
       hand: hands[p] || [],
-      revealed: g.result && g.street === 'showdown' ? hands : null
+      revealed: g.result && g.street === 'showdown'
+        ? hands.map((h, i) => g.folded[i] ? null : h)
+        : null
     }
   },
   move(g, p, action, check, finish) {
@@ -201,7 +204,7 @@ registerGame('poker', {
       g.pot += pay
       if (g.chips[p] === 0) g.allin[p] = true
       g.acted[p] = true
-    } else if (action.op === 'raise') {
+    } else if (action.op === 'raise' || action.op === 'bet') {
       const total = Number(action.amount)
       check(Number.isInteger(total) && total >= g.currentBet + g.minRaise, 'Mức tố chưa đạt tối thiểu')
       const pay = total - g.bets[p]
@@ -223,9 +226,17 @@ registerGame('poker', {
       g.pot += pay
       g.allin[p] = true
       if (g.bets[p] > g.currentBet) {
-        g.minRaise = Math.max(g.minRaise, g.bets[p] - g.currentBet)
+        const raiseSize = g.bets[p] - g.currentBet
+        const fullRaise = raiseSize >= g.minRaise
+        if (fullRaise) g.minRaise = raiseSize
         g.currentBet = g.bets[p]
-        g.acted = g.folded.map((f, i) => f || g.allin[i] || i === p)
+        if (fullRaise) {
+          g.acted = g.folded.map((f, i) => f || g.allin[i] || i === p)
+        } else {
+          // Short all-in does not reopen raising for players who already acted;
+          // still mark players who must call as needing to respond (check roundDone uses bets === currentBet)
+          g.acted[p] = true
+        }
       } else {
         g.acted[p] = true
       }

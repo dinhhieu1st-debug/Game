@@ -13,7 +13,7 @@ registerGame('hosomat', {
   max: 6,
   category: 'party',
   anyTurn: true,
-  help: 'Hai đội Đỏ và Xanh tranh tìm toàn bộ mật danh đội mình trên lưới 5 × 5. Đội trưởng (người đầu mỗi đội) thấy bản đồ màu và đưa 1 từ gợi ý + số lượng. Đồng đội đoán ô; trúng Hồ Sơ Đen (Sát thủ) sẽ thua ngay!',
+  help: 'Lưới 5 × 5 mật danh. 4–6 người: hai đội Đỏ và Xanh tranh tìm hết mật danh đội mình. 3 người: biến thể Hợp tác (1 Đội trưởng gợi ý + 2 Điệp viên cùng tìm đủ 9 mật danh Đỏ trong tối đa 9 lượt). Trúng Hồ Sơ Đen (Sát thủ) sẽ thua ngay!',
   create(first, n) {
     const words = shuffleArr(CODENAMES).slice(0, 25)
     const key = shuffleArr([
@@ -22,18 +22,25 @@ registerGame('hosomat', {
       ...Array(7).fill('neutral'),
       'assassin'
     ])
-    // Assign teams alternating (0=Red, 1=Blue); seat 0 is Red Spymaster, seat 1 is Blue Spymaster
-    const teams = Array.from({ length: n }, (_, i) => i % 2)
+    const isCoop3 = n === 3
+    // 3 players: Cooperative variant (seat 0 = Spymaster, seats 1 & 2 = Field Agents, never spymaster-guesses)
+    // 4-6 players: 2 teams (0=Red, 1=Blue); seat 0 = Red Spymaster, seat 1 = Blue Spymaster
+    const teams = isCoop3 ? [0, 0, 0] : Array.from({ length: n }, (_, i) => i % 2)
+    const spymasters = isCoop3 ? [0] : [0, 1]
     return {
+      mode: isCoop3 ? 'coop3' : 'teams',
       words,
       key,
       revealed: Array(25).fill(false),
       teams,
-      spymasters: [0, 1],
+      spymasters,
       teamTurn: 0, // 0=red, 1=blue
+      turnsLeft: isCoop3 ? 9 : null,
       clue: null,
       guessesLeft: 0,
-      lastLog: 'Đội trưởng Đỏ hãy đưa gợi ý (1 từ + số lượng).'
+      lastLog: isCoop3
+        ? 'Chế độ 3 người Hợp tác: Đội trưởng đưa gợi ý để 2 Điệp viên tìm đủ 9 mật danh Đỏ (9 lượt).'
+        : 'Đội trưởng Đỏ hãy đưa gợi ý (1 từ + số lượng).'
     }
   },
   view(g, p) {
@@ -55,25 +62,40 @@ registerGame('hosomat', {
 
     if (!g.clue) {
       check(isSpymaster && action.op === 'clue', 'Đang chờ Đội trưởng đưa gợi ý')
-      const word = String(action.word || '').trim()
+      const word = String(action.word || '').normalize('NFC').trim()
       const count = Number(action.count)
       check(word.length >= 1 && word.length <= 24 && !/\s/.test(word), 'Gợi ý phải là 1 từ duy nhất')
+      const lowerClue = word.toLowerCase()
+      const forbidden = g.words.some((w, i) => !g.revealed[i] && w.normalize('NFC').toLowerCase() === lowerClue)
+      check(!forbidden, 'Không được dùng trực tiếp từ đang hiển thị chưa mở làm gợi ý')
       check(Number.isInteger(count) && count >= 1 && count <= 9, 'Số lượng từ 1 đến 9')
       g.clue = { word, count }
       g.guessesLeft = count + 1
-      g.lastLog = `Đội ${myTeam === 0 ? 'Đỏ' : 'Xanh'} gợi ý: "${word}" (${count}).`
+      g.lastLog = g.mode === 'coop3'
+        ? `Đội trưởng gợi ý: "${word}" (${count}).`
+        : `Đội ${myTeam === 0 ? 'Đỏ' : 'Xanh'} gợi ý: "${word}" (${count}).`
       return 'keepTurn'
     }
 
-    // In 3-player mode, Team Blue has only seat 1, so allow spymaster to guess ONLY if no other teammate exists
-    const teammates = g.teams.map((t, i) => t === myTeam && i !== g.spymasters[myTeam] ? i : -1).filter(i => i >= 0)
-    if (teammates.length > 0) check(!isSpymaster, 'Đội trưởng không được tự đoán khi có đồng đội')
+    check(!isSpymaster, 'Đội trưởng không được tự đoán mật danh')
 
-    if (action.op === 'endTurn') {
+    const endTurn = () => {
       g.clue = null
       g.guessesLeft = 0
-      g.teamTurn = 1 - g.teamTurn
-      g.lastLog = `Chuyển lượt sang Đội ${g.teamTurn === 0 ? 'Đỏ' : 'Xanh'}.`
+      if (g.mode === 'coop3') {
+        g.turnsLeft--
+        if (g.turnsLeft <= 0) {
+          return finish(g, null, 'Hết 9 lượt hợp tác — nhiệm vụ thất bại')
+        }
+        g.lastLog = `Còn ${g.turnsLeft} lượt. Đội trưởng hãy đưa gợi ý mới.`
+      } else {
+        g.teamTurn = 1 - g.teamTurn
+        g.lastLog = `Chuyển lượt sang Đội ${g.teamTurn === 0 ? 'Đỏ' : 'Xanh'}.`
+      }
+    }
+
+    if (action.op === 'endTurn') {
+      endTurn()
       return 'keepTurn'
     }
 
@@ -85,6 +107,9 @@ registerGame('hosomat', {
 
     const teamPlayers = team => g.teams.map((t, i) => t === team ? i : -1).filter(i => i >= 0)
     if (color === 'assassin') {
+      if (g.mode === 'coop3') {
+        return finish(g, null, 'Trúng Hồ Sơ Đen (Sát thủ)! Cả đội thất bại')
+      }
       const winTeam = 1 - myTeam
       const winners = teamPlayers(winTeam)
       winners.forEach(i => { g.score[i] = 1 })
@@ -96,9 +121,9 @@ registerGame('hosomat', {
     if (redLeft === 0) {
       const winners = teamPlayers(0)
       winners.forEach(i => { g.score[i] = 1 })
-      return finish(g, winners, 'Đội Đỏ tìm đủ 9 mật danh')
+      return finish(g, winners, g.mode === 'coop3' ? 'Hoàn thành nhiệm vụ! Tìm đủ 9 mật danh Đỏ' : 'Đội Đỏ tìm đủ 9 mật danh')
     }
-    if (blueLeft === 0) {
+    if (g.mode !== 'coop3' && blueLeft === 0) {
       const winners = teamPlayers(1)
       winners.forEach(i => { g.score[i] = 1 })
       return finish(g, winners, 'Đội Xanh tìm đủ 8 mật danh')
@@ -108,14 +133,9 @@ registerGame('hosomat', {
     if (color === expected) {
       g.score[p] += 1
       g.guessesLeft--
-      if (g.guessesLeft <= 0) {
-        g.clue = null
-        g.teamTurn = 1 - g.teamTurn
-      }
+      if (g.guessesLeft <= 0) endTurn()
     } else {
-      g.clue = null
-      g.guessesLeft = 0
-      g.teamTurn = 1 - g.teamTurn
+      endTurn()
     }
     return 'keepTurn'
   }

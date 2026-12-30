@@ -36,10 +36,11 @@ registerGame('hoathanh', {
       drawer: first,
       word: WORDS[randInt(WORDS.length)],
       strokes: [],
+      strokeSeq: 0,
       guessed: [],
       guesses: [],
       round: 1,
-      totalRounds: Math.min(n * 2, 8)
+      totalRounds: n <= 4 ? n * 2 : n
     }
   },
   view(g, p) {
@@ -57,8 +58,14 @@ registerGame('hoathanh', {
       check(Array.isArray(action.points) && action.points.length >= 2 && action.points.length <= 120, 'Nét vẽ không hợp lệ')
       const color = /^#[0-9a-fA-F]{6}$/.test(action.color) ? action.color : '#ffffff'
       const width = Math.max(1, Math.min(20, Number(action.width) || 4))
-      g.strokes.push({ color, width, points: action.points.map(([x, y]) => [Math.round(x), Math.round(y)]) })
+      g.strokeSeq = (g.strokeSeq || 0) + 1
+      g.strokes.push({ id: g.strokeSeq, color, width, points: action.points.map(([x, y]) => [Math.round(x), Math.round(y)]) })
       if (g.strokes.length > 200) g.strokes = g.strokes.slice(-200)
+      return 'keepTurn'
+    }
+    if (action.op === 'undo') {
+      check(p === g.drawer, 'Chỉ người vẽ mới được hoàn tác')
+      g.strokes.pop()
       return 'keepTurn'
     }
     if (action.op === 'clear') {
@@ -90,5 +97,9 @@ registerGame('hoathanh', {
       return 'keepTurn'
     }
     check(false, 'Hành động không hợp lệ')
+  },
+  onTimeout(g, finish) {
+    advanceRound(g, finish)
+    return true
   }
 })

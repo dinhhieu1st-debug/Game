@@ -3,6 +3,7 @@ import { CATEGORIES, GAME_CATALOG, GAME_BY_ID, normalizeVietnamese } from './gam
 import { gameCoverNode } from './game-artwork.js';
 import { catalog as duelCatalog } from './duel-rules.js';
 import { mountUnifiedRooms } from './rooms/unified-rooms.js';
+import { openRulesModal } from './rules-modal.js';
 
 const FAV_KEY = 'hq.favorites.v1';
 const RECENT_KEY = 'hq.recent.v1';
@@ -232,6 +233,13 @@ export function mountUnifiedLobby({ openDuel }) {
     desc.className = 'game-detail-help';
     desc.textContent = (game.engineType === 'duel' && duelCatalog[game.id]?.help) ? duelCatalog[game.id].help : game.description;
     bodyEl.append(desc);
+
+    const rulesBtn = document.createElement('button');
+    rulesBtn.type = 'button';
+    rulesBtn.className = 'secondary rules-trigger-btn';
+    rulesBtn.textContent = 'Luật chơi';
+    rulesBtn.onclick = () => openRulesModal(game.id, 'quick');
+    actionsEl.append(rulesBtn);
 
     const mkBtn = (label, cls, fn) => {
       const b = document.createElement('button');
