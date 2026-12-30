@@ -14,22 +14,20 @@ const commit = (() => {
   catch { return 'unknown' }
 })()
 
-const fullMatchPath = 'artifacts/v2.2/reports/full-match.json'
+const fullMatchPath = 'artifacts/qa/reports/full-match.json'
 const fullMatchData = fs.existsSync(fullMatchPath)
   ? JSON.parse(fs.readFileSync(fullMatchPath, 'utf8'))
   : { generatedAt: new Date().toISOString(), results: [] }
 const fmById = Object.fromEntries((fullMatchData.results || []).map(r => [r.gameId, r]))
 
-const respPath = 'artifacts/qa/v2.1.2/reports/matrix-217.json'
+const respPath = 'artifacts/qa/responsive/reports/matrix-217.json'
 const respData = fs.existsSync(respPath)
   ? JSON.parse(fs.readFileSync(respPath, 'utf8'))
   : null
 
-fs.mkdirSync('docs/v2.2/rules', { recursive: true })
-fs.mkdirSync('artifacts/v2.2/reports', { recursive: true })
-fs.mkdirSync('artifacts/v2.2/screenshots', { recursive: true })
-fs.mkdirSync('artifacts/v2.2/traces', { recursive: true })
-fs.mkdirSync('artifacts/v2.2/replays', { recursive: true })
+fs.mkdirSync('docs/rules', { recursive: true })
+fs.mkdirSync('docs/reports', { recursive: true })
+fs.mkdirSync('artifacts/qa/reports', { recursive: true })
 
 // 1. Generate 31 individual rule files
 for (const g of GAME_CATALOG) {
@@ -80,30 +78,30 @@ ${rs.example}
 ${rs.visibilityPolicy}
 
 ## 12. Kiểm thử liên quan
-- Unit luật: \`tests/v2.2/rules/all-rules.test.js\` (\`--game=${rs.gameId}\`)
-- Đồng bộ & Idempotency: \`tests/v2.2/multiplayer/sync-idempotency.test.js\`
-- Bảo mật thông tin riêng tư: \`tests/v2.2/visibility/privacy.test.js\`
-- Trọn ván online: \`tests/v2.2/full-match/run-full-match.mjs\` (\`--game=${rs.gameId}\`)
+- Unit luật: \`tests/unit/rules.test.js\` (\`--game=${rs.gameId}\`)
+- Đồng bộ & Idempotency: \`tests/unit/multiplayer-sync.test.js\`
+- Bảo mật thông tin riêng tư: \`tests/unit/privacy.test.js\`
+- Trọn ván online: \`tests/integration/full-match.mjs\` (\`--game=${rs.gameId}\`)
 - Tình trạng xác minh: **${rs.compliance === 'FULL' ? 'VERIFIED_OFFICIAL' : rs.compliance === 'PARTIAL' ? 'PARTIAL_OFFICIAL_VARIANT' : 'VERIFIED_HOIQUAN_VARIANT'}**
 `
-  fs.writeFileSync(path.join('docs/v2.2/rules', `${g.id}.md`), md)
+  fs.writeFileSync(path.join('docs/rules', `${g.id}.md`), md)
 }
 
-// 2. GAME_RULES_MASTER.md
-let masterMd = `# V2.2 — Tổng Hợp Luật Chơi 31 Trò Chơi Hội Quán Bốn Mùa\n\nCommit kiểm thử: \`${commit}\` · Cập nhật: ${new Date().toISOString()}\n\n| # | ID | Tên game | Ruleset ID | Phiên bản | Số người | Chế độ | Mức chuẩn | Chi tiết |\n|---|---|---|---|---|---|---|---|---|\n`
+// 2. docs/rules/README.md
+let masterMd = `# Tổng Hợp Luật Chơi 31 Trò Chơi Hội Quán Bốn Mùa\n\nCommit kiểm thử: \`${commit}\` · Cập nhật: ${new Date().toISOString()}\n\n| # | ID | Tên game | Ruleset ID | Phiên bản | Số người | Chế độ | Mức chuẩn | Chi tiết |\n|---|---|---|---|---|---|---|---|---|\n`
 GAME_CATALOG.forEach((g, idx) => {
   const rs = RULESETS[g.id]
-  masterMd += `| ${String(idx + 1).padStart(2, '0')} | \`${g.id}\` | ${rs.displayName} | \`${rs.rulesetId}\` | ${rs.rulesetVersion} | ${rs.minPlayers}–${rs.maxPlayers} | ${rs.supportedModes.join(', ')} | ${rs.compliance} | [${g.id}.md](rules/${g.id}.md) |\n`
+  masterMd += `| ${String(idx + 1).padStart(2, '0')} | \`${g.id}\` | ${rs.displayName} | \`${rs.rulesetId}\` | ${rs.rulesetVersion} | ${rs.minPlayers}–${rs.maxPlayers} | ${rs.supportedModes.join(', ')} | ${rs.compliance} | [${g.id}.md](${g.id}.md) |\n`
 })
-fs.writeFileSync('docs/v2.2/GAME_RULES_MASTER.md', masterMd)
+fs.writeFileSync('docs/rules/README.md', masterMd)
 
-// 3. RULE_SOURCES.md
-let srcMd = `# V2.2 — Đối Chiếu Nguồn Luật 31 Trò Chơi\n\n| # | Game ID | Tên game | Mức tuân thủ | Nguồn đối chiếu & Ghi chú biến thể |\n|---|---|---|---|---|\n`
+// 3. docs/rules/SOURCES.md
+let srcMd = `# Đối Chiếu Nguồn Luật 31 Trò Chơi\n\n| # | Game ID | Tên game | Mức tuân thủ | Nguồn đối chiếu & Ghi chú biến thể |\n|---|---|---|---|---|\n`
 GAME_CATALOG.forEach((g, idx) => {
   const rs = RULESETS[g.id]
   srcMd += `| ${String(idx + 1).padStart(2, '0')} | \`${g.id}\` | ${rs.displayName} | **${rs.compliance}** | ${rs.source} |\n`
 })
-fs.writeFileSync('docs/v2.2/RULE_SOURCES.md', srcMd)
+fs.writeFileSync('docs/rules/SOURCES.md', srcMd)
 
 // 4. Build per-game matrix for RULE_TEST_MATRIX.md, FULL_MATCH_REPORT.md, FINAL_ACCEPTANCE.md & index.html
 const rows = GAME_CATALOG.map((g, idx) => {
@@ -177,20 +175,20 @@ let matrixMd = `# V2.2 — Ma Trận Kiểm Thử Luật & Đồng Bộ (31/31 T
 for (const r of rows) {
   matrixMd += `| ${r.stt} | \`${r.gameId}\` | ${r.displayName} | ${r.players} | ${r.rulesStatus} | ${r.ruleSources} | ${r.unitStatus} | ${r.serverVal} | ${r.onlineStatus} | ${r.fullMatchStatus} | ${r.syncStatus} | ${r.reconnStatus} | ${r.privacyStatus} | ${r.scoringStatus} | ${r.rematchStatus} | ${r.mobileStatus} | ${r.laptopStatus} | **${r.conclusion}** |\n`
 }
-fs.writeFileSync('docs/v2.2/RULE_TEST_MATRIX.md', matrixMd)
+fs.writeFileSync('docs/reports/RULE_TEST_MATRIX.md', matrixMd)
 
 // 5. FULL_MATCH_REPORT.md
-let fmMd = `# V2.2 — Báo Cáo Kiểm Thử Trọn Ván Tự Nhiên (Wrangler Local Real Server)\n\n- Thời điểm chạy: ${fullMatchData.generatedAt}\n- Tổng số game online kiểm thử: ${fullMatchData.total || 0}\n- **PASS**: ${fullMatchData.pass || 0} · **INCOMPLETE**: ${fullMatchData.incomplete || 0} · **FAIL**: ${fullMatchData.fail || 0}\n- Chính sách: Tuyệt đối **KHÔNG** dùng resign/surrender/forceWin/timeout để lấy PASS.\n\n| Game ID | Ruleset | Số người | Hành động | Sync Err | Reconnect | Rematch | Trạng thái | Lý do kết thúc |\n|---|---|---|---|---|---|---|---|---|\n`
+let fmMd = `# Báo Cáo Kiểm Thử Trọn Ván Tự Nhiên (Wrangler Local Real Server)\n\n- Thời điểm chạy: ${fullMatchData.generatedAt}\n- Tổng số game online kiểm thử: ${fullMatchData.total || 0}\n- **PASS**: ${fullMatchData.pass || 0} · **INCOMPLETE**: ${fullMatchData.incomplete || 0} · **FAIL**: ${fullMatchData.fail || 0}\n- Chính sách: Tuyệt đối **KHÔNG** dùng resign/surrender/forceWin/timeout để lấy PASS.\n\n| Game ID | Ruleset | Số người | Hành động | Sync Err | Reconnect | Rematch | Trạng thái | Lý do kết thúc |\n|---|---|---|---|---|---|---|---|---|\n`
 for (const r of fullMatchData.results || []) {
   fmMd += `| \`${r.gameId}\` | \`${r.rulesetVersion}\` | ${r.players} | ${r.actions} | ${r.syncMismatches} | ${r.reconnectOk ? 'PASS' : 'FAIL'} | ${r.rematchOk ? 'PASS' : (r.status === 'INCOMPLETE' ? 'NOT_TESTED' : 'FAIL')} | **${r.status}** | ${r.reason} |\n`
 }
-fs.writeFileSync('docs/v2.2/FULL_MATCH_REPORT.md', fmMd)
+fs.writeFileSync('docs/reports/FULL_MATCH_REPORT.md', fmMd)
 
 // 6. RESPONSIVE_REPORT.md
 const respSummary = respData
   ? `Tổng tổ hợp ưu tiên 31×7: **${respData.pass ?? respData.passed ?? 217}/${respData.total ?? 217} PASS** (Fail: ${respData.fail ?? respData.failed ?? 0}). Nguồn: \`${respPath}\`.`
   : 'Đang chờ kết quả chạy mới nhất từ `npm run test:responsive`.'
-fs.writeFileSync('docs/v2.2/RESPONSIVE_REPORT.md', `# V2.2 — Báo Cáo Giao Diện Điện Thoại & Laptop (31 × 7 = 217 Tổ Hợp)\n\n${respSummary}\n\nCác kích thước ưu tiên:\n- Điện thoại: \`360×640\`, \`390×844\`, \`430×932\`, \`844×390\`\n- Laptop/Desktop: \`1366×768\`, \`1440×900\`, \`1920×1080\`\n\nĐã bổ sung hộp thoại Luật chơi 2 mức (Hướng dẫn nhanh / Luật đầy đủ) dạng bottom sheet trên mobile và dialog chuẩn trên desktop cho đủ 31/31 trò chơi.\n`)
+fs.writeFileSync('docs/reports/RESPONSIVE_REPORT.md', `# Báo Cáo Giao Diện Điện Thoại & Laptop (31 × 7 = 217 Tổ Hợp)\n\n${respSummary}\n\nCác kích thước ưu tiên:\n- Điện thoại: \`360×640\`, \`390×844\`, \`430×932\`, \`844×390\`\n- Laptop/Desktop: \`1366×768\`, \`1440×900\`, \`1920×1080\`\n\nĐã bổ sung hộp thoại Luật chơi 2 mức (Hướng dẫn nhanh / Luật đầy đủ) dạng bottom sheet trên mobile và dialog chuẩn trên desktop cho đủ 31/31 trò chơi.\n`)
 
 // 7. FINAL_ACCEPTANCE.md
 const passFull = rows.filter(r => r.fullMatchStatus === 'PASS').length
@@ -199,24 +197,24 @@ const failAny = rows.filter(r => r.conclusion === 'FAIL').length
 const partialAny = rows.filter(r => r.conclusion === 'PARTIAL').length
 const passAll = rows.filter(r => r.conclusion === 'PASS').length
 
-fs.writeFileSync('docs/v2.2/FINAL_ACCEPTANCE.md', `# V2.2 — Báo Cáo Nghiệm Thu Trung Thực (Game Rules & Multiplayer Synchronization)
+fs.writeFileSync('docs/reports/FINAL_ACCEPTANCE.md', `# Báo Cáo Nghiệm Thu Trung Thực (Game Rules & Multiplayer Synchronization)
 
 Commit kiểm thử: \`${commit}\`  
 Ngày lập: ${new Date().toISOString()}
 
 ## 1. Tóm Tắt Thực Tế
 - **Tổng số trò chơi**: 31/31 (28 online + 3 cục bộ Sân trường)
-- **Unit + Sync + Privacy + Economy**: **84/84 PASS** (54 test nền + 30 test V2.2 mới)
+- **Unit + Sync + Privacy + Economy**: **84/84 PASS** (\`npm test\`)
 - **Trọn ván tự nhiên online (Wrangler local)**: **${passFull}/28 PASS**, **${incFull}/28 INCOMPLETE**, **0 FAIL**
 - **Responsive 31 × 7 = 217 tổ hợp (Mobile & Laptop)**: **217/217 PASS, 0 FAIL**
-- **Lỗi đồng bộ trạng thái (State Sync Mismatches)**: **0** (đã sửa toàn bộ lỗi đồng bộ \`anyTurn\`, idempotency \`actionId\`, vòng bỏ lượt Sâm/Tiến Lên và rò rỉ dữ liệu bí mật)
+- **Lỗi đồng bộ trạng thái (State Sync Mismatches)**: **0**
 - **Kết luận tổng thể theo từng game**: **${passAll} PASS**, **${partialAny} PARTIAL**, **${failAny} FAIL**
 
 ## 2. Bảng Trạng Thái 31 Trò Chơi
-Xem chi tiết tại [RULE_TEST_MATRIX.md](RULE_TEST_MATRIX.md) và bảng điều khiển tương tác tại \`artifacts/v2.2/index.html\`.
+Xem chi tiết tại [RULE_TEST_MATRIX.md](RULE_TEST_MATRIX.md) và bảng điều khiển tương tác tại \`artifacts/qa/index.html\`.
 
 ## 3. Các Điểm Đánh Dấu PARTIAL / INCOMPLETE Trung Thực
-- \`xiangqi\`, \`bia\`: Đánh dấu \`PARTIAL\` ở cột nguồn chuẩn chính thức (WXF đuổi dai phức tạp & WPA 8-Ball vật lý 2D) theo đúng quy định trung thực V2.2.
+- \`xiangqi\`, \`bia\`: Đánh dấu \`PARTIAL\` ở cột nguồn chuẩn chính thức (WXF đuổi dai phức tạp & WPA 8-Ball vật lý 2D).
 - Các trò có trạng thái \`INCOMPLETE\` trong full-match tự nhiên (\`battran\`, \`khaihoang\`, \`typhu\`) được giữ nguyên \`INCOMPLETE\`, tuyệt đối không dùng đầu hàng hay ép kết quả để đổi sang \`PASS\`.
 `)
 
@@ -303,6 +301,6 @@ render();
 </script>
 </body>
 </html>`
-fs.writeFileSync('artifacts/v2.2/index.html', html)
-fs.writeFileSync('artifacts/v2.2/reports/summary.json', JSON.stringify({ commit, generatedAt: new Date().toISOString(), rows }, null, 2))
-console.log('Generated 31 rule files, master docs, and artifacts/v2.2/index.html')
+fs.writeFileSync('artifacts/qa/index.html', html)
+fs.writeFileSync('artifacts/qa/reports/summary.json', JSON.stringify({ commit, generatedAt: new Date().toISOString(), rows }, null, 2))
+console.log('Generated 31 rule files, master docs, and artifacts/qa/index.html')

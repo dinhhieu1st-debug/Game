@@ -165,7 +165,7 @@ test('Hồ Sơ Mật: chỉ Đội trưởng thấy bản đồ màu, trúng Sá
   const g = create('hosomat', 10, 0, 4)
   assert.ok(view(g, 0).colors.includes('assassin'))
   assert.ok(view(g, 2).colors.every(c => c === 'hidden'))
-  move(g, 0, { op: 'clue', word: 'Biển', count: 2 })
+  move(g, 0, { op: 'clue', word: 'ThiênNhiên', count: 2 })
   const assassinIdx = g.key.indexOf('assassin')
   move(g, 2, { op: 'pick', index: assassinIdx })
   assert.deepEqual(g.result.winner, [1, 3])

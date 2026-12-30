@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { create, view, catalog } from '../../../public/js/duel-rules.js'
+import { create, view, catalog } from '../../public/js/duel-rules.js'
 
 test('Private State Audit: No hidden information leaks across all hidden-info DuelRoom games', () => {
   // 1. Domino: no opponent hands

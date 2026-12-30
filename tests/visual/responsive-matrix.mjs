@@ -2,8 +2,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright';
-import { GAME_CATALOG } from '../../../public/js/game-catalog.js';
-import { getBaseUrl, waitForServer } from '../../helpers/config.mjs';
+import { GAME_CATALOG } from '../../public/js/game-catalog.js';
+import { getBaseUrl, waitForServer } from '../helpers/config.mjs';
 const BASE_URL = getBaseUrl();
 import { inspectPageMetrics, evaluateCombination, validateMatrixCompleteness } from './helpers/detectors.mjs';
 
@@ -13,7 +13,7 @@ const VIEWPORTS = [
 ];
 const CAPTURE_VPS = new Set(['1440x900', '390x844', '844x390']);
 
-const ART_ROOT = path.join(process.cwd(), 'artifacts', 'qa', 'v2.1.2');
+const ART_ROOT = path.join(process.cwd(), 'artifacts', 'qa', 'responsive');
 const LOBBY_DIR = path.join(ART_ROOT, 'lobby');
 const ROOMS_DIR = path.join(ART_ROOT, 'rooms');
 const GAMES_DIR = path.join(ART_ROOT, 'games');

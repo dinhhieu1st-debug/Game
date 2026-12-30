@@ -7,13 +7,13 @@ import fs from 'node:fs'
 import path from 'node:path'
 import WebSocket from 'ws'
 import { once } from 'node:events'
-import { catalog, rows, fits } from '../../../public/js/duel-rules.js'
-import { legalMoves, pieceSide } from '../../../public/js/xiangqi-rules.js'
-import { canPlayElementia } from '../../../public/js/games/elementia-rules.js'
-import { rotateEdges } from '../../../public/js/games/lanhdia-rules.js'
-import { NOITU_DICT } from '../../../public/js/games/noitu-rules.js'
-import { SHAPES } from '../../../public/js/games/battran-rules.js'
-import { getBaseUrl, waitForServer } from '../../helpers/config.mjs'
+import { catalog, rows, fits } from '../../public/js/duel-rules.js'
+import { legalMoves, pieceSide } from '../../public/js/xiangqi-rules.js'
+import { canPlayElementia } from '../../public/js/games/elementia-rules.js'
+import { rotateEdges } from '../../public/js/games/lanhdia-rules.js'
+import { NOITU_DICT } from '../../public/js/games/noitu-rules.js'
+import { SHAPES } from '../../public/js/games/battran-rules.js'
+import { getBaseUrl, waitForServer } from '../helpers/config.mjs'
 
 const base = getBaseUrl()
 await waitForServer(base, 25000)
@@ -846,8 +846,8 @@ for (const kind of Object.keys(duelDrivers)) {
 }
 if (!gameArg || gameArg === 'taixiu') await runTaiXiuTest()
 
-// Save JSON report to artifacts/v2.2/reports/full-match.json
-fs.mkdirSync('artifacts/v2.2/reports', { recursive: true })
+// Save JSON report to artifacts/qa/reports/full-match.json
+fs.mkdirSync('artifacts/qa/reports', { recursive: true })
 const summary = {
   generatedAt: new Date().toISOString(),
   total: results.length,
@@ -856,6 +856,6 @@ const summary = {
   fail: results.filter(r => r.status === 'FAIL').length,
   results
 }
-fs.writeFileSync('artifacts/v2.2/reports/full-match.json', JSON.stringify(summary, null, 2))
+fs.writeFileSync('artifacts/qa/reports/full-match.json', JSON.stringify(summary, null, 2))
 console.log(`\n=== FULL MATCH SUMMARY: ${summary.pass}/${summary.total} PASS, ${summary.incomplete} INCOMPLETE, ${summary.fail} FAIL ===`)
 if (summary.fail > 0) process.exitCode = 1

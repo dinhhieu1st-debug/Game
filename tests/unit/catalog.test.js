@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CATEGORIES, GAME_CATALOG, GAME_BY_ID, normalizeVietnamese } from '../../../public/js/game-catalog.js';
-import { hasGameArtwork, gameArtworkSvg } from '../../../public/js/game-artwork.js';
+import { CATEGORIES, GAME_CATALOG, GAME_BY_ID, normalizeVietnamese } from '../../public/js/game-catalog.js';
+import { hasGameArtwork, gameArtworkSvg } from '../../public/js/game-artwork.js';
 
 const FORBIDDEN_TECH_WORDS = ['duelroom', 'gameroom', 'hub games', 'legacy game', 'local module'];
 

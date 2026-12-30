@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { DuelRoom, getPublicState, getSpectatorView } from '../../../src/server/duels.js'
+import { DuelRoom, getPublicState, getSpectatorView } from '../../src/server/duels.js'
 
 function makeMockDuelRoom() {
   const store = new Map()

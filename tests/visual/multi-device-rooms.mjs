@@ -5,11 +5,11 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright';
-import { getBaseUrl, waitForServer } from '../../helpers/config.mjs';
+import { getBaseUrl, waitForServer } from '../helpers/config.mjs';
 const BASE_URL = getBaseUrl();
 import { inspectPageMetrics, evaluateCombination } from './helpers/detectors.mjs';
 
-const ROOMS_DIR = path.join(process.cwd(), 'artifacts', 'qa', 'v2.1.2', 'rooms');
+const ROOMS_DIR = path.join(process.cwd(), 'artifacts', 'qa', 'rooms');
 fs.mkdirSync(ROOMS_DIR, { recursive: true });
 
 await waitForServer();
