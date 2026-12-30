@@ -1,21 +1,17 @@
 import { registerGame, randInt } from '../game-registry.js'
 
 const WORD_PAIRS = [
-  ['Cà phê', 'Trà sữa'],
-  ['Bãi biển', 'Hồ bơi'],
-  ['Bác sĩ', 'Y tá'],
-  ['Bóng đá', 'Bóng rổ'],
-  ['Máy bay', 'Tàu hỏa'],
-  ['Con mèo', 'Con chó'],
-  ['Hà Nội', 'Đà Nẵng'],
-  ['Bánh mì', 'Bánh bao'],
-  ['Phở bò', 'Bún bò'],
-  ['Rạp chiếu phim', 'Nhà hát'],
-  ['Thư viện', 'Hiệu sách'],
-  ['Đàn guitar', 'Đàn piano'],
-  ['Mùa xuân', 'Mùa thu'],
-  ['Xe đạp', 'Xe máy'],
-  ['Mặt trời', 'Mặt trăng']
+  ['Cà phê', 'Trà sữa'], ['Bãi biển', 'Hồ bơi'], ['Bác sĩ', 'Y tá'], ['Bóng đá', 'Bóng rổ'],
+  ['Máy bay', 'Tàu hỏa'], ['Con mèo', 'Con chó'], ['Hà Nội', 'Đà Nẵng'], ['Bánh mì', 'Bánh bao'],
+  ['Phở bò', 'Bún bò'], ['Rạp chiếu phim', 'Nhà hát'], ['Thư viện', 'Hiệu sách'], ['Đàn guitar', 'Đàn piano'],
+  ['Mùa xuân', 'Mùa thu'], ['Xe đạp', 'Xe máy'], ['Mặt trời', 'Mặt trăng'],
+  ['Đồng hồ', 'La bàn'], ['Áo mưa', 'Chiếc ô'], ['Kính râm', 'Kính cận'], ['Cơm tấm', 'Cơm rang'],
+  ['Táo xanh', 'Lê vàng'], ['Bút chì', 'Bút bi'], ['Tủ lạnh', 'Máy giặt'], ['Quạt máy', 'Điều hòa'],
+  ['Sông Hồng', 'Sông Hương'], ['Chợ nổi', 'Siêu thị'], ['Bánh chưng', 'Bánh tét'], ['Hoa đào', 'Hoa mai'],
+  ['Con hổ', 'Con sư tử'], ['Cá heo', 'Cá voi'], ['Đại học', 'Cấp ba'], ['Bóng bàn', 'Cầu lông'],
+  ['Điện thoại', 'Máy tính bảng'], ['Balo', 'Vali'], ['Khách sạn', 'Homestay'], ['Bánh kem', 'Bánh quy'],
+  ['Nước cam', 'Nước chanh'], ['Gối ôm', 'Chăn bông'], ['Đèn pin', 'Đèn bàn'], ['Bàn phím', 'Con chuột'],
+  ['Cây cầu', 'Đường hầm']
 ]
 
 registerGame('giandiep', {
@@ -40,16 +36,22 @@ registerGame('giandiep', {
       alive: Array(n).fill(true),
       phase: 'describe',
       round: 1,
+      tieStreak: 0,
       clues: {},
       votes: {},
       lastLog: 'Vòng 1: Mỗi người nhập 1 mô tả ngắn về từ khóa của mình.'
     }
   },
   view(g, p) {
-    const { civWord, spyWord, spies, ...rest } = g
+    const { civWord, spyWord, spies, votes, ...rest } = g
     const isSpy = spies.includes(p)
+    const safeVotes = g.phase === 'vote' && !g.result
+      ? (votes[p] !== undefined ? { [p]: votes[p] } : {})
+      : votes
     return {
       ...rest,
+      votes: safeVotes,
+      votedCount: Object.keys(votes || {}).length,
       myWord: isSpy ? spyWord : civWord,
       myRole: g.result ? (isSpy ? 'Gián điệp' : 'Dân thường') : 'Bí mật',
       revealed: g.result ? { civWord, spyWord, spies } : null
@@ -92,6 +94,7 @@ registerGame('giandiep', {
     }
 
     check(g.phase === 'vote' && action.op === 'vote', 'Đang ở giai đoạn bỏ phiếu')
+    check(g.votes[p] === undefined, 'Bạn đã bỏ phiếu vòng này')
     const target = Number(action.target)
     check(Number.isInteger(target) && target !== p && g.alive[target], 'Chọn người chơi hợp lệ')
     g.votes[p] = target
@@ -101,8 +104,13 @@ registerGame('giandiep', {
       for (const t of Object.values(g.votes)) tally.set(t, (tally.get(t) || 0) + 1)
       const sorted = [...tally.entries()].sort((a, b) => b[1] - a[1])
       if (sorted.length > 1 && sorted[0][1] === sorted[1][1]) {
+        g.tieStreak = (g.tieStreak || 0) + 1
         g.lastLog = 'Hòa phiếu! Không ai bị loại.'
+        if (g.tieStreak >= 3) {
+          return finish(g, null, 'Hòa phiếu 3 vòng liên tiếp')
+        }
       } else {
+        g.tieStreak = 0
         const out = sorted[0][0]
         g.alive[out] = false
         g.lastLog = `Người chơi #${out + 1} bị loại (${g.spies.includes(out) ? 'Gián điệp' : 'Dân thường'})!`
@@ -124,5 +132,47 @@ registerGame('giandiep', {
       g.votes = {}
     }
     return 'keepTurn'
+  },
+  onTimeout(g, finish) {
+    if (g.phase === 'describe') {
+      g.phase = 'vote'
+      g.votes = {}
+      g.lastLog = `Hết giờ mô tả Vòng ${g.round} — chuyển sang bỏ phiếu!`
+      return true
+    }
+    if (g.phase === 'vote') {
+      const tally = new Map()
+      for (const t of Object.values(g.votes)) tally.set(t, (tally.get(t) || 0) + 1)
+      const sorted = [...tally.entries()].sort((a, b) => b[1] - a[1])
+      if (!sorted.length || (sorted.length > 1 && sorted[0][1] === sorted[1][1])) {
+        g.tieStreak = (g.tieStreak || 0) + 1
+        g.lastLog = 'Hết giờ bỏ phiếu (hòa) — không ai bị loại.'
+        if (g.tieStreak >= 3) { finish(g, null, 'Hòa phiếu 3 vòng liên tiếp'); return true }
+      } else {
+        g.tieStreak = 0
+        const out = sorted[0][0]
+        g.alive[out] = false
+        g.lastLog = `Hết giờ bỏ phiếu — loại #${out + 1}.`
+      }
+      const remSpies = g.spies.filter(i => g.alive[i])
+      const remCivs = g.alive.map((a, i) => a && !g.spies.includes(i) ? i : -1).filter(i => i >= 0)
+      if (!remSpies.length) {
+        const civs = g.alive.map((_, i) => i).filter(i => !g.spies.includes(i))
+        civs.forEach(i => { g.score[i] = 1 })
+        finish(g, civs, 'Dân thường tìm ra toàn bộ Gián điệp')
+        return true
+      }
+      if (remSpies.length >= remCivs.length) {
+        g.spies.forEach(i => { g.score[i] = 1 })
+        finish(g, g.spies, 'Gián điệp sống sót đến cuối')
+        return true
+      }
+      g.round++
+      g.phase = 'describe'
+      g.clues = {}
+      g.votes = {}
+      return true
+    }
+    return false
   }
 })

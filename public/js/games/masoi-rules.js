@@ -54,10 +54,16 @@ registerGame('masoi', {
     }
   },
   view(g, p) {
-    const { roles, nightActions, seerLogs, wolfChat, ...rest } = g
+    const { roles, nightActions, seerLogs, wolfChat, dayVotes, ...rest } = g
     const myRole = roles[p]
+    const safeDayVotes = g.phase === 'day' && !g.result
+      ? (dayVotes[p] !== undefined ? { [p]: dayVotes[p] } : {})
+      : dayVotes
     return {
       ...rest,
+      dayVotes: safeDayVotes,
+      votedCount: Object.keys(dayVotes || {}).length,
+      votedIds: Object.keys(dayVotes || {}).map(Number),
       myRole,
       myRoleName: ROLE_NAME[myRole],
       fellowWolves: myRole === 'wolf' ? roles.map((r, i) => r === 'wolf' ? i : -1).filter(i => i >= 0) : null,
@@ -153,5 +159,43 @@ registerGame('masoi', {
       }
     }
     return 'keepTurn'
+  },
+  onTimeout(g, finish) {
+    if (g.phase === 'night') {
+      const counts = new Map()
+      for (const t of Object.values(g.nightActions.wolf)) counts.set(t, (counts.get(t) || 0) + 1)
+      const victim = [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0]
+      if (victim !== undefined && victim !== g.nightActions.doctor) {
+        g.alive[victim] = false
+        g.lastLog = `Hết giờ Đêm ${g.day}! Người chơi #${victim + 1} đã bị Ma Sói cắn.`
+      } else {
+        g.lastLog = `Hết giờ Đêm ${g.day}! Không có ai thiệt mạng.`
+      }
+      g.phase = 'day'
+      g.dayVotes = {}
+      checkWin(g, finish)
+      return true
+    }
+    if (g.phase === 'day') {
+      const tally = new Map()
+      for (const t of Object.values(g.dayVotes)) {
+        if (t >= 0) tally.set(t, (tally.get(t) || 0) + 1)
+      }
+      const sorted = [...tally.entries()].sort((a, b) => b[1] - a[1])
+      if (!sorted.length || (sorted.length > 1 && sorted[0][1] === sorted[1][1])) {
+        g.lastLog = 'Hết giờ bỏ phiếu (hòa hoặc không có phiếu) — không ai bị loại.'
+      } else {
+        const lynched = sorted[0][0]
+        g.alive[lynched] = false
+        g.lastLog = `Hết giờ bỏ phiếu! Loại người chơi #${lynched + 1}.`
+      }
+      if (!checkWin(g, finish)) {
+        g.day++
+        g.phase = 'night'
+        g.nightActions = { wolf: {}, seer: null, doctor: null }
+      }
+      return true
+    }
+    return false
   }
 })

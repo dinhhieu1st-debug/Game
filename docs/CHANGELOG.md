@@ -36,7 +36,7 @@ Ngày cập nhật: 30/12/2026
 
 ## 3. Kiểm thử & Tài liệu Mới
 - **Thêm mới**:
-  - `tests/card-games.test.js` (6 bộ unit test cho Sâm Bắc, Tiến Lên Miền Nam, BotAI).
-  - `tests/visual-audit.mjs` (kiểm tra 15 viewport & chụp 15 screenshot vào `artifacts/screenshots/`).
+  - `tests/unit/card-games.test.js` (6 bộ unit test cho Sâm Bắc, Tiến Lên Miền Nam, BotAI).
+  - `tests/visual/visual-audit.mjs` (kiểm tra 15 viewport & chụp 15 screenshot vào `artifacts/screenshots/`).
   - Bộ 8 tài liệu bàn giao trong `docs/`: `AUDIT_REPORT.md`, `GAME_RULES.md`, `DESIGN_SYSTEM.md`, `TEST_REPORT.md`, `PERFORMANCE_REPORT.md`, `SECURITY_REPORT.md`, `CHANGELOG.md`, `DEPLOYMENT.md`.
 - **Không xóa bất kỳ trò chơi, tài khoản, dữ liệu hay API hiện có nào.**

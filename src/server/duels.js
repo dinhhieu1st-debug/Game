@@ -1,7 +1,60 @@
 import {deploy,create,move,check,view,finish,catalog,onTimeout,onResign} from '../../public/js/duel-rules.js'
+import {getRuleset} from '../../public/js/rulesets.js'
 
 const reply=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store'}})
 const idle=30*60*1000, turn=60000
+const enc=new TextEncoder()
+
+async function hashPayload(action){
+  const {rev,expectedVersion,actionId,matchId,phaseId,...rest}=action||{}
+  const bytes=await crypto.subtle.digest('SHA-256',enc.encode(JSON.stringify(rest)))
+  return Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('')
+}
+
+function computePhase(s){
+  if(s.closed) return 'CLOSED'
+  if(!s.g){
+    const minP=catalog[s.kind]?.min||2
+    return (s.players.length>=minP&&s.ready?.every(Boolean))?'READY':'WAITING'
+  }
+  if(s.g.result) return 'FINISHED'
+  if(s.g.deploy) return 'DEPLOY'
+  return String(s.g.phase||s.g.street||'PLAYING').toUpperCase()
+}
+
+function computePhaseId(s){
+  if(!s.g) return `lobby:${s.code}`
+  const g=s.g
+  const sub=g.deploy?'deploy':(g.phase||g.street||'play')
+  const round=g.round??g.day??0
+  const pend=g.pending?`p:${g.pending.op}:${g.pending.blockedBy??''}`:g.pendingWild4?'w4':g.pendingDefuse!=null?'df':''
+  return `${s.match||''}:${sub}:${round}:${pend}`
+}
+
+export function getPublicState(s){
+  const rs=getRuleset(s.kind)
+  return {
+    roomId:s.code,
+    matchId:s.match||null,
+    gameId:s.kind,
+    rulesetId:rs?.rulesetId||`${s.kind}-v2`,
+    rulesetVersion:rs?.rulesetVersion||'2.2.0',
+    stateVersion:s.rev,
+    phase:computePhase(s),
+    phaseId:computePhaseId(s),
+    currentPlayer:s.g&&!s.g.result?s.g.turn:null,
+    players:s.players,
+    ready:s.ready,
+    serverTime:Date.now(),
+    deadline:s.deadline||0,
+    result:s.g?.result||null
+  }
+}
+
+export function getSpectatorView(s){
+  const {g,actionReceipts,...room}=s
+  return {...room,...getPublicState(s),g:g?view(g,-1):null,seat:null,now:Date.now()}
+}
 export async function duelAPI(req,env,url,user){
   if(!user) return reply({error:'Cần đăng nhập'},401)
   const socket=req.headers.get('Upgrade')?.toLowerCase()==='websocket'
@@ -60,13 +113,22 @@ export class DuelRoom {
   }
   fetch(req){
     return this.serial(()=>this.handle(req)).catch(e=>{
+      if(e.name==='ConflictError') return reply({error:e.message},409)
       if(e.name==='Error' && !e.message.startsWith('D1_')) return reply({error:e.message},400)
       return reply({error:'Không thể cập nhật phòng'},503)
     })
   }
   snapshot(s,p){
-    const {g,...room}=s
-    return {...room,g:g?view(g,p):null,seat:p,now:Date.now()}
+    const {g,actionReceipts,...room}=s
+    const connected=[...new Set(this.ctx.getWebSockets().map(ws=>ws.deserializeAttachment()?.id).filter(Boolean))]
+    return {
+      ...room,
+      ...getPublicState(s),
+      g:g?view(g,p):null,
+      seat:p,
+      connected,
+      now:Date.now()
+    }
   }
   push(s){
     for(const ws of this.ctx.getWebSockets()){
@@ -202,7 +264,7 @@ export class DuelRoom {
       const pair=new WebSocketPair()
       this.ctx.acceptWebSocket(pair[1],[String(id)])
       pair[1].serializeAttachment({id,expires:Number(req.headers.get('expires'))})
-      pair[1].send(JSON.stringify(this.snapshot(s,p)))
+      this.push(s)
       return new Response(null,{status:101,webSocket:pair[0]})
     }
     if(!post||a.type==='join') return reply(this.snapshot(s,p))
@@ -220,7 +282,30 @@ export class DuelRoom {
       check(!s.chat.some(m=>m.p===p&&Date.now()-m.at<1000),'Hãy gửi chậm lại')
       s.chat=[...s.chat.slice(-29),{p,text:a.text.trim(),at:Date.now()}]
     } else {
-      check(Number.isSafeInteger(a.rev)&&a.rev>=s.actionRev&&a.rev<=s.rev,'Phòng vừa cập nhật, hãy thử lại')
+      const conflict=(msg)=>{const err=new Error(msg);err.name='ConflictError';throw err}
+      const actionId=typeof a.actionId==='string'&&a.actionId.trim()?a.actionId.trim():null
+      if(actionId) check(/^[-\w:.]{6,100}$/.test(actionId),'Mã hành động không hợp lệ')
+      if(a.matchId&&playing&&a.matchId!==s.match) conflict('Hành động thuộc ván khác, hãy đồng bộ lại bàn chơi')
+      const matchKey=s.match||'lobby'
+      let receiptEntry=null
+      if(actionId){
+        s.actionReceipts||=[]
+        const fp=await hashPayload(a)
+        const existing=s.actionReceipts.find(r=>r.uid===id&&r.actionId===actionId)
+        if(existing){
+          if(existing.match!==matchKey||existing.fp!==fp) conflict('Mã hành động đã được dùng cho yêu cầu khác')
+          return reply(this.snapshot(s,p))
+        }
+        receiptEntry={uid:id,match:matchKey,actionId,fp,at:Date.now()}
+      }
+      const expectedRev=Number.isSafeInteger(a.rev)?a.rev:(Number.isSafeInteger(a.expectedVersion)?a.expectedVersion:null)
+      const currentPhaseId=computePhaseId(s)
+      const concurrentAllowed=playing&&(meta.anyTurn||s.g?.deploy)&&(a.type==='move'||a.type==='deploy')&&(!a.phaseId||a.phaseId===currentPhaseId)
+      if(concurrentAllowed){
+        check(expectedRev!==null&&expectedRev>=0&&expectedRev<=s.rev,'Phòng vừa cập nhật, hãy thử lại')
+      } else {
+        check(expectedRev!==null&&expectedRev>=s.actionRev&&expectedRev<=s.rev,'Phòng vừa cập nhật, hãy thử lại')
+      }
       if(a.type==='leave'&&!playing){
         if(s.g||p===0) s.closed=true
         else {s.players.splice(p,1);s.ready.splice(p,1);if(s.players.length===1){s.ready[0]=false;s.chat=[]}}
@@ -232,6 +317,7 @@ export class DuelRoom {
         s.g=create(s.kind,s.size,s.round++%s.players.length,s.players.length)
         s.started=Date.now()
         s.match=crypto.randomUUID()
+        s.actionReceipts=[]
         s.deadline=s.started+turn
         s.forfeit=false
         s.ended=null
@@ -255,13 +341,26 @@ export class DuelRoom {
           check(a.type==='move')
           move(s.g,p,a)
           s.draw=null
-          s.deadline=Date.now()+turn
+          s.deadline=s.g.result?0:Date.now()+turn
         }
+      }
+      if(receiptEntry){
+        s.actionReceipts.push(receiptEntry)
+        if(s.actionReceipts.length>256) s.actionReceipts=s.actionReceipts.slice(-256)
       }
     }
     await this.save(s,a.type==='chat')
     return reply(this.snapshot(s,p))
   }
-  webSocketMessage(ws){ws.close(1008,'Kênh chỉ nhận trạng thái')}
-  webSocketClose(ws){ws.close()}
+  webSocketMessage(ws,msg){
+    if(msg==='ping'){try{ws.send('pong')}catch{};return}
+    ws.close(1008,'Kênh chỉ nhận trạng thái')
+  }
+  webSocketClose(ws){
+    try{ws.close()}catch{}
+    this.serial(async()=>{
+      const s=await this.ctx.storage.get('room')
+      if(s&&!s.closed) this.push(s)
+    })
+  }
 }

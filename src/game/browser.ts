@@ -1,6 +1,7 @@
 import { calculateSettlement, canBeat, checkInstantWin, getCombinationType, validateBaoMot, type Card, type Suit } from './SamLocEngine';
 import { choosePracticePlay } from './BotAI';
 import { calculateTienLenPoints, canTienLenBeat, checkTienLenInstantWin, getTienLenCombination } from './TienLenEngine';
+import { advancePass, nextActiveTurnPlayerId } from './turns';
 
 const suitMap:Record<string,Suit>={'♣':'clubs','♦':'diamonds','♥':'hearts','♠':'spades'};
 const toEngine=(cards:{value:string;suit:string}[]):Card[]=>cards.map(card=>({rank:card.value as Card['rank'],suit:suitMap[card.suit],id:`${card.value}-${card.suit}`}));
@@ -35,4 +36,4 @@ function settle(gameType:'sam'|'tienlen', players:{id:string;hand:{value:string;
   return calculateSettlement(players.map((player,index)=>({id:player.id,remaining:toEngine(player.hand),winner:index===winnerIndex})),1,{instant:!!opts?.instant});
 }
 
-(globalThis as any).HoiQuanGameEngine={classify,beats,chooseBot,settle,instantWin,checkBaoMot};
+(globalThis as any).HoiQuanGameEngine={classify,beats,chooseBot,settle,instantWin,checkBaoMot,advancePass,nextActiveTurnPlayerId};

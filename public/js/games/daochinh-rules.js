@@ -100,6 +100,45 @@ registerGame('daochinh', {
 
     if (g.pending) {
       const pend = g.pending
+      // Stage 2: Someone blocked the action — actor (or others) can accept ('pass') or 'challenge' the blocker!
+      if (pend.blockedBy !== undefined) {
+        check(p !== pend.blockedBy && !pend.blockPassed.includes(p), 'Bạn không thể phản ứng lúc này')
+        if (action.op === 'pass') {
+          pend.blockPassed.push(p)
+          const others = g.influences.map((_, i) => i).filter(i => i !== pend.blockedBy && alive(i))
+          if (others.every(i => pend.blockPassed.includes(i))) {
+            g.lastLog = 'Chấp nhận chặn — hành động bị hủy.'
+            const actor = pend.actor
+            g.pending = null
+            g.turn = nextAlive(g, actor)
+          }
+          return 'keepTurn'
+        }
+        if (action.op === 'challenge') {
+          const blocker = pend.blockedBy
+          const allowedRoles = pend.blockRoles || [pend.blockRole]
+          const idx = g.influences[blocker].findIndex(c => !c.lost && allowedRoles.includes(c.role))
+          if (idx >= 0) {
+            // Blocker proved role! Challenger loses influence, block stands
+            g.deck.push(g.influences[blocker][idx].role)
+            g.deck = shuffleArr(g.deck)
+            g.influences[blocker][idx].role = g.deck.pop()
+            g.lastLog = 'Người chặn chứng minh thành công! Người thách thức mất 1 ảnh hưởng.'
+            const actor = pend.actor
+            g.pending = null
+            if (loseOneInfluence(g, p, finish)) return 'keepTurn'
+            g.turn = nextAlive(g, actor)
+          } else {
+            // Blocker bluffed! Blocker loses influence, original action executes
+            g.lastLog = 'Bắt bài người chặn nói dối! Người chặn mất 1 ảnh hưởng.'
+            if (loseOneInfluence(g, blocker, finish)) { g.pending = null; return 'keepTurn' }
+            executePending(g, finish)
+          }
+          return 'keepTurn'
+        }
+        check(false, 'Chọn Cho qua (chấp nhận chặn) hoặc Thách thức người chặn')
+      }
+
       check(p !== pend.actor && !pend.passed.includes(p), 'Bạn không thể phản ứng lúc này')
 
       if (action.op === 'pass') {
@@ -138,10 +177,11 @@ registerGame('daochinh', {
           steal: ['captain', 'ambassador']
         }[pend.op]
         check(blockRoles && (!pend.target || pend.target === p || pend.op === 'foreignAid'), 'Không thể chặn hành động này')
-        g.lastLog = 'Hành động đã bị chặn!'
-        const actor = pend.actor
-        g.pending = null
-        g.turn = nextAlive(g, actor)
+        pend.blockedBy = p
+        pend.blockRoles = blockRoles
+        pend.blockRole = blockRoles.includes(action.role) ? action.role : blockRoles[0]
+        pend.blockPassed = []
+        g.lastLog = `Người chơi #${p + 1} tuyên bố ${ROLE_LABELS[pend.blockRole]} để chặn! Chờ chấp nhận hoặc thách thức.`
         return 'keepTurn'
       }
       check(false, 'Chọn Cho qua, Thách thức hoặc Chặn')
@@ -196,5 +236,19 @@ registerGame('daochinh', {
       return 'keepTurn'
     }
     check(false, 'Hành động không hợp lệ')
+  },
+  onTimeout(g, finish) {
+    if (g.pending) {
+      if (g.pending.blockedBy !== undefined) {
+        const actor = g.pending.actor
+        g.pending = null
+        g.lastLog = 'Hết giờ phản ứng chặn — hành động bị hủy.'
+        g.turn = nextAlive(g, actor)
+        return true
+      }
+      executePending(g, finish)
+      return true
+    }
+    return false
   }
 })

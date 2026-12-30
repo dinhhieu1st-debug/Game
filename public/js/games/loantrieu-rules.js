@@ -121,7 +121,20 @@ registerGame('loantrieu', {
       }
     }
 
+    if (action.op === 'discard') {
+      const idx = Number(action.index)
+      check(Number.isInteger(idx) && idx >= 0 && idx < g.hands[p].length, 'Thẻ không hợp lệ')
+      const [removed] = g.hands[p].splice(idx, 1)
+      g.discard.push(removed)
+      g.lastLog = 'Đã bỏ 1 lá bài thừa.'
+      return 'keepTurn'
+    }
+
     if (action.op === 'endTurn') {
+      // Enforce hand limit <= current HP
+      while (g.hands[p].length > g.hp[p]) {
+        g.discard.push(g.hands[p].pop())
+      }
       g.banged = false
       const nxt = nextAlive(g, p)
       g.turn = nxt

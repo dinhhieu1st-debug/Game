@@ -37,9 +37,26 @@ npm run test:chess
 npm run test:visual
 ```
 
+## Tổ chức dự án
+
+| Thư mục | Nội dung |
+| --- | --- |
+| `src/`, `public/`, `database/` | Worker và engine, tài nguyên web, schema và migration |
+| `scripts/` | Build, kiểm tra tài nguyên, xử lý ảnh và dọn kết quả chạy |
+| `tests/unit/`, `tests/integration/` | Luật chơi, API, WebSocket và các ván tích hợp |
+| `tests/e2e/`, `tests/visual/`, `tests/helpers/` | Luồng trình duyệt, kiểm tra giao diện theo phiên bản và tiện ích dùng chung |
+| `docs/architecture/`, `docs/operations/` | Kiến trúc, triển khai, sao lưu và phục hồi |
+| `docs/games/`, `docs/rules/` | Tài liệu engine và luật từng trò |
+| `docs/reports/`, `docs/releases/` | Báo cáo kỹ thuật và hồ sơ theo phiên bản |
+| `artifacts/qa/` | Ảnh, JSON và thư viện ảnh HTML do test tạo trên máy, không đưa vào Git |
+
+Sau khi cài thư viện, chạy `npm run build` để tạo bundle và bản chạy Stockfish trong `public/`. Wrangler cũng chạy bước này trước khi khởi động hoặc triển khai. Giữ các giấy phép và gói nguồn đi kèm Stockfish.
+
+Chạy `npm run clean` để xóa kết quả QA, coverage và báo cáo trình duyệt. Lệnh giữ nguyên mã nguồn, dữ liệu Wrangler, ảnh bìa, tệp chạy web và bản lưu cục bộ trong `artifacts/archive/`. Các đường dẫn ảnh trong báo cáo cũ ghi nhận lần chạy tại thời điểm lập báo cáo.
+
 ## Tài liệu
 
-- [Nghiệm thu V2](docs/v2/FINAL_ACCEPTANCE.md) & [Ma trận 31 trò chơi](docs/v2/GAME_MATRIX.md)
-- [Kiểm toán Baseline V2](docs/v2/BASELINE_AUDIT.md) & [Tiến độ](docs/v2/PROGRESS.md)
-- [Luật chơi chuẩn](docs/GAME_RULES.md) · [Design System](docs/DESIGN_SYSTEM.md)
-- [Bảo mật](docs/SECURITY_REPORT.md) · [Hiệu năng](docs/PERFORMANCE_REPORT.md) · [Triển khai & Rollback](docs/DEPLOYMENT.md)
+- [Nghiệm thu V2](docs/releases/v2/FINAL_ACCEPTANCE.md) & [Ma trận 31 trò chơi](docs/releases/v2/GAME_MATRIX.md)
+- [Kiểm toán Baseline V2](docs/releases/v2/BASELINE_AUDIT.md) & [Tiến độ](docs/releases/v2/PROGRESS.md)
+- [Luật chơi chuẩn](docs/GAME_RULES.md) · [Design System](docs/architecture/DESIGN_SYSTEM.md)
+- [Bảo mật](docs/reports/SECURITY_REPORT.md) · [Hiệu năng](docs/reports/PERFORMANCE_REPORT.md) · [Triển khai & Rollback](docs/operations/DEPLOYMENT.md)

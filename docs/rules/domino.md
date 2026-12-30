@@ -14,4 +14,4 @@ Thắng tự nhiên sau ít nhất 8 lượt và 60 giây có thể nhận 5 xu 
 
 ## Kiểm chứng
 
-Bộ không trùng, che bài khi gửi API, xoay quân, bỏ sai, khóa, hòa điểm, hết quân. Xem `tests/duels.test.js`, `tests/duel-api.mjs` và `tests/duel-ui.mjs`.
+Bộ không trùng, che bài khi gửi API, xoay quân, bỏ sai, khóa, hòa điểm, hết quân. Xem `tests/unit/duels.test.js`, `tests/integration/duel-api.mjs` và `tests/e2e/duel-ui.mjs`.

@@ -13,7 +13,7 @@ export function render(stage, s, act) {
   const { g, seat: p, players } = s
   const run = g.run
 
-  el(stage, 'div', `❤️ HP: ${run.hp}/20 · ⚔️ Vũ khí: ${run.weapon ?? 'Không'}${run.lastSlain ? ' (≤' + run.lastSlain + ')' : ''} · Hầm ngục còn: ${run.deck.length}`, 'hub-bar')
+  el(stage, 'div', `❤️ HP: ${run.hp}/20 · ⚔️ Vũ khí: ${run.weapon ?? 'Không'}${run.lastSlain ? ' (≤' + run.lastSlain + ')' : ''} · Hầm ngục còn: ${run.deckCount ?? run.deck?.length ?? 0}`, 'hub-bar')
   el(stage, 'p', run.log)
 
   if (g.n > 1) {

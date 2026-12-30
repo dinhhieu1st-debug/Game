@@ -46,4 +46,4 @@
 
 ## Kiểm chứng
 
-Kiểm tra đầy đủ tại `tests/xiangqi.test.js`: thế cờ ban đầu, di chuyển 7 loại quân, cản Mã, cản Tượng, ngòi Pháo, Tượng không qua sông, Tốt qua sông, lộ mặt tướng, chiếu và bắt buộc đỡ chiếu, chiếu bí, hết nước đi xử thua, hòa 60 nước không ăn quân, hòa không đủ quân tấn công, và xử thua chiếu dai 3 lần.
+Kiểm tra đầy đủ tại `tests/unit/xiangqi.test.js`: thế cờ ban đầu, di chuyển 7 loại quân, cản Mã, cản Tượng, ngòi Pháo, Tượng không qua sông, Tốt qua sông, lộ mặt tướng, chiếu và bắt buộc đỡ chiếu, chiếu bí, hết nước đi xử thua, hòa 60 nước không ăn quân, hòa không đủ quân tấn công, và xử thua chiếu dai 3 lần.

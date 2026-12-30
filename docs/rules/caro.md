@@ -14,4 +14,4 @@ Thắng tự nhiên sau ít nhất 8 lượt và 60 giây có thể nhận 5 xu 
 
 ## Kiểm chứng
 
-Đặt đè, biên hàng, bốn hướng thắng, đổi bên, từ chối đi sau khi kết thúc. Xem `tests/duels.test.js`, `tests/duel-api.mjs` và `tests/duel-ui.mjs`.
+Đặt đè, biên hàng, bốn hướng thắng, đổi bên, từ chối đi sau khi kết thúc. Xem `tests/unit/duels.test.js`, `tests/integration/duel-api.mjs` và `tests/e2e/duel-ui.mjs`.

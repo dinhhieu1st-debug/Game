@@ -165,8 +165,14 @@ export async function taiXiuRoutes(req, env, url, getUser) {
       const allowed = await env.DB.prepare("SELECT 1 AS joined FROM tai_xiu_room_members WHERE room_id=? AND user_id=? AND membership_status='JOINED'").bind(roomId, user.id).first();
       if (!allowed) return reply({ error: 'Bạn chưa tham gia phòng này.' }, 403);
       const history = await env.DB.prepare(`SELECT id,round_number AS roundNumber,status,server_seed_hash AS seedHash,
-        server_seed AS revealedSeed,dice_1 AS die1,dice_2 AS die2,dice_3 AS die3,total,outcome,started_at AS startedAt,settled_at AS settledAt
-        FROM tai_xiu_rounds WHERE room_id=? ORDER BY round_number DESC LIMIT 50`).bind(roomId).all();
+        CASE WHEN status='FINISHED' THEN server_seed ELSE NULL END AS revealedSeed,
+        CASE WHEN status='FINISHED' THEN dice_1 ELSE NULL END AS die1,
+        CASE WHEN status='FINISHED' THEN dice_2 ELSE NULL END AS die2,
+        CASE WHEN status='FINISHED' THEN dice_3 ELSE NULL END AS die3,
+        CASE WHEN status='FINISHED' THEN total ELSE NULL END AS total,
+        CASE WHEN status='FINISHED' THEN outcome ELSE NULL END AS outcome,
+        started_at AS startedAt,settled_at AS settledAt
+        FROM tai_xiu_rounds WHERE room_id=? AND status='FINISHED' AND server_seed_hash NOT LIKE 'DEMO:%' ORDER BY round_number DESC LIMIT 50`).bind(roomId).all();
       return reply({ rounds: history.results || [] });
     }
     if (action === 'my-bets' && req.method === 'GET') {

@@ -14,4 +14,4 @@ Thắng tự nhiên sau ít nhất 8 lượt và 60 giây có thể nhận 5 xu 
 
 ## Kiểm chứng
 
-Chọn sai hàng, bốc quan, sai hướng, bảo toàn điểm trước thu dân, kết thúc và đổi bên. Xem `tests/duels.test.js`, `tests/duel-api.mjs` và `tests/duel-ui.mjs`.
+Chọn sai hàng, bốc quan, sai hướng, bảo toàn điểm trước thu dân, kết thúc và đổi bên. Xem `tests/unit/duels.test.js`, `tests/integration/duel-api.mjs` và `tests/e2e/duel-ui.mjs`.

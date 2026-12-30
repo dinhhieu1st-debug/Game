@@ -54,6 +54,12 @@ registerGame('baibip', {
       return 'keepTurn'
     }
 
+    if (action.op === 'accept') {
+      check(g.lastPlay && g.hands[g.lastPlay.p].length === 0 && g.lastPlay.p !== p, 'Không có lượt hết bài để xác nhận')
+      g.score[g.lastPlay.p] = 1
+      return finish(g, g.lastPlay.p, 'Đã đánh hết bài không bị tố')
+    }
+
     check(p === g.turn, 'Chưa đến lượt bạn')
     // If previous player had 0 cards and nobody challenged before next turn, previous player wins!
     if (g.lastPlay && g.hands[g.lastPlay.p].length === 0) {
@@ -75,5 +81,13 @@ registerGame('baibip', {
     g.rankIdx = (g.rankIdx + 1) % RANKS.length
     g.turn = (p + 1) % g.n
     return 'keepTurn'
+  },
+  onTimeout(g, finish) {
+    if (g.lastPlay && g.hands[g.lastPlay.p].length === 0) {
+      g.score[g.lastPlay.p] = 1
+      finish(g, g.lastPlay.p, 'Hết cửa sổ tố · người đánh hết bài thắng')
+      return true
+    }
+    return false
   }
 })

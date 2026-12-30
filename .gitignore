@@ -11,3 +11,20 @@ node_modules/
 .wrangler-dry-run/
 coverage/
 test-results/
+
+# Generated QA galleries, local archives and browser reports
+/artifacts/
+/playwright-report/
+/blob-report/
+/dist/
+/build/
+*.tsbuildinfo
+*.log
+__pycache__/
+*.pyc
+
+# Recreated by npm run build. Keep the chess source archive and notices.
+/public/assets/game-engine.js
+/public/chess/client.js
+/public/chess/stockfish-17.1-lite-single-03e3232.js
+/public/chess/stockfish-17.1-lite-single-03e3232.wasm

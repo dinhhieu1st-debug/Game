@@ -1,4 +1,4 @@
-import { registerGame, shuffleArr } from '../game-registry.js'
+import { registerGame, randInt, shuffleArr } from '../game-registry.js'
 
 const CARD_META = {
   defuse: 'Gỡ Bom',
@@ -87,7 +87,7 @@ registerGame('meono', {
         check(Number.isInteger(target) && target !== p && g.alive[target] && g.hands[target].length > 0, 'Chọn mục tiêu hợp lệ')
         const remove = [idx, pairIdx].sort((a, b) => b - a)
         for (const r of remove) hand.splice(r, 1)
-        const stolen = g.hands[target].splice(Math.floor(Math.random() * g.hands[target].length), 1)[0]
+        const stolen = g.hands[target].splice(randInt(g.hands[target].length), 1)[0]
         hand.push(stolen)
         g.lastLog = 'Đánh đôi Mèo trộm 1 lá bài!'
         return 'keepTurn'
@@ -159,5 +159,18 @@ registerGame('meono', {
       g.turn = nextAlive(g, p)
     }
     return 'keepTurn'
+  },
+  onTimeout(g, finish) {
+    if (g.pendingDefuse !== null) {
+      const p = g.pendingDefuse
+      const pos = randInt(g.deck.length + 1)
+      g.deck.splice(pos, 0, 'bomb')
+      g.pendingDefuse = null
+      g.lastLog = 'Hết giờ đặt bom — máy chủ tự đặt lại Mèo Nổ ngẫu nhiên.'
+      g.turnsLeft--
+      if (g.turnsLeft <= 0) { g.turnsLeft = 1; g.turn = nextAlive(g, p) }
+      return true
+    }
+    return false
   }
 })

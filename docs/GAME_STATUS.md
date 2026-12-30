@@ -36,4 +36,4 @@ Cập nhật 30/12/2026. Mục tiêu 27 trò chơi trong Master Prompt + 4 trò 
 | 30 | Nhảy dây | Nội bộ | Local | — | Có | — | Chung | — | — | UI | DEVELOPMENT |
 | 31 | Lật hình | Nội bộ | Local | — | Có | — | Chung | — | — | UI | DEVELOPMENT |
 
-Xem [đối chiếu nguồn](REFERENCE.md), [kiểm thử](TEST_REPORT.md) và [công việc tiếp theo](NEXT_STEPS.md).
+Xem [đối chiếu nguồn](games/REFERENCE.md), [kiểm thử](reports/TEST_REPORT.md) và [công việc tiếp theo](NEXT_STEPS.md).

@@ -6,6 +6,7 @@
     "enabled": true
   },
   "main": "src/worker.js",
+  "build": { "command": "npm run build", "watch_dir": ["src/chess", "src/game"] },
   "assets": { "directory": "./public", "binding": "ASSETS" },
   "d1_databases": [{
     "binding": "DB",

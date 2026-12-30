@@ -2,9 +2,9 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
-for (const root of ['public/js', 'src', 'scripts']) {
+for (const root of ['public/js', 'src', 'scripts', 'tests']) {
   for (const file of readdirSync(root, { recursive: true })) {
-    if (file.endsWith('.js')) execFileSync(process.execPath, ['--check', join(root, file)]);
+    if (/\.m?js$/.test(file)) execFileSync(process.execPath, ['--check', join(root, file)]);
   }
 }
 

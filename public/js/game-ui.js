@@ -76,7 +76,7 @@ window.GameUI = (() => {
     }
     const actions = document.createElement('div');
     actions.className = 'ui-tools';
-    actions.append(control('help','Hướng dẫn',()=>show('Hướng dẫn',guide())),
+    actions.append(control('help','Hướng dẫn',()=>{ const txt = guide(); if (txt) show('Hướng dẫn',txt); }),
       control('settings','Cài đặt',()=>show('Cài đặt',null,board)));
     host.append(actions);
     return actions;
@@ -119,11 +119,15 @@ window.GameUI = (() => {
     return h;
   }
   const cardGuide = () => {
-    const game = typeof currentRoom !== 'undefined' && currentRoom?.gameType || $('#lobbyTitle').dataset.gameType;
+    const game = typeof currentRoom !== 'undefined' && currentRoom?.gameType || $('#lobbyTitle').dataset.gameType || 'sam';
+    if (window.openRulesModal?.(game, 'quick')) return '';
     return [...document.querySelectorAll('.club-guide details')][game==='tienlen'?1:0].textContent.trim() ||
       $('.club-guide').textContent.trim();
   };
-  const diceGuide = () => $('.tx-details p').textContent;
+  const diceGuide = () => {
+    if (window.openRulesModal?.('taixiu', 'quick')) return '';
+    return $('.tx-details p').textContent;
+  };
   const cardTools = toolbar($('.table-toolbar-actions'),cardGuide);
   const chat = chatControl({
     messages:'#chatMessages',input:'#chatInput',

@@ -14,4 +14,4 @@ Thắng tự nhiên sau ít nhất 8 lượt và 60 giây có thể nhận 5 xu 
 
 ## Kiểm chứng
 
-Tràn biên, trùng tàu, khóa trước chốt, che vị trí, bắn lặp, chìm cả hạm đội. Xem `tests/duels.test.js`, `tests/duel-api.mjs` và `tests/duel-ui.mjs`.
+Tràn biên, trùng tàu, khóa trước chốt, che vị trí, bắn lặp, chìm cả hạm đội. Xem `tests/unit/duels.test.js`, `tests/integration/duel-api.mjs` và `tests/e2e/duel-ui.mjs`.

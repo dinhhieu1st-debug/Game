@@ -1,5 +1,7 @@
 import {localBoard,openDuel} from './duels.js'
 import {catalog} from './duel-rules.js'
+import {openRulesModal} from './rules-modal.js'
+import {RPS_CHOICES,createRpsMatch,playRpsTurn,createJumpState,stepJumpState,triggerJump,createMemoryState,flipMemoryCard,resolveMemoryMismatch,PAIR_ICONS} from './yard-rules.js'
 (() => {
   const games = [
     ['Ô ăn quan','Hai người','Rải sỏi dưới gốc bàng',()=>localBoard('quan',stage,say)],
@@ -23,7 +25,9 @@ import {catalog} from './duel-rules.js'
     parent.append(el);
     return el;
   };
+  const yardIds = ['quan','caro','oantuti','nhayday','lathinh'];
   const online=button('Chơi online',()=>{},dialog.querySelector('footer'))
+  const rulesBtn=button('Luật chơi',()=>{},dialog.querySelector('footer'))
   let cleanup = () => {};
   games.forEach(([title, mode, story, play], i) => {
     const tile = button('', start, yard);
@@ -35,6 +39,7 @@ import {catalog} from './duel-rules.js'
       dialog.querySelector('h2').textContent = title;
       dialog.querySelector('small').textContent = story;
       dialog.querySelector('.again').onclick = start;
+      rulesBtn.onclick = () => openRulesModal(yardIds[i], 'quick');
       if (!dialog.open) dialog.showModal();
       GameUI.clock(true);
       online.hidden=i>1
@@ -52,85 +57,104 @@ import {catalog} from './duel-rules.js'
 
   function hands() {
     rules('Búa thắng kéo, kéo thắng bao, bao thắng búa. Ai đạt 3 điểm trước sẽ được thả diều.');
-    const choices = ['Búa','Kéo','Bao'];
-    let a = 0, b = 0;
+    const state = createRpsMatch();
     say('Bạn 0 – 0 Máy');
-    choices.forEach((name,i) => button(['✊ ','✌️ ','🖐️ '][i]+name, () => {
-      if (Math.max(a,b) === 3) return;
+    RPS_CHOICES.forEach((name,i) => button(['✊ ','✌️ ','🖐️ '][i]+name, () => {
+      if (state.winner !== null) return;
       const j = Math.floor(Math.random()*3);
-      if ((i+1)%3 === j) a++;
-      else if (i !== j) b++;
-      say(`${name} · ${a} – ${b} · Máy ra ${choices[j]} ${a===3?'· Bạn thắng!':b===3?'· Máy thắng!':''}`,a===3 || b===3);
+      playRpsTurn(state, i, j);
+      say(`${name} · ${state.a} – ${state.b} · Máy ra ${RPS_CHOICES[j]} ${state.winner===0?'· Bạn thắng!':state.winner===1?'· Máy thắng!':''}`,state.winner !== null);
     }));
   }
 
   function pairs() {
     rules('Lật hai ô mỗi lượt. Tìm đủ 6 đôi trong 12 lượt.');
-    const deck = [...'🪁⚽🧸🥁🎯🪀🪁⚽🧸🥁🎯🪀'];
-    for (let i=11;i>0;i--) {
+    const deck = [...PAIR_ICONS, ...PAIR_ICONS];
+    for (let i=deck.length-1;i>0;i--) {
       const j = Math.floor(Math.random()*(i+1));
       [deck[i],deck[j]] = [deck[j],deck[i]];
     }
-    let first, timer, turns = 0, found = 0;
+    const state = createMemoryState(deck);
+    let timer = null, runId = 0;
     say('0 / 6 đôi · Còn 12 lượt');
-    cleanup = () => clearTimeout(timer);
-    deck.forEach(icon => {
+    cleanup = () => { runId++; clearTimeout(timer); timer = null; };
+    const buttons = [];
+    deck.forEach((icon, index) => {
       const card = button('?', () => {
-        if (timer || turns===12 || card.textContent!=='?') return;
+        const res = flipMemoryCard(state, index);
+        if (!res.accepted) return;
         card.textContent = icon;
-        if (!first) { first = card; return; }
-        const prev = first;
-        first = null;
-        turns++;
-        if (prev.textContent === icon) {
-          found++;
-          card.className = prev.className = 'win';
-        } else timer = setTimeout(() => {
-          prev.textContent = card.textContent = '?';
-          timer = null;
-        },750);
-        say(found===6 ? 'Đủ 6 đôi sau '+turns+' lượt!' : turns===12 ? 'Hết lượt · '+found+' đôi' : found+' / 6 đôi · Còn '+(12-turns)+' lượt',found===6 || turns===12);
+        if (res.match) {
+          buttons.forEach((b, k) => { if (state.matched[k]) b.className = 'win'; });
+        } else if (res.pending) {
+          const myRun = runId;
+          const [i1, i2] = state.open;
+          timer = setTimeout(() => {
+            if (myRun !== runId) return;
+            buttons[i1].textContent = buttons[i2].textContent = '?';
+            resolveMemoryMismatch(state);
+            timer = null;
+          }, 750);
+        }
+        if (res.match !== undefined) {
+          say(state.won ? 'Đủ 6 đôi sau '+state.turns+' lượt!' : state.done ? 'Hết lượt · '+state.found+' đôi' : state.found+' / 6 đôi · Còn '+(state.maxTurns-state.turns)+' lượt', state.done);
+        }
       });
+      buttons.push(card);
     });
   }
 
   function jump() {
-    rules('Bấm Nhảy khi vạch trắng vào vùng vàng. Mỗi lượt qua dây chỉ nhảy một lần. Trượt 3 lần là dừng.');
+    rules('Bấm Nhảy hoặc phím Space khi vạch trắng vào vùng vàng. Mỗi lượt qua dây chỉ nhảy một lần. Trượt 3 lần là dừng.');
     stage.innerHTML = '<div class="rope"><i></i></div>';
     const marker = stage.querySelector('i');
-    let frame, start, hit, score=0, misses=0, position;
-    cleanup = () => cancelAnimationFrame(frame);
+    const state = createJumpState();
+    let frame = null, lastNow = null, started = false, lastTriggerAt = 0;
+    function onKey(e) {
+      if (e.code === 'Space' && dialog.open) {
+        e.preventDefault();
+        doJump();
+      }
+    }
+    window.addEventListener('keydown', onKey);
+    cleanup = () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('keydown', onKey);
+    };
     say('Sẵn sàng?');
     function update() {
-      say(score===10 ? 'Đủ 10 nhịp!' : misses===3 ? 'Vướng dây · '+score+' nhịp' : score+' / 10 nhịp · Trượt '+misses+' / 3',score===10 || misses===3);
-      if (score===10 || misses===3) { cleanup(); action.disabled=true; }
+      say(state.score===state.maxScore ? 'Đủ 10 nhịp!' : state.misses===state.maxMisses ? 'Vướng dây · '+state.score+' nhịp' : state.score+' / 10 nhịp · Trượt '+state.misses+' / 3', state.done);
+      if (state.done) { cancelAnimationFrame(frame); action.disabled=true; }
     }
     function tick(now) {
-      position = Math.max(0,(now-start)/(1700-score*65));
-      if (position>=1) {
-        if (!hit) misses++;
-        start=now;
-        position=0;
-        hit=false;
-        action.disabled=false;
-        update();
-      }
-      marker.style.left=position*100+'%';
-      if (misses<3 && score<10) frame=requestAnimationFrame(tick);
-    }
-    const action = button('Bắt đầu', () => {
-      if (start===undefined) {
-        start=performance.now();
-        action.textContent='Nhảy';
-        update();
-        return tick(start);
-      }
-      hit=true;
-      action.disabled=true;
-      if (position>=.4 && position<=.6) score++;
-      else misses++;
+      const dt = lastNow == null ? 0 : Math.min(100, now - lastNow);
+      lastNow = now;
+      const prevCycle = state.hitThisCycle;
+      stepJumpState(state, dt);
+      if (prevCycle && !state.hitThisCycle && !state.done) action.disabled = false;
+      marker.style.left = state.position * 100 + '%';
       update();
-    });
+      if (!state.done) frame = requestAnimationFrame(tick);
+    }
+    function doJump() {
+      const now = performance.now();
+      if (now - lastTriggerAt < 80) return; // Prevent double touch+click
+      lastTriggerAt = now;
+      if (!started) {
+        started = true;
+        lastNow = now;
+        action.textContent = 'Nhảy';
+        update();
+        frame = requestAnimationFrame(tick);
+        return;
+      }
+      const res = triggerJump(state);
+      if (res.accepted) {
+        action.disabled = true;
+        update();
+      }
+    }
+    const action = button('Bắt đầu', doJump);
   }
 
 })();

@@ -3,6 +3,7 @@ import {xiangqiBoard} from './xiangqi.js'
 import {catalog,create,move,rows,fits} from './duel-rules.js'
 import {gameArtworkSvg} from './game-artwork.js'
 import {mountUnifiedLobby} from './lobby-v21.js'
+import {openRulesModal} from './rules-modal.js'
 const $=s=>document.querySelector(s)
 function add(parent,tag,text,cls=''){
   const el=document.createElement(tag)
@@ -99,7 +100,13 @@ function renderLazy(id,stage,s,act){
     if(room&&room.kind===id&&room.g) m.render(stage,room,act)
   }).catch(()=>{stage.textContent='Không tải được giao diện trò chơi.'})
 }
-const tools=GameUI.toolbar(header,()=>catalog[room?.kind||kind.value].help+' Mỗi lượt 60 giây. Hết giờ xử thua kể cả khi mất mạng. Hai bên sẵn sàng để chủ phòng bắt đầu.')
+const tools=GameUI.toolbar(header,()=>{
+  const gid=room?.kind||kind.value
+  if(openRulesModal(gid,'quick')) return ''
+  return catalog[gid].help
+})
+const helpIcon=tools.querySelector('[aria-label="Hướng dẫn"]')
+if(helpIcon) helpIcon.onclick=()=>openRulesModal(room?.kind||kind.value,'quick')
 const error=add(dialog,'output','','duel-error')
 error.setAttribute('role','alert')
 const main=add(dialog,'div','')
@@ -285,7 +292,10 @@ window.openDuelAndCreate=async (id,opts={})=>{
   openDuel(id)
   return request('new',{kind:id,size:Number(opts.size||15),public:opts.public!==false})
 }
-function act(type,extra={}){return request(room.code,{type,rev:room.rev,...extra})}
+function act(type,extra={}){
+  const actionId=crypto.randomUUID?crypto.randomUUID():`${Date.now()}-${Math.random().toString(36).slice(2,10)}`
+  return request(room.code,{type,rev:room.rev,expectedVersion:room.stateVersion??room.rev,matchId:room.matchId||room.match||undefined,phaseId:room.phaseId||undefined,actionId,...extra})
+}
 async function request(code,body){
   if(locked) return false
   if(code!=='new'&&!/^[A-F0-9]{12}$/.test(code)){error.textContent='Mã phòng không hợp lệ';return false}
@@ -309,9 +319,16 @@ async function request(code,body){
   } catch(e){if(token===epoch) error.textContent=e.message;return false}
   finally {locked=false}
 }
+let backoffMs=1000
 function connect(){
   const token=epoch
   ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/api/duels/'+room.code)
+  ws.onopen=()=>{
+    backoffMs=1000
+    if(room?.code&&token===epoch){
+      fetch('/api/duels/'+room.code).then(r=>r.ok?r.json():null).then(d=>{if(d&&token===epoch)update(d)}).catch(()=>{})
+    }
+  }
   ws.onmessage=e=>{
     if(token!==epoch)return
     error.textContent=''
@@ -325,7 +342,9 @@ function connect(){
       return
     }
     error.textContent='Mất kết nối · Đang kết nối lại…'
-    retry=setTimeout(connect,2500)
+    const delay=backoffMs
+    backoffMs=Math.min(8000,backoffMs*2)
+    retry=setTimeout(connect,delay)
   }
 }
 function update(s){

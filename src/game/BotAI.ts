@@ -43,8 +43,8 @@ export function chooseBotPlay(hand:Card[],table:Combination|null,opponentCounts:
     .filter((x): x is { cards: Card[]; combo: Combination } => {
       if (!x.combo) return false;
       if (table && !canBeat(x.combo, table)) return false;
-      // Cannot finish with a 2 in Sam Bac
-      if (x.cards.length === hand.length && x.cards.some(c => c.rank === '2')) return false;
+      // Cannot finish with pure 2s (single/pair/triple/quad of 2) in Sam Bac; low straights like A-2-3 are allowed
+      if (x.cards.length === hand.length && x.combo.type !== 'straight' && x.cards.every(c => c.rank === '2')) return false;
       // Must play highest single when next opponent has 1 card
       if (nextOpponentHasOne && x.combo.type === 'single' && x.cards[0].rank !== highestRank) return false;
       return true;

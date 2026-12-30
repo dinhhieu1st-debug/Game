@@ -48,8 +48,13 @@ registerGame('scoundrel', {
     return { runs }
   },
   view(g, p) {
+    const myRun = g.runs[p]
+    const safeRun = myRun ? (() => {
+      const { deck, ...rest } = myRun
+      return { ...rest, deckCount: deck.length }
+    })() : null
     return {
-      run: g.runs[p],
+      run: safeRun,
       summary: g.runs.map(r => ({ hp: r.hp, left: r.deck.length + r.room.length, done: r.done, score: r.score })),
       score: g.score,
       result: g.result,
@@ -109,7 +114,7 @@ registerGame('scoundrel', {
       g.score[p] = run.score
       run.log = `Gục ngã trong hầm ngục! Điểm: ${run.score}.`
     } else if (run.room.length <= 1 && run.deck.length > 0) {
-      while (run.room.length < 4 && run.deck.length > 0) run.room.push(run.deck.pop())
+      while (run.room.length < 4 && run.deck.length > 0) run.room.push(run.deck.shift())
       run.fledLast = false
       run.healedThisRoom = false
     } else if (run.room.length === 0 && run.deck.length === 0) {
