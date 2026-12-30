@@ -37,7 +37,35 @@ export function hasGameArtwork(id) {
   return Object.hasOwn(THEMES, id);
 }
 
+export function gameCoverSrc(id, hd = false) {
+  if (!Object.hasOwn(THEMES, id)) return '';
+  return hd ? `/assets/game-covers/${id}.webp` : `/assets/game-covers/${id}-480.webp`;
+}
+
 export function gameArtworkSvg(id) {
   const t = THEMES[id] || { bg: '#1e293b', fg: '#34d399', sub: '#60a5fa', art: '<circle cx="80" cy="45" r="20" fill="#34d399" opacity=".5"/>' };
   return `<svg class="hub-art" viewBox="0 0 160 90" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect width="160" height="90" rx="8" fill="${t.bg}"/>${t.art}</svg>`;
+}
+
+export function gameCoverNode(id, alt = '', { hd = false, eager = false } = {}) {
+  const img = document.createElement('img');
+  img.className = 'v21-card-img';
+  img.alt = alt;
+  img.width = hd ? 960 : 480;
+  img.height = hd ? 600 : 300;
+  img.decoding = 'async';
+  img.loading = eager ? 'eager' : 'lazy';
+  img.src = gameCoverSrc(id, hd);
+  if (!hd) {
+    img.srcset = `/assets/game-covers/${id}-480.webp 480w, /assets/game-covers/${id}.webp 960w`;
+    img.sizes = '(max-width: 640px) 46vw, (max-width: 1024px) 30vw, 280px';
+  }
+  img.onerror = () => {
+    const parent = img.parentElement;
+    if (!parent) return;
+    const tpl = document.createElement('template');
+    tpl.innerHTML = gameArtworkSvg(id);
+    img.replaceWith(tpl.content);
+  };
+  return img;
 }

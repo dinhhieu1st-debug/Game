@@ -1262,3 +1262,211 @@ body #toast.show:not(:empty) {
     top: 56px;
   }
 }
+
+
+/* ==========================================================================
+   V2.1.2 PREMIUM GAMING HUB POLISH: BRAND LOGO, HEADER SEARCH, AVATAR MENU,
+   CLEAN SIDEBAR, 3D WEBP GAMECARDS & RECENT THUMBNAILS
+   ========================================================================== */
+.brand-logo-img {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  flex: none;
+  display: block;
+}
+.brand-home h1 {
+  font-size: clamp(16px, 1.8vw, 22px);
+  font-weight: 700;
+  margin: 0;
+  letter-spacing: -0.01em;
+}
+.topbar-search {
+  position: relative;
+  display: none;
+  align-items: center;
+  flex: 1 1 280px;
+  max-width: 440px;
+  margin-inline: auto;
+}
+@media (min-width: 1024px) {
+  .topbar-search {
+    display: flex;
+  }
+  #roomsView > .ui-search {
+    display: none;
+  }
+}
+.topbar-search-ico {
+  position: absolute;
+  left: 12px;
+  color: var(--ui-muted);
+  pointer-events: none;
+}
+.topbar-search input {
+  width: 100%;
+  height: 42px;
+  padding: 0 36px 0 38px;
+  border-radius: 12px;
+  background: var(--ui-bg);
+  border: 1px solid var(--ui-border);
+  color: var(--ui-text);
+  font-size: 14px;
+}
+.topbar-search input:focus {
+  outline: none;
+  border-color: var(--ui-primary);
+}
+.topbar-search-clear {
+  position: absolute;
+  right: 6px;
+  width: 28px;
+  height: 28px;
+  min-height: 28px !important;
+  padding: 0 !important;
+  border-radius: 8px;
+  border: 0 !important;
+  background: transparent !important;
+  color: var(--ui-muted) !important;
+  font-size: 18px;
+  cursor: pointer;
+}
+.account-menu-wrap {
+  position: relative;
+}
+.account-avatar-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--ui-raised);
+  border: 1px solid var(--ui-border);
+  color: var(--ui-text);
+  font-weight: 600;
+  font-size: 13px;
+  cursor: pointer;
+}
+.account-avatar-btn::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ui-primary);
+  flex: none;
+}
+.account-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  width: 210px;
+  padding: 8px;
+  border-radius: 14px;
+  background: var(--ui-panel);
+  border: 1px solid var(--ui-border);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45);
+  z-index: 120;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.account-menu[hidden] {
+  display: none !important;
+}
+.account-menu-status {
+  padding: 6px 8px 8px;
+  border-bottom: 1px solid var(--ui-border);
+  margin-bottom: 4px;
+}
+.account-menu-item {
+  width: 100%;
+  text-align: left;
+  padding: 9px 10px !important;
+  min-height: 38px !important;
+  border-radius: 10px !important;
+  border: 0 !important;
+  background: transparent !important;
+  color: var(--ui-text) !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+}
+.account-menu-item:hover {
+  background: var(--ui-raised) !important;
+}
+.account-menu-item.is-danger {
+  color: var(--ui-danger) !important;
+}
+.nav-divider {
+  border: 0;
+  border-top: 1px solid var(--ui-border);
+  margin: 6px 8px;
+}
+.nav-route-only {
+  display: none !important;
+}
+.v21-card-media {
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  background: var(--ui-bg-secondary);
+}
+.v21-card-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 220ms ease;
+}
+.v21-card:hover .v21-card-img {
+  transform: scale(1.04);
+}
+.v21-recent-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px 4px 4px !important;
+}
+.v21-recent-thumb {
+  width: 44px;
+  height: 28px;
+  border-radius: 6px;
+  object-fit: cover;
+  display: block;
+}
+.coin-balance {
+  font-variant-numeric: tabular-nums;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgba(245, 190, 66, 0.12);
+  border: 1px solid rgba(245, 190, 66, 0.28);
+  font-size: 13px;
+  white-space: nowrap;
+}
+@media (max-width: 480px) {
+  .brand-home h1 {
+    font-size: 15px;
+    max-width: 130px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .account-name {
+    max-width: 64px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .coin-balance {
+    font-size: 12px;
+    padding: 4px 8px;
+  }
+  .mobile-nav {
+    padding-bottom: max(6px, env(safe-area-inset-bottom));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

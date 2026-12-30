@@ -281,6 +281,10 @@ window.addEventListener('join-duel',event=>{
   openDuel('domino')
   request(event.detail,{type:'join'})
 })
+window.openDuelAndCreate=async (id,opts={})=>{
+  openDuel(id)
+  return request('new',{kind:id,size:Number(opts.size||15),public:opts.public!==false})
+}
 function act(type,extra={}){return request(room.code,{type,rev:room.rev,...extra})}
 async function request(code,body){
   if(locked) return false

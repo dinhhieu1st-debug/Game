@@ -1,7 +1,8 @@
 // Unified Lobby V2.1 — 31 games, 7 categories, favorites, recent plays, advanced filters & Game Detail.
 import { CATEGORIES, GAME_CATALOG, GAME_BY_ID, normalizeVietnamese } from './game-catalog.js';
-import { gameArtworkSvg } from './game-artwork.js';
+import { gameCoverNode } from './game-artwork.js';
 import { catalog as duelCatalog } from './duel-rules.js';
+import { mountUnifiedRooms } from './rooms/unified-rooms.js';
 
 const FAV_KEY = 'hq.favorites.v1';
 const RECENT_KEY = 'hq.recent.v1';
@@ -17,6 +18,7 @@ function writeList(key, list) {
 }
 
 export function mountUnifiedLobby({ openDuel }) {
+  mountUnifiedRooms();
   const roomsView = document.querySelector('#roomsView');
   if (!roomsView || document.querySelector('#v21Lobby')) return;
 
@@ -202,11 +204,7 @@ export function mountUnifiedLobby({ openDuel }) {
 
     const artWrap = document.createElement('div');
     artWrap.className = 'game-detail-art';
-    if (game.id === 'chess') {
-      artWrap.innerHTML = '<img src="/chess/preview.webp" alt="Cờ Vua 3D" style="width:100%;height:100%;object-fit:cover;display:block">';
-    } else {
-      artWrap.innerHTML = gameArtworkSvg(game.id);
-    }
+    artWrap.append(gameCoverNode(game.id, game.displayName, { hd: true, eager: true }));
     bodyEl.append(artWrap);
 
     const meta = document.createElement('div');
@@ -250,7 +248,16 @@ export function mountUnifiedLobby({ openDuel }) {
         document.querySelector('.tab[data-view="chess"]')?.click();
       });
     } else if (game.engineType === 'card') {
-      mkBtn('Chơi Online · Tạo / vào phòng', 'primary', () => launchCardGame(game.id, 'online'));
+      mkBtn('Tạo phòng Online', 'primary', () => {
+        recordRecent(game.id);
+        window.openUnifiedCreateRoom ? window.openUnifiedCreateRoom(game.id) : launchCardGame(game.id, 'online');
+      });
+      mkBtn('Tìm phòng', 'secondary', () => {
+        recordRecent(game.id);
+        const urSel = document.querySelector('#urGameFilter');
+        if (urSel) urSel.value = game.id;
+        document.querySelector('.tab[data-view="online"]')?.click();
+      });
       mkBtn('Đấu với máy', 'secondary', () => launchCardGame(game.id, 'offline'));
     } else if (game.engineType === 'taixiu') {
       mkBtn('Vào bàn Tài Xỉu (18+)', 'primary', () => {
@@ -258,7 +265,11 @@ export function mountUnifiedLobby({ openDuel }) {
         document.querySelector('.tab[data-view="taixiu"]')?.click();
       });
     } else if (game.engineType === 'duel') {
-      mkBtn('Chơi Online · Tạo / vào phòng', 'primary', () => {
+      mkBtn('Tạo phòng Online', 'primary', () => {
+        recordRecent(game.id);
+        window.openUnifiedCreateRoom ? window.openUnifiedCreateRoom(game.id) : openDuel(game.id);
+      });
+      mkBtn('Vào sảnh phòng', 'secondary', () => {
         recordRecent(game.id);
         openDuel(game.id);
       });
@@ -298,11 +309,7 @@ export function mountUnifiedLobby({ openDuel }) {
 
     const media = document.createElement('div');
     media.className = 'v21-card-media';
-    if (game.id === 'chess') {
-      media.innerHTML = '<img src="/chess/preview.webp" alt="" loading="lazy" decoding="async" class="v21-card-img">';
-    } else {
-      media.innerHTML = gameArtworkSvg(game.id);
-    }
+    media.append(gameCoverNode(game.id, '', { hd: false }));
 
     const fav = document.createElement('button');
     fav.type = 'button';
@@ -384,7 +391,11 @@ export function mountUnifiedLobby({ openDuel }) {
       const pill = document.createElement('button');
       pill.type = 'button';
       pill.className = 'v21-recent-pill';
-      pill.textContent = g.displayName;
+      const thumb = gameCoverNode(g.id, '', { hd: false });
+      thumb.className = 'v21-recent-thumb';
+      const lbl = document.createElement('span');
+      lbl.textContent = g.displayName;
+      pill.append(thumb, lbl);
       pill.onclick = () => openGameDetail(g, pill);
       row.append(pill);
     }
@@ -431,14 +442,55 @@ export function mountUnifiedLobby({ openDuel }) {
     renderGrid();
   }
 
-  // Hook into existing .ui-search input so both V2.1 grid and legacy #yard tests stay 100% synced
+  // Hook into both Desktop Header Search (#headerSearchInput) and Mobile .ui-search input
   const searchInput = document.querySelector('.ui-search input');
+  const headerSearch = document.querySelector('#headerSearchInput');
+  const headerClear = document.querySelector('#headerSearchClear');
+  const syncSearch = (raw, source) => {
+    if (searchInput && source !== searchInput) searchInput.value = raw;
+    if (headerSearch && source !== headerSearch) headerSearch.value = raw;
+    if (headerClear) headerClear.hidden = !raw;
+    searchQuery = normalizeVietnamese(raw);
+    renderGrid();
+  };
   if (searchInput) {
-    searchInput.addEventListener('input', () => {
-      searchQuery = normalizeVietnamese(searchInput.value);
-      renderGrid();
+    searchInput.addEventListener('input', () => syncSearch(searchInput.value, searchInput));
+  }
+  if (headerSearch) {
+    headerSearch.addEventListener('input', () => {
+      if (document.body.dataset.view !== 'rooms') {
+        document.querySelector('.tab[data-view="rooms"]')?.click();
+      }
+      syncSearch(headerSearch.value, headerSearch);
     });
   }
+  if (headerClear) {
+    headerClear.onclick = () => { syncSearch('', null); headerSearch?.focus(); };
+  }
+
+  // Account dropdown menu toggle on Header
+  const acctBtn = document.querySelector('#accountMenuToggle');
+  const acctMenu = document.querySelector('#accountMenu');
+  if (acctBtn && acctMenu) {
+    acctBtn.onclick = e => {
+      e.stopPropagation();
+      const open = acctMenu.hidden;
+      acctMenu.hidden = !open;
+      acctBtn.setAttribute('aria-expanded', String(open));
+    };
+    document.addEventListener('click', e => {
+      if (!acctMenu.hidden && !acctMenu.contains(e.target) && e.target !== acctBtn) {
+        acctMenu.hidden = true;
+        acctBtn.setAttribute('aria-expanded', 'false');
+      }
+    });
+  }
+  document.querySelector('#sidebarSettingsBtn')?.addEventListener('click', () => {
+    document.querySelector('#headerSettingsBtn')?.click();
+  });
+  document.querySelector('#headerNotifBtn')?.addEventListener('click', () => {
+    document.querySelector('.tab[data-view="players"]')?.click();
+  });
 
   // Hook sidebar Favorites shortcut if present
   document.querySelector('#sidebarFavBtn')?.addEventListener('click', () => {
