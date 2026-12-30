@@ -1,46 +1,40 @@
-# Kiểm thử giao diện · 30/12/2026
+# Báo cáo Kiểm thử — Hội Quán Bốn Mùa
 
-Chromium trên Windows, Wrangler local ở cổng 8792, cơ sở dữ liệu kiểm thử riêng. Dữ liệu tài khoản trong ảnh được tạo tự động cho lần chạy local.
+Ngày thực hiện: 30/12/2026  
+Môi trường kiểm thử: Node.js `v26.14.0`, Wrangler `4.172.1` (local D1 + 5 Durable Objects), Playwright `1.66.1` (Chromium).
 
-| Màn hình | Điện thoại | Máy tính |
-|---|---|---|
-| Sảnh | [360 px](ui/home360.jpg) | [1440 px](ui/home1440.jpg) |
-| Ô ăn quan | [360 px](ui/yard0360.jpg) | [1440 px](ui/yard01440.jpg) |
-| Ca rô | [360 px](ui/yard1360.jpg) | [1440 px](ui/yard11440.jpg) |
-| Oẳn tù tì | [360 px](ui/yard2360.jpg) | [1440 px](ui/yard21440.jpg) |
-| Nhảy dây | [360 px](ui/yard3360.jpg) | [1440 px](ui/yard31440.jpg) |
-| Lật hình | [360 px](ui/yard4360.jpg) | [1440 px](ui/yard41440.jpg) |
-| Sâm Bắc | [360 px](ui/sam360.jpg) | [1440 px](ui/sam1440.jpg) |
-| Tiến Lên | [360 px](ui/tienlen360.jpg) | [1440 px](ui/tienlen1440.jpg) |
-| Tài Xỉu | [360 px](ui/dice360.jpg) | [1440 px](ui/dice1440.jpg) |
-| Cờ vua 3D | [360 px](ui/chess360.jpg) | [1440 px](ui/chess1440.jpg) |
+---
 
-## Kết quả
+## 1. Tóm tắt Kết quả Kiểm thử
 
-- `npm run check` hoàn tất TypeScript, build engine, bundle cờ vua và kiểm tra cú pháp toàn bộ mã JS + 82 tài nguyên công khai.
-- `npm test` đạt **45/45** bài kiểm thử (`tests/chess.test.js` 12/12, `tests/duels.test.js` 8/8, `tests/xiangqi.test.js` 10/10, `tests/hub-games.test.js` 15/15 bao phủ toàn bộ 24 trò trong Hub Registry).
-- `npx wrangler deploy --dry-run` đóng gói Worker và 138 tệp tài nguyên thành công (456.33 KiB / gzip 105.18 KiB).
-- `npm run test:ui` đạt. Đã kiểm tra mở, thao tác và chơi lại các trò Sân trường ở 375 và 1440 px. Đã kiểm tra tìm kiếm không dấu, hướng dẫn, bàn tập, vào và rời Tài Xỉu, canvas cờ vua và mở tùy chỉnh bàn cờ.
-- Ở các độ rộng 320, 360, 390, 768, 1024, 1440 và 1920 px, cả sảnh và 9 màn hình trò chơi đều đạt kiểm tra tràn ngang với dung sai 2 px cho trang và khung chính. Ảnh chụp tại 360 và 1440 px. Đã sửa lỗi tràn sảnh 320 px, bố cục bài dọc và tương phản đồng hồ.
-- Hai trình duyệt độc lập ở 1280 và 360 px tạo hai tài khoản, mời vào phòng Tiến Lên, nhận lời, sẵn sàng, bắt đầu và kiểm tra tin nhắn được gửi tới đối thủ.
-- `node tests/local-api.mjs` đạt các bài kiểm thử Sâm và cờ vua local. Chưa kiểm tra mọi kết quả, tình huống ngắt kết nối, tải lớn, thiết bị thật hoặc hiệu năng.
+| Hạng mục | Lệnh chạy | Kết quả | Chi tiết |
+|---|---|---|---|
+| TypeScript & Build & Assets | `npm run check` | **PASS** | 0 lỗi TS strict, build `game-engine.js` & `chess/client.js` thành công, xác minh 82 tài nguyên tĩnh. |
+| Unit Tests (31 trò chơi) | `npm test` | **PASS (51/51)** | 6 test Sâm Bắc/Tiến Lên/BotAI + 12 test Cờ Vua + 10 test Cờ Tướng + 8 test Đối kháng + 15 test 19 Hub Games. |
+| Wrangler Bundle Dry-Run | `npx wrangler deploy --dry-run` | **PASS** | 138 static assets, Worker bundle `460.10 KiB` (gzip `106.14 KiB`), đủ 5 DO + D1 + 3 Rate Limiters. |
+| Integration API (Auth, Sam, Chess) | `node tests/local-api.mjs` | **PASS** | Đăng ký, chia bài, đánh bài, đồng bộ, bỏ lượt, rời phòng, Cờ Vua privacy/spectator/undo/draw/matchmaking. |
+| Integration API (DuelRoom WS) | `LOCAL_HUB=http://127.0.0.1:8792 node tests/duel-api.mjs` | **PASS** | WebSocket 2 người chơi thực tế cho Cờ Ca Rô, Ô Ăn Quan, Domino, Bắn Tàu, Cờ Tướng. |
+| E2E Multi-Context (Phòng + Chat) | `node tests/room-ui.mjs` | **PASS** | 2 trình duyệt (1280px & 360px): tạo phòng Tiến Lên, mời bạn, chấp nhận, sẵn sàng, bắt đầu, chat realtime. |
+| Responsive UI Suite (7 widths) | `node tests/ui.mjs` | **PASS** | 0 page errors, 0 overflow trên 320, 360, 390, 768, 1024, 1440, 1920px (Home, 5 Sân trường, Sâm, Tiến Lên, Tài Xỉu, Cờ Vua 3D). |
+| Visual Audit (15 viewports) | `node tests/visual-audit.mjs` | **PASS** | 0 page errors, 0 overflow trên đủ 15 kích thước (320×568 → 2560×1440, Portrait & Landscape), chụp 15 ảnh vào `artifacts/screenshots/`. |
 
-## Chạy lại
+---
 
-Dùng Node.js, Wrangler và Chromium của Playwright. Chạy từ thư mục dự án, sau khi cài phụ thuộc.
+## 2. Ảnh Chụp Kiểm chứng Giao diện (`artifacts/screenshots/`)
 
-```powershell
-npm run check
-wrangler d1 execute game-db --local --persist-to .wrangler/ui-review --file database/schema.sql
-wrangler dev --local --persist-to .wrangler/ui-review --port 8792
-```
+- `01-auth-desktop.png`, `02-auth-mobile.png`: Màn hình đăng nhập Desktop & Mobile.
+- `03-lobby-desktop-1440.png`: Sảnh game Desktop với Sidebar trái + Bộ lọc danh mục + Header kết nối.
+- `04-lobby-mobile-portrait.png`, `05-lobby-mobile-landscape.png`: Sảnh game Mobile dọc (390×844) & ngang (844×390).
+- `06-lobby-sidebar-collapsed.png`: Trạng thái thu gọn Sidebar trên Desktop.
+- `07-lobby-filter-cards.png`: Lọc danh mục Game bài.
+- `08-rooms-online.png`, `09-leaderboard.png`, `10-community.png`, `11-profile.png`: Phòng chơi, Xếp hạng, Cộng đồng, Cá nhân (có sub-tabs).
+- `12-table-sam-desktop.png`, `13-table-sam-mobile.png`: Bàn Sâm Bắc Desktop & Mobile.
+- `14-taixiu-desktop.png`: Bàn Tài Xỉu chung toàn server.
+- `15-chess-3d-desktop.png`: Bàn Cờ Vua 3D Three.js (đã phát hiện và sửa lỗi đè sidebar trong quá trình soi ảnh thực tế).
 
-Trong cửa sổ thứ hai chạy các lệnh sau. Ảnh mới được lưu trong `.wrangler/ui-images`.
+---
 
-```powershell
-npm test
-npm run test:ui
-node tests/local-api.mjs
-```
+## 3. Giới hạn Môi trường Chưa Kiểm thử Được
 
-Các kết quả phía trên thuộc giai đoạn giao diện. Bản mở rộng cần hai migration bổ sung và một Durable Object mới. Chưa triển khai Cloudflare.
+- **Trình duyệt Safari (WebKit) / Firefox & Thiết bị di động thật (iOS/Android)**: Môi trường Windows cục bộ chỉ chạy Playwright Chromium. Kết quả giả lập viewport chưa thay thế kiểm thử trên iOS Safari và Android Chrome thật (như độ mượt bàn phím ảo, cử chỉ vuốt cạnh màn hình, WebGL GPU di động).
+- **Kiểm thử tải (Load testing) quy mô lớn trên Cloudflare Production**: Chưa thực hiện stress test hàng trăm kết nối WebSocket đồng thời lên hạ tầng thật (và không thao tác ghi dữ liệu lên production theo nguyên tắc bắt buộc).

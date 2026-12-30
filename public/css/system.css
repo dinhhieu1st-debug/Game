@@ -1,169 +1,865 @@
-/* Shared interface. Board geometry and game pieces stay in game stylesheets. */
+/* ==========================================================================
+   HỘI QUÁN BỐN MÙA — MODERN GAMING HUB DESIGN SYSTEM
+   Design Tokens + App Shell (Desktop Sidebar + Mobile Bottom Nav) + Shared UI
+   Board geometry, playing cards, chess pieces and 3D canvas stay in game CSS.
+   ========================================================================== */
 :root {
-  --ui-bg:#10131a; --ui-panel:#191e28; --ui-raised:#232b39; --ui-border:#364153;
-  --ui-accent:#f5c451; --ui-text:#f1f5f9; --ui-muted:#b1bfd0;
-  --ui-ok:#69e1aa; --ui-danger:#ff9999;
-  --ui-font:"Segoe UI",system-ui,sans-serif; --ui-radius:12px;
-  --ui-gap:8px; --ui-time:160ms; --ui-hit:42px;
-  --display:var(--ui-font); --foil:var(--ui-accent);
-  --club-ink:var(--ui-text); --club-muted:var(--ui-muted); --club-line:var(--ui-border);
-  --club-accent:var(--ui-ok); --club-gold:var(--ui-accent); --club-panel:var(--ui-panel);
-}
-html body,html body[data-view] {background:var(--ui-bg);color:var(--ui-text);font-family:var(--ui-font)}
-body :is(.app,dialog,.mobile-nav,#authScreen) :is(button,input,select,h1,h2,h3,small,b,strong,label,summary,.game-name,.enter-tx,output,.tx-zone-title) {font-family:var(--ui-font)!important}
-body :is(#yard button,.game-tile,.field,.home-welcome,.ui-icon,#uiPanel *)[hidden] {display:none!important}
-body .app :is(.topbar,.tabs,.view-panel:not(#roomsView,#taixiuView,#chessView),.community-card,.action-card,.profile-stats>div,.room-item,.mission-card,.store-card,.profile-columns>section,.admin-columns>section),
-body #authScreen .auth-card,body .mobile-nav,body #roomsView .game-tile,body #yard button,
-body :is(#uiPanel,#yardGame,#cxDialog,.leave-dialog,.welcome-gift,#taixiuLobby,.cx-side,.cx-card,.tx-betting-panel,.tx-world-meta,.club-guide){
-  color:var(--ui-text);background:var(--ui-panel);border:1px solid var(--ui-border);border-radius:var(--ui-radius);box-shadow:none;
-}
-body .app .tabs .tab:is(.active,:hover),body .mobile-nav button.active {color:var(--ui-accent);background:var(--ui-raised);border-color:var(--ui-border)}
-body .app :is(input,select,textarea),body #authScreen input {background:var(--ui-bg);color:var(--ui-text);border-color:var(--ui-border)}
-body :is(#roomsView,#yardGame,#chessView,#lobbyView,#tableView,#taixiuView,#uiPanel) :is(button,.enter-tx,.table-back):not(.card,.real-card,.tx-bowl,.tx-bet-zone,.stage button,#yard button,.game-tile,.chat-bubble,.chat-collapse,.quick-reactions button,:where(#cxMoves) button,.tx-chip-row button) {
-  background:var(--ui-raised);color:var(--ui-text);border:1px solid var(--ui-border);
-  font:600 14px/1.25 var(--ui-font);border-radius:10px;min-height:var(--ui-hit);
-  padding:8px 13px;cursor:pointer;box-shadow:none;
-}
-body .app .primary,body #authScreen .auth-submit,
-body :is(#roomsView,#yardGame,#chessView,#lobbyView,#tableView,#taixiuView,#uiPanel) :is(button.primary,button.accent,button.again,.enter-tx,.game-tile>div button:first-child,button.active:not(.tx-chip-row button)){
-  background:var(--ui-accent)!important;color:#221c11!important;border-color:transparent!important;box-shadow:none;
-}
-body :is(.app,dialog) button {transition:background-color var(--ui-time),border-color var(--ui-time),filter var(--ui-time)}
-body :is(.app,dialog) button:enabled:hover {border-color:var(--ui-accent);filter:brightness(1.1)}
-body :is(.app,dialog) button:focus-visible {outline:3px solid var(--ui-accent);outline-offset:2px}
-body :is(.app,dialog) button:disabled:not(.stage button,.card,.real-card){opacity:.6;cursor:default}
-body .ui-bar,body #chessView .cx-head,body #taixiuGame .tx-world-header,body #tableView .table-toolbar {
-  display:flex;align-items:center;gap:var(--ui-gap);background:var(--ui-panel);color:var(--ui-text);
-}
-body #tableView .table-toolbar {justify-content:space-between;padding-inline:10px}
-#tableView .table-room-meta {flex:1}
-.ui-tools,.ui-search,.ui-lobby,#uiPanel label {display:flex;align-items:center;gap:var(--ui-gap)}
-.ui-tools {margin-left:auto;flex-shrink:0}
-.ui-lobby,body #chessView .cx-head,body #taixiuGame .tx-world-header {
-  padding:8px 12px;border:1px solid var(--ui-border);border-radius:var(--ui-radius);margin-bottom:14px;
-}
-body #yardGame .ui-lobby {border:0;border-bottom:1px solid var(--ui-border);border-radius:0;padding:0 0 12px}
-body #yardGame .ui-lobby h2,body #chessView .cx-head strong,body #taixiuGame .tx-world-header b,.ui-lobby strong {
-  font:700 18px/1.2 var(--ui-font);margin:0;text-align:left;color:var(--ui-text)
-}
-body #taixiuGame .tx-world-header>div:not(.ui-tools) {display:flex;align-items:center;gap:6px}
-body #taixiuGame .tx-world-header .tx-world-wallet {margin-left:auto}
-body #taixiuGame .tx-world-header .tx-world-wallet b {font-size:14px}
-body :is(.app,dialog) :is(.ui-icon,.table-back) {
-  display:inline-grid!important;place-items:center;padding:0!important;
-  width:var(--ui-hit);height:var(--ui-hit);flex:none;line-height:1
-}
-body .ui-icon svg {display:block}
-body #uiPanel {width:min(92vw,400px);padding:22px;margin:auto;max-height:88dvh;overflow:auto}
-#uiPanel h2 {font-size:21px;margin:0 0 12px}
-#uiPanel p {white-space:pre-line;line-height:1.55;color:var(--ui-muted)}
-#uiPanel label {justify-content:space-between;min-height:50px;border-bottom:1px solid var(--ui-border)}
-#uiPanel input {accent-color:var(--ui-accent);width:21px;height:21px}
-#uiPanel button {width:100%;margin-top:14px}
-body :is(#uiPanel,#yardGame,#cxDialog)[open] {animation:ui-open var(--ui-time) ease-out}
-body dialog::backdrop {background:#050912cc;backdrop-filter:none}
-body :is(#turnClockValue,#taixiuClock,.cx-player strong,.ui-clock) {font:700 17px/1.2 var(--ui-font);font-variant-numeric:tabular-nums;color:var(--ui-accent)}
-body #yardGame footer {align-items:center}
-body #yardGame .stage button:not(.win) {background:var(--ui-raised);border-color:var(--ui-border)}
-body #yardGame .stage button.win {background:var(--ui-accent);color:var(--ui-bg)}
-body #yardGame p,body #yard small {color:var(--ui-muted)}
-body :is(#tableView,#chessView,#lobbyView) :is(.cx-player,.opponent,.player-info,#tableChat:not(.is-collapsed),#cxChat,.room-row) {
-  background:var(--ui-panel);border:1px solid var(--ui-border);border-radius:var(--ui-radius);color:var(--ui-text)
-}
-body #chessView .cx-player.turn,body #tableView .opponent.active {border-color:var(--ui-accent)}
-body :is(#toast,#cxMessage:not(:empty),.chat-toast,.taixiu-feedback:not(:empty)) {font:600 14px/1.45 var(--ui-font);background:var(--ui-raised);color:var(--ui-text);padding:10px 14px;border-radius:var(--ui-radius)}
-body #yardGame output,body #chessView #cxStatus {display:block;padding:10px 12px;background:var(--ui-raised);color:var(--ui-text);border-radius:10px}
-body :is(#yardGame,#chessView,#taixiuView,.app) .ui-result {
-  color:var(--ui-ok)!important;box-shadow:inset 3px 0 var(--ui-ok);animation:ui-open 200ms ease-out
-}
-.ui-search {padding:0 12px;background:var(--ui-panel);border:1px solid var(--ui-border);border-radius:12px;margin-bottom:14px;color:var(--ui-muted)}
-body .app .ui-search input {flex:1;min-width:0;background:none;border:0;min-height:44px;padding:6px 0;font:15px var(--ui-font)}
-.ui-search:focus-within {border-color:var(--ui-accent)}
-body #yard button:hover,body #roomsView .game-tile:hover {border-color:var(--ui-accent)}
-@keyframes ui-open {from{opacity:0;translate:0 5px}to{opacity:1;translate:0}}
-@media(max-width:760px){
-  :root{--ui-hit:38px;--ui-gap:5px}
-  #tableView #fullscreenBtn,#tableView .table-coin-balance {display:none}
-  body #tableView .table-toolbar {padding-inline:4px;gap:4px}
-  body #tableView .table-toolbar-actions button {padding-inline:6px!important;font-size:12px!important}
-  body #tableView .table-room-meta :is(b,small){display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  body #taixiuGame .tx-world-header,body #chessView .cx-head {padding:6px;flex-wrap:wrap}
-  body #taixiuGame .tx-world-header small {display:none}
-  body #yardGame .ui-lobby h2,body #taixiuGame .tx-world-header b {font-size:16px}
-  body #yardGame {padding:12px}
-  #yardGame p {font-size:14px;margin:6px 0}
-  #yardGame .g1 {max-width:min(100%,52dvh);margin:auto}
-  .ui-lobby {padding:6px 8px}
-}
-html.quiet-motion *,html.quiet-motion *::before,html.quiet-motion *::after {animation-duration:1ms!important;animation-iteration-count:1!important;transition-duration:1ms!important;scroll-behavior:auto!important}
-@media(prefers-reduced-motion:reduce){
-  *,*::before,*::after {animation-duration:1ms!important;animation-iteration-count:1!important;transition-duration:1ms!important;scroll-behavior:auto!important}
-}
-body .app .topbar,body #roomsView .club-guide {padding:12px 16px}
-body .app .ui-search input[type=search] {background:none;border:none;box-shadow:none}
-body .app .tabs .tab.active:after {display:none}
-#lobbyView .section-kicker {display:block;overflow-wrap:anywhere}
-.ui-invites {display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
-.ui-invites>div {width:100%}
-.ui-invites input {width:100%;min-height:44px;padding:10px}
-body[data-view=table] #rotateGate,#tableView[data-practice=true] #tableChat {display:none!important}
-@media(max-width:600px){
-  body .app .topbar {padding:10px}
-  .app .topbar #profileName {min-width:0;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
-  body .app .room-pill {min-width:0;gap:4px;flex-wrap:wrap}
-  body .app .topbar .room-pill {padding:4px}
-  body[data-view=table] #tableView .opponent {min-width:0;width:24%;padding:4px;gap:3px;transform:none;top:76px;left:auto;right:auto}
-  body[data-view=table] #tableView .opponent-a {left:1%}
-  body[data-view=table] #tableView .opponent-b {right:1%}
-  body[data-view=table] #tableView .opponent-c {left:38%}
-  body[data-view=table] #tableView .opponent-d {left:51%}
-  body[data-view=table] #tableView[data-player-count="5"] .opponent-c {left:26%}
-  #tableView .opponent .avatar {display:none}
-  #tableView .opponent div {min-width:0}
-  #tableView .opponent b {display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px}
-  #tableView .opponent small {font-size:11px}
-}
-body[data-view=table] #tableView .center-play {max-width:min(92%,570px)}
-body[data-view=table] #tableView .opponent-b {left:auto}
-@media(max-width:600px){
-  body[data-view=table] #tableView .opponent-b {right:1%!important}
-  body[data-view=table] #tableView .opponent-d {right:auto!important}
-  body[data-view=table] #tableView .center-play {width:92%}
-  #tableView #tableChat:not(.is-collapsed) {top:130px;left:4%;width:92%;max-height:32dvh}
-}
-body #chessView .cx-player.turn strong {background:var(--ui-accent);color:var(--ui-bg)}
-body #chessView .cx-player strong.urgent {background:#8b2032;color:white}
-body .app .tabs .tab {border-radius:10px;font:600 14px var(--ui-font)}
-body #tableView #fullscreenBtn {margin:0}
-body #tableView .table-toolbar-actions {gap:var(--ui-gap)}
-body #tableView #leaveTableBtn,body #chessView [data-c="resign"] {color:var(--ui-danger)}
-body #chessView .cx-row,body #lobbyView .room-row {background:var(--ui-raised);border:1px solid var(--ui-border);padding:12px;border-radius:var(--ui-radius)}
+  /* Color Palette — Dark Theme */
+  --ui-bg: #0F141C;
+  --ui-panel: #19212D;
+  --ui-raised: #222C39;
+  --ui-border: #303B49;
+  --ui-primary: #34D399;
+  --ui-primary-ink: #062118;
+  --ui-accent: #34D399;
+  --ui-coin: #EAB308;
+  --ui-text: #F1F5F9;
+  --ui-muted: #94A3B8;
+  --ui-ok: #34D399;
+  --ui-warn: #F59E0B;
+  --ui-danger: #EF4444;
 
-body #tableView #tableChat.is-collapsed .chat-bubble {display:none}
-@media(max-width:760px){
-  body #tableView #fullscreenBtn {display:none!important}
-  body #tableView .table-toolbar {padding-top:env(safe-area-inset-top)}
-  body .mobile-nav {padding-bottom:max(4px,env(safe-area-inset-bottom))}
+  /* Typography */
+  --ui-font: "Be Vietnam Pro", "Inter", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+
+  /* Spacing (4px / 8px scale) */
+  --ui-space-1: 4px;
+  --ui-space-2: 8px;
+  --ui-space-3: 12px;
+  --ui-space-4: 16px;
+  --ui-space-6: 24px;
+  --ui-gap: 8px;
+
+  /* Radii, Hit targets, Motion, Z-index */
+  --ui-radius-sm: 8px;
+  --ui-radius: 12px;
+  --ui-radius-lg: 16px;
+  --ui-hit: 44px;
+  --ui-time: 160ms;
+  --ui-z-nav: 40;
+  --ui-z-toast: 500;
+
+  /* Legacy alias tokens for existing game stylesheets */
+  --display: var(--ui-font);
+  --foil: var(--ui-coin);
+  --club-ink: var(--ui-text);
+  --club-muted: var(--ui-muted);
+  --club-line: var(--ui-border);
+  --club-accent: var(--ui-primary);
+  --club-gold: var(--ui-coin);
+  --club-panel: var(--ui-panel);
 }
-@media(max-width:420px){
-  body #tableView #leaveTableBtn {display:none}
-  body #taixiuGame .tx-world-header .tx-world-wallet b {font-size:12px}
+
+html, body {
+  overflow-x: clip;
 }
-@media(max-width:600px){
-  body[data-view=table] #hand:has(.card:nth-child(12)) .real-card {
-    flex:0 0 14vw;width:14vw;height:21vw;margin-left:calc(-7vw - 5px)
+html body, html body[data-view] {
+  background: var(--ui-bg);
+  color: var(--ui-text);
+  font-family: var(--ui-font);
+}
+body :is(.app, dialog, .mobile-nav, #authScreen) :is(button, input, select, textarea, h1, h2, h3, small, b, strong, label, summary, .game-name, .enter-tx, output, .tx-zone-title) {
+  font-family: var(--ui-font) !important;
+}
+body :is(#yard button, .game-tile, .field, .home-welcome, .ui-icon, #uiPanel *, .hub-cat, .hub-game-btn)[hidden] {
+  display: none !important;
+}
+
+/* Shared Surfaces */
+body .app :is(.topbar, .tabs, .view-panel:not(#roomsView, #taixiuView, #chessView), .community-card, .action-card, .profile-stats > div, .room-item, .mission-card, .store-card, .profile-columns > section, .admin-columns > section),
+body #authScreen .auth-card,
+body .mobile-nav,
+body #roomsView .game-tile,
+body #yard button,
+body :is(#uiPanel, #yardGame, #cxDialog, .leave-dialog, .welcome-gift, #taixiuLobby, .cx-side, .cx-card, .tx-betting-panel, .tx-world-meta, .club-guide, .duel-launch) {
+  color: var(--ui-text);
+  background: var(--ui-panel);
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
+  box-shadow: none;
+}
+
+/* Inputs */
+body .app :is(input, select, textarea),
+body #authScreen input {
+  background: var(--ui-bg);
+  color: var(--ui-text);
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-sm);
+}
+
+/* Shared Buttons */
+body :is(#roomsView, #yardGame, #chessView, #lobbyView, #tableView, #taixiuView, #uiPanel, #profileView, #missionsView, #eventsView, #collectionView) :is(button, .enter-tx, .table-back):not(.card, .real-card, .tx-bowl, .tx-bet-zone, .stage button, #yard button, .game-tile, .chat-bubble, .chat-collapse, .quick-reactions button, :where(#cxMoves) button, .tx-chip-row button, .hub-game-btn, .ui-cat-chip, .ui-subtab) {
+  background: var(--ui-raised);
+  color: var(--ui-text);
+  border: 1px solid var(--ui-border);
+  font: 600 14px/1.25 var(--ui-font);
+  border-radius: 10px;
+  min-height: var(--ui-hit);
+  padding: 8px 14px;
+  cursor: pointer;
+  box-shadow: none;
+}
+body .app .primary,
+body #authScreen .auth-submit,
+body :is(#roomsView, #yardGame, #chessView, #lobbyView, #tableView, #taixiuView, #uiPanel) :is(button.primary, button.accent, button.again, .enter-tx, .game-tile > div button:first-child, button.active:not(.tx-chip-row button, .ui-cat-chip, .ui-subtab)) {
+  background: var(--ui-primary) !important;
+  color: var(--ui-primary-ink) !important;
+  border-color: transparent !important;
+  font-weight: 700;
+  box-shadow: none;
+}
+body :is(.app, dialog) button {
+  transition: background-color var(--ui-time), border-color var(--ui-time), color var(--ui-time), transform var(--ui-time);
+}
+body :is(.app, dialog) button:enabled:hover {
+  border-color: var(--ui-primary);
+}
+body :is(.app, dialog) button:enabled:active {
+  transform: scale(0.985);
+}
+body :is(.app, dialog) button:focus-visible {
+  outline: 2px solid var(--ui-primary);
+  outline-offset: 2px;
+}
+body :is(.app, dialog) button:disabled:not(.stage button, .card, .real-card) {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Header & Connection Status & Virtual Coin */
+body .app .topbar {
+  padding: 10px 16px;
+  gap: 12px;
+  align-items: center;
+}
+.topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.sidebar-toggle {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border-radius: 10px;
+  background: var(--ui-raised);
+  color: var(--ui-text);
+  border: 1px solid var(--ui-border);
+  cursor: pointer;
+  flex: none;
+}
+.header-icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0 !important;
+  min-height: 36px !important;
+  border-radius: 10px;
+  background: var(--ui-raised);
+  color: var(--ui-text);
+  border: 1px solid var(--ui-border);
+  cursor: pointer;
+}
+.conn-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--ui-raised);
+  border: 1px solid var(--ui-border);
+  color: var(--ui-muted);
+  white-space: nowrap;
+}
+.conn-pill.is-online {
+  color: var(--ui-ok);
+  border-color: rgba(52, 211, 153, 0.35);
+}
+.conn-pill.is-offline {
+  color: var(--ui-danger);
+  border-color: rgba(239, 68, 68, 0.45);
+}
+.conn-pill.is-offline .presence-dot {
+  background: var(--ui-danger) !important;
+}
+body .coin-balance,
+body .table-coin-balance,
+body #taixiuBalance {
+  color: var(--ui-coin) !important;
+  font-weight: 700;
+}
+
+/* ==========================================================================
+   DESKTOP APP SHELL: COLLAPSIBLE LEFT SIDEBAR (>= 1024px)
+   ========================================================================== */
+@media (min-width: 1024px) {
+  .sidebar-toggle {
+    display: inline-flex;
   }
-  body[data-view=table] #hand:has(.card:nth-child(12)) .real-card:first-child {margin-left:0}
+  body .app {
+    display: grid;
+    grid-template-columns: 232px minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    gap: 14px;
+    align-items: start;
+    max-width: 1520px;
+    margin-inline: auto;
+    padding: 14px 18px 28px;
+  }
+  body.sidebar-collapsed .app {
+    grid-template-columns: 68px minmax(0, 1fr);
+  }
+  body[data-view="table"] .app {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  body[data-view="table"] .app .tabs,
+  body[data-view="chess"] .app .tabs,
+  body[data-view="chess"] .app .topbar {
+    display: none !important;
+  }
+  body[data-view="chess"] .app {
+    display: block;
+    max-width: 100%;
+    padding: 0;
+  }
+  body .app .topbar {
+    grid-column: 1 / -1;
+    margin-bottom: 0;
+  }
+  body .app .tabs {
+    grid-column: 1;
+    grid-row: 2;
+    position: sticky;
+    top: 14px;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+    padding: 10px 8px;
+    margin: 0;
+    overflow: visible;
+  }
+  body .app .tabs .nav-group-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--ui-muted);
+    padding: 10px 10px 4px;
+    user-select: none;
+  }
+  body .app .tabs .nav-group-label:first-child {
+    padding-top: 2px;
+  }
+  body .app .tabs .tab {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    justify-content: flex-start;
+    text-align: left;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--ui-muted);
+    font: 600 14px/1.25 var(--ui-font);
+    min-height: 42px;
+    width: 100%;
+  }
+  body .app .tabs .tab.nav-secondary {
+    display: none;
+  }
+  body .app .tabs .tab .nav-ico {
+    width: 20px;
+    text-align: center;
+    font-size: 16px;
+    flex: none;
+  }
+  body .app .tabs .tab:hover {
+    color: var(--ui-text);
+    background: var(--ui-raised);
+    border-color: var(--ui-border);
+  }
+  body .app .tabs .tab.active {
+    color: var(--ui-primary);
+    background: rgba(52, 211, 153, 0.12);
+    border-color: rgba(52, 211, 153, 0.35);
+  }
+  body .app .tabs .tab::before,
+  body .app .tabs .tab::after {
+    display: none !important;
+    content: none !important;
+  }
+  body.sidebar-collapsed .app .tabs .nav-group-label,
+  body.sidebar-collapsed .app .tabs .tab .nav-txt {
+    display: none;
+  }
+  body.sidebar-collapsed .app .tabs .tab {
+    justify-content: center;
+    padding: 10px 0;
+  }
+  body .app > section.view-panel,
+  body .app > section.table,
+  body .app > section.round-summary,
+  body .app > section.bottom-panel {
+    grid-column: 2;
+    min-width: 0;
+  }
+  body[data-view="table"] .app > section.table,
+  body[data-view="table"] .app > section.round-summary,
+  body[data-view="table"] .app > section.bottom-panel {
+    grid-column: 1 / -1;
+  }
 }
-body #uiPanel [hidden],body .app .ui-icon[hidden] {display:none!important}
-body #toast {display:none}
+
+/* Tablet / Narrow desktop top tabs */
+@media (max-width: 1023px) {
+  body .app .tabs .nav-group-label,
+  body .app .tabs .tab.nav-secondary {
+    display: none;
+  }
+  body .app .tabs .tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border-radius: 10px;
+    font: 600 13px var(--ui-font);
+  }
+  body .app .tabs .tab:is(.active, :hover) {
+    color: var(--ui-primary);
+    background: var(--ui-raised);
+    border-color: rgba(52, 211, 153, 0.35);
+  }
+  body .app .tabs .tab::before,
+  body .app .tabs .tab::after {
+    display: none !important;
+    content: none !important;
+  }
+}
+
+/* Mobile Navigation (<= 760px) */
+body .mobile-nav button.active {
+  color: var(--ui-primary);
+  background: rgba(52, 211, 153, 0.12);
+  border-color: transparent;
+}
+body[data-view="table"] .mobile-nav {
+  display: none !important;
+}
+
+/* Category Filter Bar & Profile Sub-tabs */
+.ui-category-bar,
+.ui-subtabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.ui-cat-chip,
+.ui-subtab {
+  background: var(--ui-panel);
+  color: var(--ui-muted);
+  border: 1px solid var(--ui-border);
+  border-radius: 999px;
+  padding: 7px 14px;
+  min-height: 36px;
+  font: 600 13px/1.2 var(--ui-font);
+  cursor: pointer;
+}
+.ui-cat-chip:hover,
+.ui-subtab:hover {
+  color: var(--ui-text);
+  border-color: var(--ui-primary);
+}
+.ui-cat-chip.active,
+.ui-subtab.active {
+  background: rgba(52, 211, 153, 0.14);
+  color: var(--ui-primary);
+  border-color: rgba(52, 211, 153, 0.45);
+}
+
+/* Shared Toolbars & Game Shell */
+body .ui-bar,
+body #chessView .cx-head,
+body #taixiuGame .tx-world-header,
+body #tableView .table-toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-gap);
+  background: var(--ui-panel);
+  color: var(--ui-text);
+}
+body #tableView .table-toolbar {
+  justify-content: space-between;
+  padding-inline: 10px;
+}
+#tableView .table-room-meta {
+  flex: 1;
+  min-width: 0;
+}
+.ui-tools, .ui-search, .ui-lobby, #uiPanel label {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-gap);
+}
+.ui-tools {
+  margin-left: auto;
+  flex-shrink: 0;
+}
+.ui-lobby,
+body #chessView .cx-head,
+body #taixiuGame .tx-world-header {
+  padding: 8px 12px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
+  margin-bottom: 14px;
+}
+body #yardGame .ui-lobby {
+  border: 0;
+  border-bottom: 1px solid var(--ui-border);
+  border-radius: 0;
+  padding: 0 0 12px;
+}
+body #yardGame .ui-lobby h2,
+body #chessView .cx-head strong,
+body #taixiuGame .tx-world-header b,
+.ui-lobby strong {
+  font: 700 18px/1.2 var(--ui-font);
+  margin: 0;
+  text-align: left;
+  color: var(--ui-text);
+}
+body #taixiuGame .tx-world-header > div:not(.ui-tools) {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+body #taixiuGame .tx-world-header .tx-world-wallet {
+  margin-left: auto;
+}
+body #taixiuGame .tx-world-header .tx-world-wallet b {
+  font-size: 14px;
+}
+body :is(.app, dialog) :is(.ui-icon, .table-back) {
+  display: inline-grid !important;
+  place-items: center;
+  padding: 0 !important;
+  width: var(--ui-hit);
+  height: var(--ui-hit);
+  flex: none;
+  line-height: 1;
+}
+body .ui-icon svg {
+  display: block;
+}
+
+/* Shared Modal & Settings Panel */
+body #uiPanel {
+  width: min(92vw, 400px);
+  padding: 22px;
+  margin: auto;
+  max-height: 88dvh;
+  overflow: auto;
+}
+#uiPanel h2 {
+  font-size: 20px;
+  margin: 0 0 12px;
+}
+#uiPanel p {
+  white-space: pre-line;
+  line-height: 1.6;
+  color: var(--ui-muted);
+}
+#uiPanel label {
+  justify-content: space-between;
+  min-height: 50px;
+  border-bottom: 1px solid var(--ui-border);
+}
+#uiPanel input {
+  accent-color: var(--ui-primary);
+  width: 20px;
+  height: 20px;
+}
+#uiPanel button {
+  width: 100%;
+  margin-top: 14px;
+}
+body :is(#uiPanel, #yardGame, #cxDialog)[open] {
+  animation: ui-open var(--ui-time) ease-out;
+}
+body dialog::backdrop {
+  background: rgba(5, 9, 18, 0.78);
+  backdrop-filter: none;
+}
+
+/* Clocks & Status */
+body :is(#turnClockValue, #taixiuClock, .cx-player strong, .ui-clock) {
+  font: 700 17px/1.2 var(--ui-font);
+  font-variant-numeric: tabular-nums;
+  color: var(--ui-coin);
+}
+body #yardGame footer {
+  align-items: center;
+}
+body #yardGame .stage button:not(.win) {
+  background: var(--ui-raised);
+  border-color: var(--ui-border);
+}
+body #yardGame .stage button.win {
+  background: var(--ui-primary);
+  color: var(--ui-primary-ink);
+}
+body #yardGame p, body #yard small {
+  color: var(--ui-muted);
+}
+body :is(#tableView, #chessView, #lobbyView) :is(.cx-player, .opponent, .player-info, #tableChat:not(.is-collapsed), #cxChat, .room-row) {
+  background: var(--ui-panel);
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
+  color: var(--ui-text);
+}
+body #chessView .cx-player.turn,
+body #tableView .opponent.active,
+body #tableView .opponent.is-active-turn {
+  border-color: var(--ui-primary);
+}
+body :is(#toast, #cxMessage:not(:empty), .chat-toast, .taixiu-feedback:not(:empty)) {
+  font: 600 14px/1.45 var(--ui-font);
+  background: var(--ui-raised);
+  color: var(--ui-text);
+  padding: 10px 14px;
+  border-radius: var(--ui-radius);
+}
+body #yardGame output,
+body #chessView #cxStatus {
+  display: block;
+  padding: 10px 12px;
+  background: var(--ui-raised);
+  color: var(--ui-text);
+  border-radius: 10px;
+}
+body :is(#yardGame, #chessView, #taixiuView, .app) .ui-result {
+  color: var(--ui-ok) !important;
+  box-shadow: inset 3px 0 var(--ui-ok);
+  animation: ui-open 200ms ease-out;
+}
+
+/* Search Bar */
+.ui-search {
+  padding: 0 12px;
+  background: var(--ui-panel);
+  border: 1px solid var(--ui-border);
+  border-radius: 12px;
+  margin-bottom: 12px;
+  color: var(--ui-muted);
+}
+body .app .ui-search input,
+body .app .ui-search input[type="search"] {
+  flex: 1;
+  min-width: 0;
+  background: none;
+  border: 0 !important;
+  outline: none;
+  box-shadow: none;
+  min-height: 44px;
+  padding: 6px 0;
+  font: 15px var(--ui-font);
+}
+.ui-search:focus-within {
+  border-color: var(--ui-primary);
+}
+body #yard button:hover,
+body #roomsView .game-tile:hover {
+  border-color: var(--ui-primary);
+}
+body #roomsView .club-guide {
+  padding: 14px 16px;
+}
+
+@keyframes ui-open {
+  from { opacity: 0; translate: 0 5px; }
+  to { opacity: 1; translate: 0; }
+}
+
+/* Reduced Motion */
+html.quiet-motion *,
+html.quiet-motion *::before,
+html.quiet-motion *::after {
+  animation-duration: 1ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 1ms !important;
+  scroll-behavior: auto !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Lobby Invites & Card Table */
+#lobbyView .section-kicker {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.ui-invites {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0;
+}
+.ui-invites > div {
+  width: 100%;
+}
+.ui-invites input {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px;
+}
+body[data-view="table"] #rotateGate,
+#tableView[data-practice="true"] #tableChat {
+  display: none !important;
+}
+body[data-view="table"] #tableView .center-play {
+  max-width: min(92%, 570px);
+}
+body[data-view="table"] #tableView .opponent-b {
+  left: auto;
+}
+body #chessView .cx-player.turn strong {
+  background: var(--ui-primary);
+  color: var(--ui-primary-ink);
+}
+body #chessView .cx-player strong.urgent {
+  background: var(--ui-danger);
+  color: #ffffff;
+}
+body #tableView #fullscreenBtn {
+  margin: 0;
+}
+body #tableView .table-toolbar-actions {
+  gap: var(--ui-gap);
+}
+body #tableView #leaveTableBtn,
+body #chessView [data-c="resign"] {
+  color: var(--ui-danger);
+}
+body #chessView .cx-row,
+body #lobbyView .room-row {
+  background: var(--ui-raised);
+  border: 1px solid var(--ui-border);
+  padding: 12px;
+  border-radius: var(--ui-radius);
+}
+body #tableView #tableChat.is-collapsed .chat-bubble {
+  display: none;
+}
+body #uiPanel [hidden],
+body .app .ui-icon[hidden] {
+  display: none !important;
+}
+
+/* Toast */
+body #toast {
+  display: none;
+}
 body #toast.show:not(:empty) {
-  display:block;position:fixed;z-index:500;bottom:calc(86px + env(safe-area-inset-bottom));
-  left:50%;transform:translateX(-50%);width:max-content;max-width:92vw;
-  border:1px solid var(--ui-border);box-shadow:0 8px 28px #0006;pointer-events:none
+  display: block;
+  position: fixed;
+  z-index: var(--ui-z-toast);
+  bottom: calc(86px + env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 92vw;
+  border: 1px solid var(--ui-border);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
 }
-.ui-chat-log {overflow-wrap:anywhere;overscroll-behavior:contain;scrollbar-width:thin}
-.ui-compose {display:flex;align-items:center;gap:var(--ui-gap)}
-.ui-compose input {min-width:0;flex:1}
-.ui-tools .ui-icon {position:relative}
-.ui-tools #chatUnread:not(.hidden) {position:absolute;right:4px;top:4px;width:8px;height:8px;background:var(--ui-accent);border-radius:50%}
+.ui-chat-log {
+  overflow-wrap: anywhere;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.ui-compose {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-gap);
+}
+.ui-compose input {
+  min-width: 0;
+  flex: 1;
+}
+.ui-tools .ui-icon {
+  position: relative;
+}
+.ui-tools #chatUnread:not(.hidden) {
+  position: absolute;
+  right: 4px;
+  top: 4px;
+  width: 8px;
+  height: 8px;
+  background: var(--ui-primary);
+  border-radius: 50%;
+}
+
+/* ==========================================================================
+   RESPONSIVE BREAKPOINTS (Mobile First, 320px -> 2560px, Portrait & Landscape)
+   ========================================================================== */
+@media (max-width: 760px) {
+  :root {
+    --ui-hit: 40px;
+    --ui-gap: 6px;
+  }
+  .conn-pill span:last-child {
+    display: none;
+  }
+  .conn-pill {
+    padding: 5px;
+    width: 22px;
+    height: 22px;
+    justify-content: center;
+  }
+  #tableView #fullscreenBtn,
+  #tableView .table-coin-balance {
+    display: none !important;
+  }
+  body #tableView .table-toolbar {
+    padding-inline: 6px;
+    padding-top: env(safe-area-inset-top);
+    gap: 4px;
+  }
+  body #tableView .table-toolbar-actions button {
+    padding-inline: 8px !important;
+    font-size: 12px !important;
+  }
+  body #tableView .table-room-meta :is(b, small) {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  body #taixiuGame .tx-world-header,
+  body #chessView .cx-head {
+    padding: 6px;
+    flex-wrap: wrap;
+  }
+  body #taixiuGame .tx-world-header small {
+    display: none;
+  }
+  body #yardGame .ui-lobby h2,
+  body #taixiuGame .tx-world-header b {
+    font-size: 16px;
+  }
+  body #yardGame {
+    padding: 12px;
+  }
+  #yardGame p {
+    font-size: 14px;
+    margin: 6px 0;
+  }
+  #yardGame .g1 {
+    max-width: min(100%, 52dvh);
+    margin: auto;
+  }
+  .ui-lobby {
+    padding: 6px 8px;
+  }
+  body .mobile-nav {
+    padding-bottom: max(6px, env(safe-area-inset-bottom));
+  }
+}
+
+@media (max-width: 600px) {
+  body .app .topbar {
+    padding: 8px 10px;
+    flex-wrap: wrap;
+  }
+  .app .topbar #profileName {
+    min-width: 0;
+    max-width: 100px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
+  }
+  body .app .room-pill {
+    min-width: 0;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  body .app .topbar .room-pill {
+    padding: 4px 6px;
+  }
+  body[data-view="table"] #tableView .opponent {
+    min-width: 0;
+    width: 24%;
+    padding: 4px;
+    gap: 3px;
+    transform: none;
+    top: 76px;
+    left: auto;
+    right: auto;
+  }
+  body[data-view="table"] #tableView .opponent-a { left: 1%; }
+  body[data-view="table"] #tableView .opponent-b { right: 1% !important; }
+  body[data-view="table"] #tableView .opponent-c { left: 38%; }
+  body[data-view="table"] #tableView .opponent-d { left: 51%; right: auto !important; }
+  body[data-view="table"] #tableView[data-player-count="5"] .opponent-c { left: 26%; }
+  #tableView .opponent .avatar { display: none; }
+  #tableView .opponent div { min-width: 0; }
+  #tableView .opponent b {
+    display: block;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: 12px;
+  }
+  #tableView .opponent small { font-size: 11px; }
+  body[data-view="table"] #tableView .center-play { width: 92%; }
+  #tableView #tableChat:not(.is-collapsed) {
+    top: 130px;
+    left: 4%;
+    width: 92%;
+    max-height: 32dvh;
+  }
+  body[data-view="table"] #hand:has(.card:nth-child(12)) .real-card {
+    flex: 0 0 14vw;
+    width: 14vw;
+    height: 21vw;
+    margin-left: calc(-7vw - 5px);
+  }
+  body[data-view="table"] #hand:has(.card:nth-child(12)) .real-card:first-child {
+    margin-left: 0;
+  }
+}
+
+@media (max-width: 420px) {
+  body #tableView #leaveTableBtn {
+    display: none;
+  }
+  body #taixiuGame .tx-world-header .tx-world-wallet b {
+    font-size: 12px;
+  }
+}
+
+/* Landscape mobile compact handling */
+@media (max-height: 480px) and (orientation: landscape) {
+  body .app .topbar {
+    padding: 6px 10px;
+  }
+  body .mobile-nav {
+    padding-block: 2px;
+  }
+  body[data-view="table"] #tableView .opponent {
+    top: 56px;
+  }
+}

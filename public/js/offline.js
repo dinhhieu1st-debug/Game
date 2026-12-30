@@ -43,6 +43,17 @@ function renderPractice() {
 }
 
 let practiceTurnTimeout = null;
+let practiceBotTimer = null;
+
+function stopPractice() {
+  clearTimeout(practiceTurnTimeout);
+  clearTimeout(practiceBotTimer);
+  practiceTurnTimeout = null;
+  practiceBotTimer = null;
+  localPractice = null;
+}
+window.stopPractice = stopPractice;
+
 function schedulePracticeTimeout() {
   clearTimeout(practiceTurnTimeout);
   if (!localPractice || localPractice.status !== 'playing' || localPractice.turn !== 0) return;
@@ -51,22 +62,25 @@ function schedulePracticeTimeout() {
     if (!localPractice || localPractice.status !== 'playing' || localPractice.turn !== 0 || localPractice.turnDeadline !== deadline) return;
     if (localPractice.table) return advancePracticePass(0);
     const player = localPractice.players[0];
-    const card = localPractice.mustOpen ? localPractice.openingCard : [...player.hand].sort((a, b) => values.indexOf(a.value) - values.indexOf(b.value))[0];
+    const nextPlayer = localPractice.players[1 % localPractice.players.length];
+    const ordered = [...player.hand].sort((a, b) => values.indexOf(a.value) - values.indexOf(b.value));
+    const forceHigh = localPractice.gameType === 'sam' && nextPlayer?.hand?.length === 1;
+    const card = localPractice.mustOpen ? localPractice.openingCard : (forceHigh ? ordered.at(-1) : ordered[0]);
     if (card) {
       try { playPractice(0, [card]); } catch (error) { notify(error.message); }
     }
   }, Math.max(0, deadline - Date.now()));
 }
 
-function settleOfflineRound(winnerIndex) {
-  const results = HoiQuanGameEngine.settle(localPractice.gameType, localPractice.players, winnerIndex);
+function settleOfflineRound(winnerIndex, opts = {}) {
+  const results = HoiQuanGameEngine.settle(localPractice.gameType, localPractice.players, winnerIndex, opts);
   for (const result of results) offlineTotals[result.id] = (offlineTotals[result.id] || 0) + result.delta;
   localPractice.winnerId = localPractice.players[winnerIndex].id;
   localPractice.results = results;
 }
 
 function findOpeningSeat(players) {
-  const suitOrder = {'\u2660': 0, '\u2663': 1, '\u2666': 2, '\u2665': 3};
+  const suitOrder = { '♠': 0, '♣': 1, '♦': 2, '♥': 3 };
   let opener = null;
   players.forEach((player, index) => player.hand.forEach(card => {
     const rank = values.indexOf(card.value);
@@ -105,12 +119,13 @@ function startPractice() {
   const cardsPerPlayer = gameType === 'tienlen' ? 13 : 10;
   const playerLimit = gameType === 'sam' ? 5 : 4;
   if (![2, 3, 4, 5].includes(playerCount) || playerCount > playerLimit) {
-    return notify(gameType === 'sam' ? 'Chá»n tá»« 2 Ä‘áº¿n 5 ngÆ°á»i cho SÃ¢m.' : 'Tiáº¿n LÃªn chá»‰ há»— trá»£ tá»« 2 Ä‘áº¿n 4 ngÆ°á»i.');
+    return notify(gameType === 'sam' ? 'Chọn từ 2 đến 5 người cho Sâm Bắc.' : 'Tiến Lên Miền Nam chỉ hỗ trợ từ 2 đến 4 người.');
   }
+  stopPractice();
   const players = [{ id: String(me().id), name: me().username || 'Bạn', hand: deck.splice(0, cardsPerPlayer) }];
   for (let i = 1; i < playerCount; i++) players.push({ id: 'practice-bot-' + i, name: 'Máy ' + i, hand: deck.splice(0, cardsPerPlayer) });
   const openingIndex = findOpeningSeat(players);
-  const openingCard = [...players[openingIndex].hand].sort((a, b) => values.indexOf(a.value) - values.indexOf(b.value) || ({'♠':0,'♣':1,'♦':2,'♥':3}[a.suit] - {'♠':0,'♣':1,'♦':2,'♥':3}[b.suit]))[0];
+  const openingCard = [...players[openingIndex].hand].sort((a, b) => values.indexOf(a.value) - values.indexOf(b.value) || ({ '♠': 0, '♣': 1, '♦': 2, '♥': 3 }[a.suit] - { '♠': 0, '♣': 1, '♦': 2, '♥': 3 }[b.suit]))[0];
   localPractice = {
     players,
     gameType,
@@ -124,6 +139,15 @@ function startPractice() {
     turnDeadline: Date.now() + 10_000,
     events: []
   };
+  const instantWinner = players.findIndex(p => HoiQuanGameEngine.instantWin?.(p.hand, gameType));
+  if (instantWinner >= 0) {
+    const kind = HoiQuanGameEngine.instantWin(players[instantWinner].hand, gameType);
+    localPractice.status = 'finished';
+    localPractice.turnDeadline = null;
+    localPractice.winner = players[instantWinner].name;
+    localPractice.events.push({ type: 'instant', kind }, { type: 'winner', name: players[instantWinner].name });
+    settleOfflineRound(instantWinner, { instant: kind });
+  }
   currentRoom = { roomId: 'OFFLINE', gameType };
   disconnectRoomSocket();
   showView('table');
@@ -140,6 +164,7 @@ function practiceCanBeat(next, previous) {
 }
 
 function advancePracticePass(playerIndex) {
+  if (!localPractice || localPractice.status !== 'playing') return;
   if (!localPractice.table) return notify('Lượt đang mở, bạn cần đánh bài.');
   localPractice.passes++;
   localPractice.events.push({ type: 'pass', name: localPractice.players[playerIndex].name });
@@ -164,7 +189,13 @@ function playPractice(playerIndex, selected) {
   if (!combo) throw new Error('Các lá đã chọn không tạo thành bộ hợp lệ.');
   if (localPractice.mustOpen && playerIndex === localPractice.turn && !selected.some(card => card.value === localPractice.openingCard.value && card.suit === localPractice.openingCard.suit)) throw new Error('Nước mở đầu cần có lá bài thấp nhất của ván.');
   if (localPractice.table && !practiceCanBeat(combo, localPractice.table.combo)) throw new Error('Bộ bài chưa chặn được bài trên bàn.');
-  if (localPractice.gameType !== 'tienlen' && selected.length === player.hand.length && selected.some(card => card.value === '2')) throw new Error('Không thể kết thúc ván bằng lá 2 theo luật bàn này.');
+  if (localPractice.gameType !== 'tienlen') {
+    if (selected.length === player.hand.length && selected.some(card => card.value === '2')) throw new Error('Không thể kết thúc ván bằng lá 2 theo luật Sâm Bắc.');
+    if (combo.type === 'single' && HoiQuanGameEngine.checkBaoMot) {
+      const check = HoiQuanGameEngine.checkBaoMot(player.id, localPractice.players, selected);
+      if (!check.valid) throw new Error(check.reason || 'Người kế tiếp còn 1 lá: khi đánh lẻ phải đánh lá lớn nhất.');
+    }
+  }
 
   const selectedIds = new Set(selected.map(card => `${card.value}|${card.suit}`));
   player.hand = player.hand.filter(card => !selectedIds.has(`${card.value}|${card.suit}`));
@@ -188,8 +219,12 @@ function playPractice(playerIndex, selected) {
   runPracticeBot();
 }
 
-function choosePracticeBotPlay(player) {
-  let selected = HoiQuanGameEngine.chooseBot(player.hand, localPractice.gameType, localPractice.table);
+function choosePracticeBotPlay(playerIndex) {
+  const player = localPractice.players[playerIndex];
+  const nextIndex = (playerIndex + 1) % localPractice.players.length;
+  const opponentCounts = localPractice.players.filter((_, i) => i !== playerIndex).map(p => p.hand.length);
+  const nextOpponentHasOne = localPractice.players[nextIndex]?.hand?.length === 1;
+  let selected = HoiQuanGameEngine.chooseBot(player.hand, localPractice.gameType, localPractice.table, { opponentCounts, nextOpponentHasOne });
   if (!selected) return null;
   if (localPractice.gameType !== 'tienlen' && selected.length === player.hand.length && selected.some(card => card.value === '2')) return null;
   if (localPractice.mustOpen && !selected.some(card => card.value === localPractice.openingCard.value && card.suit === localPractice.openingCard.suit)) {
@@ -199,15 +234,18 @@ function choosePracticeBotPlay(player) {
 }
 
 function runPracticeBot() {
+  clearTimeout(practiceBotTimer);
+  practiceBotTimer = null;
   if (!localPractice || localPractice.status !== 'playing' || localPractice.turn === 0) return;
   document.querySelector('#turnNote').textContent = `${localPractice.players[localPractice.turn].name} đang suy nghĩ…`;
-  window.setTimeout(() => {
+  practiceBotTimer = window.setTimeout(() => {
+    practiceBotTimer = null;
     if (!localPractice || localPractice.status !== 'playing' || localPractice.turn === 0) return;
     const playerIndex = localPractice.turn;
-    const selected = choosePracticeBotPlay(localPractice.players[playerIndex]);
+    const selected = choosePracticeBotPlay(playerIndex);
     if (selected) playPractice(playerIndex, selected);
     else advancePracticePass(playerIndex);
-  }, 1400 + Math.floor(Math.random() * 1100));
+  }, 1100 + Math.floor(Math.random() * 800));
 }
 
 const offlineStartButton = document.querySelector('#offlineStart');

@@ -8,7 +8,7 @@
     "typecheck": "tsc --noEmit src/game/SamLocEngine.ts src/game/BotAI.ts src/game/TienLenEngine.ts src/game/turns.ts src/game/roomLifecycle.ts src/game/shuffle.ts src/game/browser.ts src/game/seats.ts src/game/stateModels.ts --target ES2022 --moduleResolution bundler --skipLibCheck --strict",
     "check": "npm run typecheck && npm run build",
     "build:chess": "node scripts/build-chess.js",
-    "test": "node --test tests/chess.test.js tests/duels.test.js tests/xiangqi.test.js tests/hub-games.test.js",
+    "test": "node --test tests/chess.test.js tests/duels.test.js tests/xiangqi.test.js tests/hub-games.test.js tests/card-games.test.js",
     "test:duels": "node tests/duel-api.mjs && node tests/duel-ui.mjs",
     "test:ui": "node tests/yard.mjs && node tests/ui.mjs && node tests/room-ui.mjs"
   },

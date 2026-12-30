@@ -199,25 +199,151 @@ window.GameUI = (() => {
   y.addEventListener('close',()=>clock(false));
   const search = document.createElement('label');
   search.className = 'ui-search';
-  search.innerHTML = icon('search')+'<input type="search" placeholder="Tìm trò chơi" aria-label="Tìm trò chơi"><span role="status"></span>';
+  search.innerHTML = icon('search')+'<input type="search" placeholder="Tìm trò chơi (Cờ Vua, Sâm Bắc, Cờ Tướng, Ma Sói…)" aria-label="Tìm trò chơi"><span role="status"></span>';
   $('#roomsView').prepend(search);
-  search.querySelector('input').oninput = e=>{
+
+  // Bộ lọc danh mục thực tế trên sảnh game
+  const catBar = document.createElement('div');
+  catBar.className = 'ui-category-bar';
+  catBar.setAttribute('role', 'tablist');
+  catBar.setAttribute('aria-label', 'Lọc theo thể loại game');
+  const categories = [
+    ['all', 'Tất cả'],
+    ['card', 'Game bài'],
+    ['board', 'Game cờ'],
+    ['party', 'Đấu trí & Nhóm'],
+    ['casual', 'Tuổi thơ'],
+    ['physics', 'Giải trí']
+  ];
+  let activeCat = 'all';
+  for (const [key, label] of categories) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'ui-cat-chip' + (key === 'all' ? ' active' : '');
+    btn.dataset.cat = key;
+    btn.textContent = label;
+    btn.setAttribute('role', 'tab');
+    btn.setAttribute('aria-selected', String(key === 'all'));
+    btn.onclick = () => {
+      activeCat = key;
+      catBar.querySelectorAll('.ui-cat-chip').forEach(b => {
+        const on = b.dataset.cat === key;
+        b.classList.toggle('active', on);
+        b.setAttribute('aria-selected', String(on));
+      });
+      applyLobbyFilter();
+    };
+    catBar.append(btn);
+  }
+  search.after(catBar);
+
+  function tileCategory(tile) {
+    if (tile.closest('#yard')) return 'casual';
+    if (tile.classList.contains('chess-tile')) return 'board';
+    if (tile.dataset.game === 'sam' || tile.dataset.game === 'tienlen') return 'card';
+    if (tile.dataset.viewTarget === 'taixiu') return 'physics';
+    return 'all';
+  }
+
+  function applyLobbyFilter() {
     const normalize = s=>s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replaceAll('đ','d').trim();
-    const query = normalize(e.target.value);
-    let count=0;
-    for(const tile of document.querySelectorAll('#yard button,.game-tile')){
-      tile.hidden=!normalize(tile.querySelector('b,h3,.game-name').textContent).includes(query);
-      if(!tile.hidden) count++;
+    const query = normalize(search.querySelector('input').value);
+    let count = 0;
+    for (const tile of document.querySelectorAll('#yard button,.game-tile')) {
+      const catMatch = activeCat === 'all' || tileCategory(tile) === activeCat;
+      const textMatch = !query || normalize(tile.querySelector('b,h3,.game-name').textContent).includes(query);
+      tile.hidden = !(catMatch && textMatch);
+      if (!tile.hidden) count++;
     }
-    const launch=$('.duel-launch')
-    if(launch){
-      launch.hidden=!normalize(launch.textContent).includes(query)
-      if(!launch.hidden && ['co tuong','xiangqi','domino','ban tau','elementia','uno','poker','bai bip','meo no','dao chinh','coup','scoundrel','noi tu','gian diep','ma soi','hoa thanh','ho so mat','co ca ngua','co ty phu','khai hoang','catan','lanh dia','loan trieu','bat tran','bi a','bowling'].some(name=>name.includes(query))) count++
+    const launch = $('.duel-launch');
+    if (launch) {
+      let visibleHubBtns = 0;
+      const catMap = { 'Board Game': 'board', 'Game bài': 'card', 'Tương tác nhóm': 'party', 'Dân gian': 'casual', 'Mô phỏng vật lý': 'physics' };
+      launch.querySelectorAll('.hub-cat').forEach(grp => {
+        const heading = grp.querySelector('small')?.textContent?.trim() || '';
+        const grpCat = catMap[heading] || 'board';
+        let grpVisible = 0;
+        grp.querySelectorAll('.hub-game-btn').forEach(btn => {
+          const catMatch = activeCat === 'all' || grpCat === activeCat;
+          const textMatch = !query || normalize(btn.textContent).includes(query);
+          btn.hidden = !(catMatch && textMatch);
+          if (!btn.hidden) { grpVisible++; visibleHubBtns++; }
+        });
+        grp.hidden = grpVisible === 0;
+      });
+      launch.hidden = visibleHubBtns === 0 && !(!query && activeCat === 'all');
+      count += visibleHubBtns;
     }
-    $('.field').hidden=!$('#yard button:not([hidden])');
-    $('.home-welcome').hidden=!$('.game-tile:not([hidden])');
-    search.querySelector('span').textContent=query ? count+' trò' : '';
-  };
+    $('.field').hidden = !$('#yard button:not([hidden])');
+    $('.home-welcome').hidden = !$('.game-tile:not([hidden])');
+    search.querySelector('span').textContent = (query || activeCat !== 'all') ? count + ' trò' : '';
+  }
+  search.querySelector('input').oninput = applyLobbyFilter;
+
+  // Sidebar collapse trên desktop
+  const sidebarToggle = $('#sidebarToggle');
+  if (sidebarToggle) {
+    try {
+      if (localStorage.getItem('hq.sidebar') === 'collapsed') {
+        document.body.classList.add('sidebar-collapsed');
+        sidebarToggle.setAttribute('aria-expanded', 'false');
+      }
+    } catch {}
+    sidebarToggle.onclick = () => {
+      const collapsed = document.body.classList.toggle('sidebar-collapsed');
+      sidebarToggle.setAttribute('aria-expanded', String(!collapsed));
+      try { localStorage.setItem('hq.sidebar', collapsed ? 'collapsed' : 'expanded'); } catch {}
+    };
+  }
+
+  // Nút cài đặt nhanh trên Header
+  const headerSettings = $('#headerSettingsBtn');
+  if (headerSettings) {
+    headerSettings.innerHTML = icon('settings');
+    headerSettings.onclick = () => show('Cài đặt giao diện', null);
+  }
+
+  // Trạng thái kết nối mạng realtime trên Header
+  const connBadge = $('#connectionStatus');
+  function syncNetworkBadge() {
+    if (!connBadge) return;
+    const online = navigator.onLine !== false;
+    connBadge.classList.toggle('is-online', online);
+    connBadge.classList.toggle('is-offline', !online);
+    const label = connBadge.querySelector('span:last-child');
+    if (label) label.textContent = online ? 'Trực tuyến' : 'Mất mạng';
+  }
+  syncNetworkBadge();
+  window.addEventListener('online', syncNetworkBadge);
+  window.addEventListener('offline', syncNetworkBadge);
+
+  // Gom các mục phụ (Hồ sơ, Nhiệm vụ, Mùa giải, Bộ sưu tập) vào sub-tab của Trang Cá nhân
+  const profileTabs = [
+    ['profile', 'Hồ sơ & Lịch sử'],
+    ['missions', 'Nhiệm vụ'],
+    ['events', 'Mùa giải'],
+    ['collection', 'Bộ sưu tập']
+  ];
+  for (const [viewId] of profileTabs) {
+    const panelEl = $('#' + viewId + 'View');
+    if (!panelEl) continue;
+    const nav = document.createElement('div');
+    nav.className = 'ui-subtabs';
+    nav.setAttribute('role', 'tablist');
+    nav.setAttribute('aria-label', 'Danh mục Cá nhân');
+    for (const [target, label] of profileTabs) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'ui-subtab' + (target === viewId ? ' active' : '');
+      b.dataset.viewTarget = target;
+      b.textContent = label;
+      b.setAttribute('role', 'tab');
+      b.setAttribute('aria-selected', String(target === viewId));
+      nav.append(b);
+    }
+    panelEl.prepend(nav);
+  }
+
   $('#toast').setAttribute('aria-live','polite');
   return {toolbar,control,chatControl,icon,status,clock,prefs};
 })();
