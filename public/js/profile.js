@@ -105,6 +105,19 @@ async function loadProfile() {
     title.textContent = `${item.gameType === 'tienlen' ? 'Tiến Lên Miền Nam' : 'Sâm Bắc'} · ${item.won ? 'Chiến thắng' : 'Đã hoàn thành'}`;
     const date = document.createElement('small');
     date.textContent = `${new Date(item.completedAt + 'Z').toLocaleString('vi-VN')} · còn ${item.cardsLeft} lá`;
+    if(item.outcome){
+      const duelNames={
+        xiangqi:'Cờ Tướng',caro:'Cờ ca rô',quan:'Ô ăn quan',domino:'Domino',fleet:'Bắn Tàu',
+        elementia:'Elementia',poker:'Poker',baibip:'Bài Bịp',meono:'Mèo Nổ',daochinh:'Đảo Chính',scoundrel:'Scoundrel',
+        noitu:'Nối Từ',giandiep:'Gián Điệp',masoi:'Ma Sói',hoathanh:'Họa Thánh',hosomat:'Hồ Sơ Mật',
+        cangua:'Cờ Cá Ngựa',typhu:'Cờ Tỷ Phú',khaihoang:'Khai Hoang',lanhdia:'Lãnh Địa',loantrieu:'Loạn Triều',battran:'Bát Trận',
+        bia:'Bi-a lỗ',bowling:'Bowling'
+      }
+      const result={win:'Chiến thắng',draw:'Hòa',loss:'Thua'}
+      title.textContent=duelNames[item.gameType]+' · '+result[item.outcome]
+      date.textContent=new Date(item.completedAt+'Z').toLocaleString('vi-VN')+' · '+item.pointsDelta+' điểm · +'+item.gain+' xu'
+      marker.textContent=item.won?'✦':'◆'
+    }
     details.append(title, date);
     const code = document.createElement('span');
     code.className = 'history-code';

@@ -1,0 +1,169 @@
+/* Shared interface. Board geometry and game pieces stay in game stylesheets. */
+:root {
+  --ui-bg:#10131a; --ui-panel:#191e28; --ui-raised:#232b39; --ui-border:#364153;
+  --ui-accent:#f5c451; --ui-text:#f1f5f9; --ui-muted:#b1bfd0;
+  --ui-ok:#69e1aa; --ui-danger:#ff9999;
+  --ui-font:"Segoe UI",system-ui,sans-serif; --ui-radius:12px;
+  --ui-gap:8px; --ui-time:160ms; --ui-hit:42px;
+  --display:var(--ui-font); --foil:var(--ui-accent);
+  --club-ink:var(--ui-text); --club-muted:var(--ui-muted); --club-line:var(--ui-border);
+  --club-accent:var(--ui-ok); --club-gold:var(--ui-accent); --club-panel:var(--ui-panel);
+}
+html body,html body[data-view] {background:var(--ui-bg);color:var(--ui-text);font-family:var(--ui-font)}
+body :is(.app,dialog,.mobile-nav,#authScreen) :is(button,input,select,h1,h2,h3,small,b,strong,label,summary,.game-name,.enter-tx,output,.tx-zone-title) {font-family:var(--ui-font)!important}
+body :is(#yard button,.game-tile,.field,.home-welcome,.ui-icon,#uiPanel *)[hidden] {display:none!important}
+body .app :is(.topbar,.tabs,.view-panel:not(#roomsView,#taixiuView,#chessView),.community-card,.action-card,.profile-stats>div,.room-item,.mission-card,.store-card,.profile-columns>section,.admin-columns>section),
+body #authScreen .auth-card,body .mobile-nav,body #roomsView .game-tile,body #yard button,
+body :is(#uiPanel,#yardGame,#cxDialog,.leave-dialog,.welcome-gift,#taixiuLobby,.cx-side,.cx-card,.tx-betting-panel,.tx-world-meta,.club-guide){
+  color:var(--ui-text);background:var(--ui-panel);border:1px solid var(--ui-border);border-radius:var(--ui-radius);box-shadow:none;
+}
+body .app .tabs .tab:is(.active,:hover),body .mobile-nav button.active {color:var(--ui-accent);background:var(--ui-raised);border-color:var(--ui-border)}
+body .app :is(input,select,textarea),body #authScreen input {background:var(--ui-bg);color:var(--ui-text);border-color:var(--ui-border)}
+body :is(#roomsView,#yardGame,#chessView,#lobbyView,#tableView,#taixiuView,#uiPanel) :is(button,.enter-tx,.table-back):not(.card,.real-card,.tx-bowl,.tx-bet-zone,.stage button,#yard button,.game-tile,.chat-bubble,.chat-collapse,.quick-reactions button,:where(#cxMoves) button,.tx-chip-row button) {
+  background:var(--ui-raised);color:var(--ui-text);border:1px solid var(--ui-border);
+  font:600 14px/1.25 var(--ui-font);border-radius:10px;min-height:var(--ui-hit);
+  padding:8px 13px;cursor:pointer;box-shadow:none;
+}
+body .app .primary,body #authScreen .auth-submit,
+body :is(#roomsView,#yardGame,#chessView,#lobbyView,#tableView,#taixiuView,#uiPanel) :is(button.primary,button.accent,button.again,.enter-tx,.game-tile>div button:first-child,button.active:not(.tx-chip-row button)){
+  background:var(--ui-accent)!important;color:#221c11!important;border-color:transparent!important;box-shadow:none;
+}
+body :is(.app,dialog) button {transition:background-color var(--ui-time),border-color var(--ui-time),filter var(--ui-time)}
+body :is(.app,dialog) button:enabled:hover {border-color:var(--ui-accent);filter:brightness(1.1)}
+body :is(.app,dialog) button:focus-visible {outline:3px solid var(--ui-accent);outline-offset:2px}
+body :is(.app,dialog) button:disabled:not(.stage button,.card,.real-card){opacity:.6;cursor:default}
+body .ui-bar,body #chessView .cx-head,body #taixiuGame .tx-world-header,body #tableView .table-toolbar {
+  display:flex;align-items:center;gap:var(--ui-gap);background:var(--ui-panel);color:var(--ui-text);
+}
+body #tableView .table-toolbar {justify-content:space-between;padding-inline:10px}
+#tableView .table-room-meta {flex:1}
+.ui-tools,.ui-search,.ui-lobby,#uiPanel label {display:flex;align-items:center;gap:var(--ui-gap)}
+.ui-tools {margin-left:auto;flex-shrink:0}
+.ui-lobby,body #chessView .cx-head,body #taixiuGame .tx-world-header {
+  padding:8px 12px;border:1px solid var(--ui-border);border-radius:var(--ui-radius);margin-bottom:14px;
+}
+body #yardGame .ui-lobby {border:0;border-bottom:1px solid var(--ui-border);border-radius:0;padding:0 0 12px}
+body #yardGame .ui-lobby h2,body #chessView .cx-head strong,body #taixiuGame .tx-world-header b,.ui-lobby strong {
+  font:700 18px/1.2 var(--ui-font);margin:0;text-align:left;color:var(--ui-text)
+}
+body #taixiuGame .tx-world-header>div:not(.ui-tools) {display:flex;align-items:center;gap:6px}
+body #taixiuGame .tx-world-header .tx-world-wallet {margin-left:auto}
+body #taixiuGame .tx-world-header .tx-world-wallet b {font-size:14px}
+body :is(.app,dialog) :is(.ui-icon,.table-back) {
+  display:inline-grid!important;place-items:center;padding:0!important;
+  width:var(--ui-hit);height:var(--ui-hit);flex:none;line-height:1
+}
+body .ui-icon svg {display:block}
+body #uiPanel {width:min(92vw,400px);padding:22px;margin:auto;max-height:88dvh;overflow:auto}
+#uiPanel h2 {font-size:21px;margin:0 0 12px}
+#uiPanel p {white-space:pre-line;line-height:1.55;color:var(--ui-muted)}
+#uiPanel label {justify-content:space-between;min-height:50px;border-bottom:1px solid var(--ui-border)}
+#uiPanel input {accent-color:var(--ui-accent);width:21px;height:21px}
+#uiPanel button {width:100%;margin-top:14px}
+body :is(#uiPanel,#yardGame,#cxDialog)[open] {animation:ui-open var(--ui-time) ease-out}
+body dialog::backdrop {background:#050912cc;backdrop-filter:none}
+body :is(#turnClockValue,#taixiuClock,.cx-player strong,.ui-clock) {font:700 17px/1.2 var(--ui-font);font-variant-numeric:tabular-nums;color:var(--ui-accent)}
+body #yardGame footer {align-items:center}
+body #yardGame .stage button:not(.win) {background:var(--ui-raised);border-color:var(--ui-border)}
+body #yardGame .stage button.win {background:var(--ui-accent);color:var(--ui-bg)}
+body #yardGame p,body #yard small {color:var(--ui-muted)}
+body :is(#tableView,#chessView,#lobbyView) :is(.cx-player,.opponent,.player-info,#tableChat:not(.is-collapsed),#cxChat,.room-row) {
+  background:var(--ui-panel);border:1px solid var(--ui-border);border-radius:var(--ui-radius);color:var(--ui-text)
+}
+body #chessView .cx-player.turn,body #tableView .opponent.active {border-color:var(--ui-accent)}
+body :is(#toast,#cxMessage:not(:empty),.chat-toast,.taixiu-feedback:not(:empty)) {font:600 14px/1.45 var(--ui-font);background:var(--ui-raised);color:var(--ui-text);padding:10px 14px;border-radius:var(--ui-radius)}
+body #yardGame output,body #chessView #cxStatus {display:block;padding:10px 12px;background:var(--ui-raised);color:var(--ui-text);border-radius:10px}
+body :is(#yardGame,#chessView,#taixiuView,.app) .ui-result {
+  color:var(--ui-ok)!important;box-shadow:inset 3px 0 var(--ui-ok);animation:ui-open 200ms ease-out
+}
+.ui-search {padding:0 12px;background:var(--ui-panel);border:1px solid var(--ui-border);border-radius:12px;margin-bottom:14px;color:var(--ui-muted)}
+body .app .ui-search input {flex:1;min-width:0;background:none;border:0;min-height:44px;padding:6px 0;font:15px var(--ui-font)}
+.ui-search:focus-within {border-color:var(--ui-accent)}
+body #yard button:hover,body #roomsView .game-tile:hover {border-color:var(--ui-accent)}
+@keyframes ui-open {from{opacity:0;translate:0 5px}to{opacity:1;translate:0}}
+@media(max-width:760px){
+  :root{--ui-hit:38px;--ui-gap:5px}
+  #tableView #fullscreenBtn,#tableView .table-coin-balance {display:none}
+  body #tableView .table-toolbar {padding-inline:4px;gap:4px}
+  body #tableView .table-toolbar-actions button {padding-inline:6px!important;font-size:12px!important}
+  body #tableView .table-room-meta :is(b,small){display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  body #taixiuGame .tx-world-header,body #chessView .cx-head {padding:6px;flex-wrap:wrap}
+  body #taixiuGame .tx-world-header small {display:none}
+  body #yardGame .ui-lobby h2,body #taixiuGame .tx-world-header b {font-size:16px}
+  body #yardGame {padding:12px}
+  #yardGame p {font-size:14px;margin:6px 0}
+  #yardGame .g1 {max-width:min(100%,52dvh);margin:auto}
+  .ui-lobby {padding:6px 8px}
+}
+html.quiet-motion *,html.quiet-motion *::before,html.quiet-motion *::after {animation-duration:1ms!important;animation-iteration-count:1!important;transition-duration:1ms!important;scroll-behavior:auto!important}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after {animation-duration:1ms!important;animation-iteration-count:1!important;transition-duration:1ms!important;scroll-behavior:auto!important}
+}
+body .app .topbar,body #roomsView .club-guide {padding:12px 16px}
+body .app .ui-search input[type=search] {background:none;border:none;box-shadow:none}
+body .app .tabs .tab.active:after {display:none}
+#lobbyView .section-kicker {display:block;overflow-wrap:anywhere}
+.ui-invites {display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.ui-invites>div {width:100%}
+.ui-invites input {width:100%;min-height:44px;padding:10px}
+body[data-view=table] #rotateGate,#tableView[data-practice=true] #tableChat {display:none!important}
+@media(max-width:600px){
+  body .app .topbar {padding:10px}
+  .app .topbar #profileName {min-width:0;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+  body .app .room-pill {min-width:0;gap:4px;flex-wrap:wrap}
+  body .app .topbar .room-pill {padding:4px}
+  body[data-view=table] #tableView .opponent {min-width:0;width:24%;padding:4px;gap:3px;transform:none;top:76px;left:auto;right:auto}
+  body[data-view=table] #tableView .opponent-a {left:1%}
+  body[data-view=table] #tableView .opponent-b {right:1%}
+  body[data-view=table] #tableView .opponent-c {left:38%}
+  body[data-view=table] #tableView .opponent-d {left:51%}
+  body[data-view=table] #tableView[data-player-count="5"] .opponent-c {left:26%}
+  #tableView .opponent .avatar {display:none}
+  #tableView .opponent div {min-width:0}
+  #tableView .opponent b {display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px}
+  #tableView .opponent small {font-size:11px}
+}
+body[data-view=table] #tableView .center-play {max-width:min(92%,570px)}
+body[data-view=table] #tableView .opponent-b {left:auto}
+@media(max-width:600px){
+  body[data-view=table] #tableView .opponent-b {right:1%!important}
+  body[data-view=table] #tableView .opponent-d {right:auto!important}
+  body[data-view=table] #tableView .center-play {width:92%}
+  #tableView #tableChat:not(.is-collapsed) {top:130px;left:4%;width:92%;max-height:32dvh}
+}
+body #chessView .cx-player.turn strong {background:var(--ui-accent);color:var(--ui-bg)}
+body #chessView .cx-player strong.urgent {background:#8b2032;color:white}
+body .app .tabs .tab {border-radius:10px;font:600 14px var(--ui-font)}
+body #tableView #fullscreenBtn {margin:0}
+body #tableView .table-toolbar-actions {gap:var(--ui-gap)}
+body #tableView #leaveTableBtn,body #chessView [data-c="resign"] {color:var(--ui-danger)}
+body #chessView .cx-row,body #lobbyView .room-row {background:var(--ui-raised);border:1px solid var(--ui-border);padding:12px;border-radius:var(--ui-radius)}
+
+body #tableView #tableChat.is-collapsed .chat-bubble {display:none}
+@media(max-width:760px){
+  body #tableView #fullscreenBtn {display:none!important}
+  body #tableView .table-toolbar {padding-top:env(safe-area-inset-top)}
+  body .mobile-nav {padding-bottom:max(4px,env(safe-area-inset-bottom))}
+}
+@media(max-width:420px){
+  body #tableView #leaveTableBtn {display:none}
+  body #taixiuGame .tx-world-header .tx-world-wallet b {font-size:12px}
+}
+@media(max-width:600px){
+  body[data-view=table] #hand:has(.card:nth-child(12)) .real-card {
+    flex:0 0 14vw;width:14vw;height:21vw;margin-left:calc(-7vw - 5px)
+  }
+  body[data-view=table] #hand:has(.card:nth-child(12)) .real-card:first-child {margin-left:0}
+}
+body #uiPanel [hidden],body .app .ui-icon[hidden] {display:none!important}
+body #toast {display:none}
+body #toast.show:not(:empty) {
+  display:block;position:fixed;z-index:500;bottom:calc(86px + env(safe-area-inset-bottom));
+  left:50%;transform:translateX(-50%);width:max-content;max-width:92vw;
+  border:1px solid var(--ui-border);box-shadow:0 8px 28px #0006;pointer-events:none
+}
+.ui-chat-log {overflow-wrap:anywhere;overscroll-behavior:contain;scrollbar-width:thin}
+.ui-compose {display:flex;align-items:center;gap:var(--ui-gap)}
+.ui-compose input {min-width:0;flex:1}
+.ui-tools .ui-icon {position:relative}
+.ui-tools #chatUnread:not(.hidden) {position:absolute;right:4px;top:4px;width:8px;height:8px;background:var(--ui-accent);border-radius:50%}

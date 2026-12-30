@@ -30,9 +30,9 @@ async function refreshInvitations() {
 }
 
 const playerSearch = document.querySelector('#playerSearch');
-if (playerSearch) playerSearch.oninput = async event => {
+if (playerSearch) playerSearch.oninput = async (event, output = document.querySelector('#searchResults')) => {
   const query = event.target.value.trim();
-  const output = document.querySelector('#searchResults');
+  const active = () => event.target.value.trim() === query;
   if (query.length < 2) {
     output.innerHTML = '<p class="muted">Nhập ít nhất 2 ký tự để tìm.</p>';
     return;
@@ -41,6 +41,7 @@ if (playerSearch) playerSearch.oninput = async event => {
     const response = await fetch('/api/users?q=' + encodeURIComponent(query), { credentials: 'same-origin' });
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || 'Không tìm được người chơi.');
+    if (!active()) return;
     output.innerHTML = data.users.length ? data.users.map(user => `
       <div class="room-row"><span class="room-icon">●</span><div><b>${escapeSocialText(user.username)}</b><small>Người chơi Hội Quán Bốn Mùa</small></div><div class="community-actions"><button data-friend-user="${escapeSocialText(user.id)}">Kết bạn</button><button data-invite-user="${escapeSocialText(user.id)}">Mời vào phòng</button></div></div>`).join('') : '<p class="muted">Không tìm thấy người chơi.</p>';
     output.querySelectorAll('[data-invite-user]').forEach(button => button.onclick = async () => {
@@ -65,7 +66,7 @@ if (playerSearch) playerSearch.oninput = async event => {
   } catch (error) { output.innerHTML = `<p class="muted">${escapeSocialText(error.message)}</p>`; }
 };
 
-document.querySelector('[data-view="players"]')?.addEventListener('click', refreshInvitations);
+
 refreshInvitations();
 window.setInterval(refreshInvitations, 10000);
 
@@ -118,10 +119,18 @@ async function refreshFriends() {
       const row = document.createElement('div'); row.className = 'room-row notification-row';
       const text = document.createElement('div'); const open = document.createElement('button');open.type='button';open.className='notification-open';
       open.textContent = note.kind === 'friend-request' ? `${note.payload.fromName} muốn kết bạn` : note.kind === 'friend-accepted' ? `${note.payload.username} đã chấp nhận lời mời` : note.kind === 'room-invitation' ? `${note.payload.fromName} mời bạn vào phòng ${note.payload.roomId}` : note.kind==='announcement'?(note.payload.title||'Thông báo Hội Quán'):'Thông báo Hội Quán';
+      if(note.kind==='duel-invite') open.textContent=note.payload.fromName+' mời chơi '+note.payload.game
       if (!note.isRead) open.classList.add('unread-notice');
       const detail=document.createElement('small');detail.className='notification-detail hidden';detail.textContent=note.kind==='announcement'?(note.payload.message||'') : note.kind==='friend-request'?'Mở Cộng đồng → Lời mời kết bạn để phản hồi.':note.kind==='friend-accepted'?'Hai bạn hiện đã là bạn bè.':note.kind==='room-invitation'?`Mã phòng: ${note.payload.roomId}`:'Bạn có thông báo mới từ Hội Quán.';
       open.setAttribute('aria-expanded','false');open.setAttribute('aria-controls',`notification-detail-${note.id}`);detail.id=`notification-detail-${note.id}`;
       open.onclick=()=>{const expanded=open.getAttribute('aria-expanded')!=='true';open.setAttribute('aria-expanded',String(expanded));detail.classList.toggle('hidden',!expanded)};
+      if(note.kind==='duel-invite'){
+        detail.textContent='Mã '+note.payload.code+' · '
+        const join=document.createElement('button')
+        join.textContent='Vào phòng'
+        join.onclick=()=>window.dispatchEvent(new CustomEvent('join-duel',{detail:note.payload.code}))
+        detail.append(join)
+      }
       text.append(open,detail);
       const mark = document.createElement('button'); mark.className = 'join-btn'; mark.textContent = note.isRead ? 'Đã đọc' : 'Đánh dấu đã đọc';
       mark.disabled = !!note.isRead; mark.onclick = async () => { mark.disabled=true;try{const response=await fetch(`/api/notifications/${note.id}/read`, { method: 'POST', credentials: 'same-origin' });if(!response.ok)throw new Error('Không cập nhật được thông báo.');mark.textContent='Đã đọc';open.classList.remove('unread-notice');const badge=card?.querySelector('.notification-count');if(badge){const count=Math.max(0,Number(badge.textContent)-1);badge.textContent=count?String(count):''}const all=card?.querySelector('#markAllNotificationsRead');if(all)all.disabled=Number(badge?.textContent||0)===0}catch(error){mark.disabled=false;notify(error.message)} };
@@ -136,5 +145,3 @@ async function mutateFriend(path, method) {
   if (!response.ok) return notify(data.error || 'Không cập nhật được danh sách bạn bè.');
   await refreshFriends();
 }
-
-document.querySelector('[data-view="players"]')?.addEventListener('click', refreshFriends);

@@ -28,6 +28,7 @@ function animateLatestPlay(room) {
 function renderRoundSummary(room) {
   const panel = document.querySelector('#roundSummary');
   if (!panel) return;
+  GameUI.status(panel,undefined,room?.status==='finished');
   panel.replaceChildren();
   if (room?.status !== 'finished') {
     panel.classList.add('hidden');
@@ -51,7 +52,7 @@ function renderRoundSummary(room) {
   const playAgain = document.createElement('button');
   playAgain.type = 'button';
   playAgain.className = 'primary';
-  playAgain.textContent = isOffline ? 'Chơi ván mới' : isOwner ? 'Chơi tiếp' : 'Chờ chủ phòng mở ván';
+  playAgain.textContent = isOffline ? 'Chơi lại' : isOwner ? 'Tái đấu' : 'Chờ chủ phòng mở ván';
   playAgain.disabled = !isOffline && !isOwner;
   playAgain.title = !isOffline && !isOwner ? 'Chỉ chủ phòng mới có thể bắt đầu ván tiếp theo.' : '';
   playAgain.addEventListener('click', () => {

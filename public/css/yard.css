@@ -1,0 +1,63 @@
+body #authScreen {background:radial-gradient(ellipse at 65% 60%,#265b48,#081e21 80%)}
+body #authScreen .auth-brand {
+  background:linear-gradient(#0a292e 5%,#123835 48%,transparent 78%),url(/assets/field.svg) right bottom/auto 45% no-repeat;
+  border-radius:22px;border-color:#487063;justify-content:flex-start;padding-top:8%;
+}
+body #authScreen .auth-brand :is(.fan,.brand-mark),body #authScreen .auth-brand:before {display:none}
+body #authScreen #authSlogan {font:500 clamp(26px,3vw,48px)/1.25 var(--display);color:#fff1ce}
+.field {
+  padding:24px 4%;border-radius:18px;color:#fff4d7;
+  background:linear-gradient(90deg,#124438 12%,#124438df 36%,transparent 69%),url(/assets/field.svg) right center/cover;
+}
+.field small,#yardGame small {font:700 12px system-ui;letter-spacing:2px;color:#ffda89}
+.field span {font:14px system-ui}
+#roomsView .field h2 {font:700 clamp(34px,4vw,54px)/1.2 var(--display);margin:6px 0;color:inherit}
+#yard {display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:14px 0 26px}
+#yard button,#yardGame button {
+  border:1px solid #ffffff24;background:#193e3d;color:#fff6df;border-radius:13px;
+  padding:12px;cursor:pointer;font:600 15px system-ui;min-height:44px;
+}
+#yard button {display:flex;align-items:center;text-align:left;gap:10px;flex-wrap:wrap}
+#yard i {display:grid;place-items:center;font:bold 24px Georgia;background:#ffcf80;color:#412a16;width:42px;height:42px;border-radius:12px}
+#yard button:nth-child(even) i {background:#a7e2cb}
+#yard button:nth-child(3) i {background:#ffac86}
+#yard small {display:block;color:#bdd5cd;font:13px system-ui;margin-top:3px}
+#yard button:hover,#yardGame button:enabled:hover {border-color:#ffd584;filter:brightness(1.18)}
+body #roomsView .home-welcome h2 {font:600 27px var(--display);color:#fff2d5}
+body #roomsView .home-actions {gap:12px;margin:14px 0}
+#roomsView .game-tile {background:radial-gradient(ellipse at top,var(--tint),#102c30 80%);border:1px solid #ffffff23;box-shadow:none;border-radius:16px}
+#roomsView .game-tile :is(h3,.game-name){font:600 19px system-ui;color:#fff2d5}
+@media(min-width:701px){
+  #roomsView .game-tile :is(.fan,.dice-art,img[src*="preview"]) {height:116px;--w:55px}
+}
+#yardGame {box-sizing:border-box;width:min(94vw,540px);max-height:94dvh;background:#102e30;color:ivory;border:1px solid #61857a;border-radius:22px;padding:clamp(12px,3vw,24px);margin:auto;font:15px system-ui}
+#yardGame::backdrop {background:#031414cd;backdrop-filter:blur(5px)}
+#yardGame h2 {font:700 30px var(--display);margin:8px 0}
+#yardGame p {color:#c7ddd8;line-height:1.5;margin:8px 0}
+#yardGame output {display:block;color:#ffd584;font-weight:bold;margin:14px 0}
+#yardGame footer,.stage {display:flex;gap:6px;justify-content:center}
+#yardGame footer {margin-top:20px;justify-content:space-between}
+#yardGame .again,#yardGame .win {background:#ffda93;color:#302518}
+#yardGame .stage button {padding:2px;flex:1;min-width:0}
+#yardGame .g1,#yardGame .g4,.g0 div {display:grid;grid-template-columns:repeat(10,1fr);gap:2px}
+#yardGame .g1 button {aspect-ratio:1;min-height:0;border-radius:4px;font:bold 19px system-ui}
+#yardGame .g1 .X:not(.win) {color:#ffad86}
+#yardGame .g4 {grid-template-columns:repeat(4,1fr);gap:7px}
+#yardGame .g4 button {height: min(12vh,80px);font-size:26px}
+.g0,.g3 {flex-wrap:wrap}
+.g0 div {width:100%;grid-template-columns:repeat(7,1fr)}
+#yardGame .g0 div button:disabled {opacity:1;background:#071f22;color:#adc9be}
+.g0 .quan {grid-row:1/3}
+.g0 .quan:last-of-type,.g0 .quan:nth-child(7) {grid-column:7}
+.rope {width:100%;background:linear-gradient(90deg,#34645c 40%,#edac51 40% 60%,#34645c 60%);height:38px;position:relative;border-radius:8px}
+.rope i {position:absolute;width:4px;height:100%;background:white;box-shadow:0 0 5px #111}
+@media(max-width:1000px){#yard{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:700px){
+  #yard{grid-template-columns:repeat(2,1fr);gap:7px;margin-bottom:18px}
+  #yard button{padding:9px;gap:7px;font-size:14px}
+  #yard i{width:30px;height:34px;font-size:18px}
+  #yard button:last-child{grid-column:span 2}
+  .field{background-size:100% 100%,auto 100%;background-image:linear-gradient(90deg,#103d35 0%,#103d35ad 56%,transparent),url(/assets/field.svg);padding:16px}
+  .field span{font-size:12px;display:block;max-width:165px}
+  #yardGame small {letter-spacing:1px}
+}

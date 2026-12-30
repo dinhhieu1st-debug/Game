@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 200" preserveAspectRatio="xMaxYMid slice">
+<defs>
+<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#ed9470"/><stop offset=".68" stop-color="#ffda91"/></linearGradient>
+<g id="tree"><path fill="#284a40" d="M0 0l3-58 4 58"/><ellipse cx="3" cy="-50" rx="13" ry="31" fill="#295749"/></g>
+</defs>
+<path fill="url(#sky)" d="M0 0h960v200H0z"/>
+<circle cx="773" cy="86" r="48" fill="#fff2bd"/>
+<path fill="#cd8360" d="M0 149L521 64Q550 41 591 84L650 115L710 89L790 129L920 63L960 87V200H0"/>
+<path fill="#74957a" d="M0 130Q300 0 600 120T960 87V200H0"/>
+<path fill="#edbd56" d="M0 130Q430 185 960 117V200H0"/>
+<path fill="#97a94c" d="M0 147Q550 182 960 124V200H0"/>
+<path fill="#477b51" d="M0 198Q450 130 960 192V200H0"/>
+<path fill="#ffe59e" d="M820 131Q600 156 759 164T835 200H700Q817 181 718 172T820 131"/>
+<use href="#tree" x="912" y="148"/><use href="#tree" x="934" y="144"/><use href="#tree" x="572" y="152"/>
+<path fill="#ffe1a6" d="M824 111h60 v30h-60z" transform="translate(0)"/>
+<path fill="#863e2f" d="M812 114l22-20h44l19 20zM848 141v-20h13v20"/>
+<path stroke="#633e34" fill="none" d="M640 51q11 1 13 7 4-7 15-8m-55 22q8 0 11 6 3-6 10-6M903 154Q852 166 834 44"/>
+<path fill="#c34131" d="M818 41l12-21 20 14-16 26z"/><path fill="#fff2bb" d="M818 41l12-21 4 40z"/>
+<path fill="#174839" d="M0 163Q347 88 624 200H0M827 200Q900 168 960 170v30"/>
+</svg>

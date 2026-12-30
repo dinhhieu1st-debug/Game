@@ -67,7 +67,7 @@ export function engine() {
 export function sound(options) {
   let ctx
   function play(note) {
-    if (!options.volume) return
+    if (!options.volume || window.GameUI?.prefs.sound === false) return
     try {
       ctx ??= new AudioContext()
       if (ctx.state === 'suspended') ctx.resume()

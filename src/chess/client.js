@@ -109,8 +109,17 @@ export function mount(root, user, navigate) {
     '<div class="cx-head">' +
     button('home', '← Sảnh chính') +
     '<strong>Cờ Vua 3D</strong><span id="cxNet"></span>' +
-    button('settings', 'Cài đặt') +
+
     '</div><div id="cxMessage" role="status"></div><div id="cxBody"></div><dialog id="cxDialog"></dialog>'
+  const tools = GameUI.toolbar(root.querySelector('.cx-head'), () =>
+    'Chọn quân rồi chọn ô đích hoặc kéo quân. Chiếu hết vua đối phương để thắng. Xem lịch sử ở Nước đi. Vào Cài đặt để đổi góc nhìn, chất liệu và chế độ 3D.', settings)
+  const {trigger:chatShortcut, bind:bindChat} = GameUI.chatControl({
+    messages:'#cxChat',input:'#cxText',
+    open:()=>root.querySelector('[data-c="panel:chat"]')?.click(),
+    close:()=>root.querySelector('[data-c="panel:moves"]')?.click(),
+  })
+  tools.prepend(chatShortcut)
+  chatShortcut.hidden = true
   const body = $('cxBody'),
     dialog = $('cxDialog')
   function message(text) {
@@ -164,6 +173,7 @@ export function mount(root, user, navigate) {
       : undefined
   }
   function lobby(tab = 'quick') {
+    chatShortcut.hidden = true
     cleanup()
     mode = tab
     history.replaceState(null, '', '#/chess')
@@ -606,6 +616,8 @@ export function mount(root, user, navigate) {
       paint()
       tick()
     }
+    bindChat()
+    chatShortcut.hidden = !$('cxChat')
     if ($('cxChat')) {
       if (draft) $('cxText').value = draft
       if (focused) $('cxText').focus()
@@ -704,6 +716,7 @@ export function mount(root, user, navigate) {
       : searching
         ? 'Máy đang nghĩ…'
         : (s.id && !s.seat ? 'Đang xem · ' : '') + 'Lượt ' + labels[g.turn] + check
+    GameUI.status($('cxStatus'),undefined,Boolean(r))
     $('cxStatus').innerHTML =
       '<b>' +
       esc(status) +

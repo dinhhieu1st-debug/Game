@@ -151,7 +151,14 @@ export async function profileRoutes(req, env, url, getUser) {
   if (url.pathname === '/api/history' && req.method === 'GET') {
     const user = await getUser();
     if (!user) return reply({ error: 'Chưa đăng nhập.' }, 401);
-    const history = (await env.DB.prepare('SELECT room_id AS roomId,game_type AS gameType,is_winner AS won,points_delta AS pointsDelta,cards_left AS cardsLeft,completed_at AS completedAt FROM game_history WHERE user_id=? ORDER BY completed_at DESC LIMIT 50').bind(user.id).all()).results;
+    const history = (await env.DB.prepare(`SELECT room_id AS roomId,game_type AS gameType,is_winner AS won,points_delta AS pointsDelta,
+      cards_left AS cardsLeft,completed_at AS completedAt,NULL AS outcome,0 AS gain
+      FROM game_history WHERE user_id=?
+      UNION ALL
+      SELECT u.username,d.game,d.outcome='win',d.points,NULL,datetime(d.ended/1000,'unixepoch'),d.outcome,COALESCE(r.amount,0)
+      FROM duel_results d JOIN users u ON u.id=d.opponent
+      LEFT JOIN duel_rewards r ON r.match_id=d.match_id AND r.user_id=d.user_id
+      WHERE d.user_id=? ORDER BY completedAt DESC LIMIT 50`).bind(user.id,user.id).all()).results;
     return reply({ history });
   }
 
@@ -161,7 +168,10 @@ export async function profileRoutes(req, env, url, getUser) {
     const cutoff = period === 'today' ? "date('now')" : period === 'week' ? "datetime('now','-7 days')" : period === 'month' ? "datetime('now','-30 days')" : null;
     const dateClause = cutoff ? ` AND h.completed_at >= ${cutoff}` : '';
     const order = metric === 'xp' ? 'xp' : metric;
-    const query = `SELECT u.id,u.username,COALESCE(p.xp,0) AS xp,COUNT(h.id) AS games,COALESCE(SUM(CASE WHEN h.is_winner=1 THEN 1 ELSE 0 END),0) AS wins FROM users u LEFT JOIN player_profiles p ON p.user_id=u.id LEFT JOIN game_history h ON h.user_id=u.id${dateClause} GROUP BY u.id ORDER BY ${order} DESC,u.username LIMIT 50`;
+    const query = `SELECT u.id,u.username,COALESCE(p.xp,0) AS xp,COUNT(h.id) AS games,COALESCE(SUM(CASE WHEN h.is_winner=1 THEN 1 ELSE 0 END),0) AS wins FROM users u LEFT JOIN player_profiles p ON p.user_id=u.id LEFT JOIN (
+      SELECT id,user_id,is_winner,completed_at FROM game_history
+      UNION ALL SELECT match_id,user_id,outcome='win',datetime(ended/1000,'unixepoch') FROM duel_results
+    ) h ON h.user_id=u.id${dateClause} GROUP BY u.id ORDER BY ${order} DESC,u.username LIMIT 50`;
     const rows = (await env.DB.prepare(query).all()).results;
     return reply({ metric, period, players: rows.map((row, index) => ({ ...row, rank: index + 1, level: Math.floor(row.xp / 100) + 1, levelName: levelName(row.xp) })) });
   }

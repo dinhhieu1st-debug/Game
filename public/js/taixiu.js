@@ -115,6 +115,7 @@ function txAcceptSnapshot(snapshot) {
     const result = document.querySelector('#taixiuResult');
     const visible = (round.bowlOpen || round.phase === 'FINISHED') && round.dice?.length === 3;
     document.querySelector('#taixiuGame').dataset.phase = round.phase;
+    GameUI.status(result,undefined,visible);
     dice.replaceChildren();
     if (visible) {
       const dots = [[],[5],[1,9],[1,5,9],[1,3,7,9],[1,3,5,7,9],[1,3,4,6,7,9]];
