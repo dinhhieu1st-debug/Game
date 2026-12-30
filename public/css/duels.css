@@ -4,7 +4,8 @@ body .duel-launch,body #duel {
 }
 .duel-launch:not([hidden]) {display:flex;align-items:center;justify-content:space-between;gap:8px;margin:-12px 0 22px}
 .duel-launch small,#duel small,#duel p {color:var(--ui-muted)}
-#duel {width:min(97vw,610px);max-height:96dvh;margin:auto;overflow:auto;overscroll-behavior:contain}
+#duel {box-sizing:border-box;width:min(97vw,610px);max-height:96dvh;margin:auto;overflow:auto;overscroll-behavior:contain}
+#duel *, #duel *::before, #duel *::after {box-sizing:border-box}
 #duel h2 {font-size:18px;margin:0}
 #duel .ui-lobby {padding:4px;border:none}
 #duel [hidden],#yardGame footer button[hidden] {display:none!important}
@@ -83,12 +84,64 @@ body .duel-launch,body #duel {
 .hub-cat-row {display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px}
 body .duel-launch .hub-game-btn {display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:8px 10px;text-align:left}
 body .duel-launch .hub-game-btn small {font-weight:400;font-size:11px;opacity:.8}
-.hub-bar {padding:8px 10px;background:var(--ui-raised);border:1px solid var(--ui-border);border-radius:8px;font-size:13px;margin:6px 0}
-.hub-chips {display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
-.hub-pill {padding:4px 8px;border-radius:999px;background:var(--ui-raised);border:1px solid var(--ui-border);font-size:12px}
+/* Root-cause fix for 67 V2.1 boxOverflow cases: isolate .stage.hub-game from yard.css flex-row .stage */
+#duel .stage.hub-game {
+  display:flex;
+  flex-direction:column;
+  align-items:stretch;
+  justify-content:flex-start;
+  gap:8px;
+  width:100%;
+  min-width:0;
+}
+#duel .stage.hub-game > * {
+  min-width:0;
+  max-width:100%;
+}
+#duel .stage.hub-game .duel-actions {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:8px;
+  width:100%;
+  min-width:0;
+}
+#duel .stage.hub-game .duel-actions label {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:6px;
+  flex:1 1 130px;
+  min-width:0;
+  max-width:100%;
+  font-size:13px;
+  color:var(--ui-muted);
+}
+#duel .stage.hub-game .duel-actions input[type="range"] {
+  flex:1 1 90px;
+  min-width:0;
+  max-width:100%;
+  width:100%;
+  padding:0;
+  min-height:32px;
+}
+#duel .stage.hub-game .duel-actions input:not([type="range"]) {
+  flex:1 1 150px;
+  min-width:0;
+  max-width:100%;
+  width:100%;
+}
+#duel .stage.hub-game .duel-actions button {
+  max-width:100%;
+  white-space:normal;
+  overflow-wrap:anywhere;
+}
+.hub-bar {padding:8px 10px;background:var(--ui-raised);border:1px solid var(--ui-border);border-radius:8px;font-size:13px;margin:4px 0;overflow-wrap:anywhere;word-break:break-word}
+.hub-chips {display:flex;flex-wrap:wrap;gap:6px;margin:4px 0;min-width:0;max-width:100%}
+.hub-pill {padding:4px 8px;border-radius:999px;background:var(--ui-raised);border:1px solid var(--ui-border);font-size:12px;max-width:100%;overflow-wrap:anywhere}
 .hub-pill.active {border-color:var(--ui-accent);color:var(--ui-accent)}
-.hub-center,.hub-hand {display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;margin:8px 0}
-#duel .hub-card {min-width:50px;min-height:64px;padding:6px 8px;border-radius:8px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;border:2px solid rgba(255,255,255,.15)}
+.hub-center,.hub-hand {display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;margin:6px 0;width:100%;min-width:0}
+#duel .hub-card {min-width:44px;min-height:58px;padding:6px 8px;border-radius:8px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;border:2px solid rgba(255,255,255,.15)}
 #duel .hub-card.picked {outline:3px solid var(--ui-accent);transform:translateY(-4px)}
 #duel .c-red {background:#991b1b;color:#fff}
 #duel .c-blue {background:#1d4ed8;color:#fff}
@@ -96,7 +149,7 @@ body .duel-launch .hub-game-btn small {font-weight:400;font-size:11px;opacity:.8
 #duel .c-yellow {background:#ca8a04;color:#111827}
 #duel .c-wild {background:#4c1d95;color:#fff}
 #duel .c-dark {background:#1e293b;color:#f8fafc}
-.hub-canvas {display:block;width:100%;max-width:560px;height:auto;margin:8px auto;border-radius:10px;border:1px solid var(--ui-border);touch-action:none}
+.hub-canvas {display:block;width:100%;max-width:100%;height:auto;margin:4px auto;border-radius:10px;border:1px solid var(--ui-border);touch-action:none}
 .hub-grid-5 {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:8px 0}
 .hub-grid-6 {display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:4px;margin:8px 0}
 .hub-grid-9 {display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:2px;margin:8px 0}

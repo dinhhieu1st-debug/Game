@@ -13,6 +13,8 @@
     "test:catalog": "node --test tests/v2.1/catalog.test.js",
     "test:inventory": "node --test tests/inventory.test.js",
     "test:responsive-matrix": "node tests/v2.1/responsive-matrix.mjs",
+    "test:ui:detectors": "node tests/v2.1.1/validate-detectors.mjs",
+    "test:ui:matrix": "node tests/v2.1.1/responsive-matrix.mjs",
     "test:integration": "node tests/local-api.mjs && node tests/duel-api.mjs",
     "test:full-match": "node tests/full-match-hub.mjs",
     "test:duels": "node tests/duel-api.mjs && node tests/duel-ui.mjs",
