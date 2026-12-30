@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict'
 import {chromium} from 'playwright'
 import fs from 'node:fs'
-const url='http://127.0.0.1:8793'
+import {getBaseUrl, waitForServer} from './helpers/config.mjs'
+const url=getBaseUrl()
+await waitForServer(url)
 const browser=await chromium.launch()
 const errors=[]
 fs.mkdirSync('.wrangler/duel-images',{recursive:true})

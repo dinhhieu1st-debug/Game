@@ -1,6 +1,7 @@
 import {fleetBoard} from './fleet.js'
 import {xiangqiBoard} from './xiangqi.js'
 import {catalog,create,move,rows,fits} from './duel-rules.js'
+import {gameArtworkSvg} from './game-artwork.js'
 const $=s=>document.querySelector(s)
 function add(parent,tag,text,cls=''){
   const el=document.createElement(tag)
@@ -132,6 +133,42 @@ const launch=add(document.createElement('div'),'section','','duel-launch')
 launch.innerHTML='<div><b>Sảnh Đa Trò Chơi (24 trò online)</b><small>Board Game · Game bài · Tương tác nhóm · Vật lý · Chọn trò để tạo hoặc vào phòng ngay</small></div>'
 $('#yard').after(launch)
 button(launch,'Tạo / vào phòng',()=>openDuel('xiangqi'),false,'primary')
+const detailDialog=add(document.body,'dialog','','game-detail-dialog')
+detailDialog.id='gameDetailDialog'
+detailDialog.setAttribute('aria-labelledby','gameDetailTitle')
+const detailHead=add(detailDialog,'header','','ui-lobby')
+const detailTitle=add(detailHead,'h2','')
+detailTitle.id='gameDetailTitle'
+const detailClose=button(detailHead,'×',()=>detailDialog.close(),false,'ui-icon')
+detailClose.setAttribute('aria-label','Đóng')
+const detailBody=add(detailDialog,'div','','game-detail-body')
+const detailActions=add(detailDialog,'footer','','game-detail-actions')
+
+function openGameDetail(id){
+  const m=catalog[id]
+  if(!m) return openDuel(id)
+  detailTitle.textContent=m.name
+  detailBody.replaceChildren()
+  const artWrap=add(detailBody,'div','','game-detail-art')
+  artWrap.innerHTML=gameArtworkSvg(id)
+  const metaRow=add(detailBody,'div','','game-detail-meta')
+  add(metaRow,'span',m.min===m.max?`${m.min} người chơi`:`${m.min}–${m.max} người chơi`,'gd-badge')
+  add(metaRow,'span','Online · Phòng riêng & công khai','gd-badge')
+  if(['caro','quan'].includes(id)) add(metaRow,'span','Hỗ trợ cùng thiết bị','gd-badge')
+  add(detailBody,'p',m.help,'game-detail-help')
+  detailActions.replaceChildren()
+  button(detailActions,'Chơi Online · Tạo / vào phòng',()=>{detailDialog.close();openDuel(id)},false,'primary')
+  if(['caro','quan'].includes(id)){
+    button(detailActions,'Chơi cùng thiết bị',()=>{
+      detailDialog.close()
+      const idx=id==='quan'?0:1
+      document.querySelectorAll('#yard button')[idx]?.click()
+    },false,'secondary')
+  }
+  button(detailActions,'Đóng',()=>detailDialog.close(),false,'secondary')
+  detailDialog.showModal()
+}
+
 const catLabels={board:'Board Game',card:'Game bài',party:'Tương tác nhóm',casual:'Dân gian',physics:'Mô phỏng vật lý'}
 const hubGrid=add(launch,'div','','hub-catalog')
 for(const [catKey,catTitle] of Object.entries(catLabels)){
@@ -142,9 +179,12 @@ for(const [catKey,catTitle] of Object.entries(catLabels)){
   const row=add(grp,'div','','hub-cat-row')
   for(const [id,m] of entries){
     const playersTag=m.min===m.max?`${m.min} người`:`${m.min}–${m.max} người`
-    const b=button(row,'',()=>openDuel(id),false,'hub-game-btn')
-    add(b,'b',m.name)
-    add(b,'small',playersTag)
+    const b=button(row,'',()=>openGameDetail(id),false,'hub-game-btn')
+    const art=add(b,'span','','hub-art-wrap')
+    art.innerHTML=gameArtworkSvg(id)
+    const info=add(b,'span','','hub-card-info')
+    add(info,'b',m.name)
+    add(info,'small',`${playersTag} · Online`)
   }
 }
 

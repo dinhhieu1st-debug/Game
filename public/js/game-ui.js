@@ -199,7 +199,7 @@ window.GameUI = (() => {
   y.addEventListener('close',()=>clock(false));
   const search = document.createElement('label');
   search.className = 'ui-search';
-  search.innerHTML = icon('search')+'<input type="search" placeholder="Tìm trò chơi (Cờ Vua, Sâm Bắc, Cờ Tướng, Ma Sói…)" aria-label="Tìm trò chơi"><span role="status"></span>';
+  search.innerHTML = icon('search')+'<input type="search" placeholder="Tìm trò chơi..." aria-label="Tìm trò chơi"><span role="status"></span>';
   $('#roomsView').prepend(search);
 
   // Bộ lọc danh mục thực tế trên sảnh game

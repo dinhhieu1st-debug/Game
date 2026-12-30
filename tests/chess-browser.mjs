@@ -1,9 +1,10 @@
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
-const url = 'http://127.0.0.1:8792'
+import { getBaseUrl, waitForServer } from './helpers/config.mjs'
+const url = getBaseUrl()
+await waitForServer(url)
 const browser = await chromium.launch({
-  channel: 'msedge',
   args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'],
 })
 const errors = []
