@@ -2,6 +2,7 @@ import {fleetBoard} from './fleet.js'
 import {xiangqiBoard} from './xiangqi.js'
 import {catalog,create,move,rows,fits} from './duel-rules.js'
 import {gameArtworkSvg} from './game-artwork.js'
+import {mountUnifiedLobby} from './lobby-v21.js'
 const $=s=>document.querySelector(s)
 function add(parent,tag,text,cls=''){
   const el=document.createElement(tag)
@@ -187,6 +188,7 @@ for(const [catKey,catTitle] of Object.entries(catLabels)){
     add(info,'small',`${playersTag} · Online`)
   }
 }
+mountUnifiedLobby({openDuel})
 
 export function openDuel(id){
   $('#yardGame').close()

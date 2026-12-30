@@ -4,20 +4,23 @@
    Board geometry, playing cards, chess pieces and 3D canvas stay in game CSS.
    ========================================================================== */
 :root {
-  /* Color Palette — Dark Theme */
-  --ui-bg: #0F141C;
-  --ui-panel: #19212D;
-  --ui-raised: #222C39;
-  --ui-border: #303B49;
+  /* Color Palette — V2.1 Premium Modern Gaming Hub (Dark Theme) */
+  --ui-bg: #0B1017;
+  --ui-bg-secondary: #111823;
+  --ui-panel: #192330;
+  --ui-raised: #202D3D;
+  --ui-border: #293748;
   --ui-primary: #34D399;
+  --ui-primary-hover: #10B981;
   --ui-primary-ink: #062118;
   --ui-accent: #34D399;
-  --ui-coin: #EAB308;
+  --ui-coin: #F5BE42;
   --ui-text: #F1F5F9;
-  --ui-muted: #94A3B8;
+  --ui-muted: #A1AEC0;
   --ui-ok: #34D399;
   --ui-warn: #F59E0B;
   --ui-danger: #EF4444;
+  --ui-info: #60A5FA;
 
   /* Typography */
   --ui-font: "Be Vietnam Pro", "Inter", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
@@ -396,12 +399,13 @@ body #roomsView {
   flex-direction: column;
 }
 body #roomsView > .ui-search { order: 1; }
-body #roomsView > .ui-category-bar { order: 2; }
-body #roomsView > .home-welcome { order: 3; margin-top: 4px; }
-body #roomsView > .home-actions { order: 4; margin-bottom: 18px; }
-body #roomsView > .duel-launch { order: 5; margin-bottom: 18px; }
+body #roomsView > #v21Lobby { order: 2; margin-bottom: 20px; }
+body #roomsView > .ui-category-bar { order: 3; }
+body #roomsView > .home-welcome { order: 4; margin-top: 4px; }
+body #roomsView > .home-actions { order: 5; margin-bottom: 18px; }
+body #roomsView > .duel-launch { order: 6; margin-bottom: 18px; }
 body #roomsView > .field {
-  order: 6;
+  order: 7;
   min-height: auto !important;
   padding: 14px 18px !important;
   margin-bottom: 10px;
@@ -410,8 +414,236 @@ body #roomsView > .field h2 {
   font-size: clamp(20px, 3vw, 26px) !important;
   margin: 2px 0 !important;
 }
-body #roomsView > #yard { order: 7; margin-bottom: 18px; }
-body #roomsView > .club-guide { order: 8; }
+body #roomsView > #yard { order: 8; margin-bottom: 18px; }
+body #roomsView > .club-guide { order: 9; }
+
+/* ==========================================================================
+   V2.1 UNIFIED 31-GAME LOBBY, CATEGORIES, FILTERS & GAMECARDS (16:10)
+   ========================================================================== */
+.v21-lobby {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.v21-recent {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.v21-subhead {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ui-muted);
+}
+.v21-recent-row {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+.v21-recent-row::-webkit-scrollbar { display: none; }
+.v21-recent-pill {
+  flex: 0 0 auto;
+  min-height: 36px !important;
+  padding: 6px 14px !important;
+  border-radius: 999px !important;
+  background: var(--ui-panel) !important;
+  border: 1px solid var(--ui-border) !important;
+  color: var(--ui-text) !important;
+  font-size: 13px !important;
+}
+.v21-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.v21-cats {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+  -webkit-overflow-scrolling: touch;
+}
+.v21-cats::-webkit-scrollbar { display: none; }
+.v21-cat-chip,
+.v21-mode-chip,
+.v21-filter-btn,
+.v21-clear-btn {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  min-height: 38px !important;
+  padding: 7px 14px !important;
+  border-radius: 999px !important;
+  background: var(--ui-panel) !important;
+  color: var(--ui-muted) !important;
+  border: 1px solid var(--ui-border) !important;
+  font: 600 13px/1.2 var(--ui-font) !important;
+  cursor: pointer;
+}
+.v21-cat-chip.active,
+.v21-mode-chip.active {
+  background: rgba(52, 211, 153, 0.14) !important;
+  color: var(--ui-primary) !important;
+  border-color: rgba(52, 211, 153, 0.45) !important;
+}
+.v21-filter-btn {
+  border-radius: 10px !important;
+  color: var(--ui-text) !important;
+  background: var(--ui-raised) !important;
+}
+.v21-filter-panel {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px;
+  background: var(--ui-bg-secondary);
+  border: 1px solid var(--ui-border);
+  border-radius: 12px;
+}
+.v21-clear-btn {
+  color: var(--ui-danger) !important;
+  border-color: rgba(239, 68, 68, 0.35) !important;
+}
+.v21-grid-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+.v21-grid-head h2 {
+  margin: 0;
+  font-size: clamp(18px, 2.2vw, 22px);
+}
+.v21-count {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ui-muted);
+  font-variant-numeric: tabular-nums;
+}
+.v21-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+@media (min-width: 720px) {
+  .v21-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+}
+@media (min-width: 1180px) {
+  .v21-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+}
+@media (min-width: 1520px) {
+  .v21-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; }
+}
+.v21-card {
+  display: flex;
+  flex-direction: column;
+  background: var(--ui-panel);
+  border: 1px solid var(--ui-border);
+  border-radius: 14px;
+  overflow: hidden;
+  cursor: pointer;
+  min-width: 0;
+  transition: transform 150ms ease, border-color 150ms ease;
+}
+.v21-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--ui-primary);
+}
+.v21-card:focus-visible {
+  outline: 2px solid var(--ui-primary);
+  outline-offset: 2px;
+}
+.v21-card-media {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  background: var(--ui-bg-secondary);
+  overflow: hidden;
+  border-bottom: 1px solid var(--ui-border);
+}
+.v21-card-img,
+.v21-card-media .hub-art {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.v21-fav-btn {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 32px !important;
+  height: 32px !important;
+  min-height: 32px !important;
+  padding: 0 !important;
+  border-radius: 999px !important;
+  background: rgba(11, 16, 23, 0.72) !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  color: #cbd5e1 !important;
+  font-size: 15px !important;
+  display: grid;
+  place-items: center;
+  line-height: 1;
+}
+.v21-fav-btn.is-fav {
+  color: #f43f5e !important;
+  border-color: rgba(244, 63, 94, 0.55) !important;
+}
+.v21-age-badge {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  background: rgba(239, 68, 68, 0.88);
+  color: #fff;
+}
+.v21-card-body {
+  padding: 10px 11px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.v21-card-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--ui-text);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.v21-card-meta {
+  margin: 0;
+  font-size: 12px;
+  color: var(--ui-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.v21-empty {
+  padding: 28px 16px;
+  text-align: center;
+  background: var(--ui-panel);
+  border: 1px solid var(--ui-border);
+  border-radius: 14px;
+}
+.v21-empty p {
+  margin: 0 0 12px;
+  color: var(--ui-muted);
+}
 
 /* Unified Hub Game Cards with 16:9 SVG Artwork */
 body #roomsView .hub-cat-row {
